@@ -1,0 +1,24 @@
+# Raspberry Pi 5 — Gateway + Backend
+#
+# picamera2 and gpiozero are NOT really "from pip" here: both ship with
+# Raspberry Pi OS (python3-picamera2, python3-gpiozero via apt) and are
+# already installed on this Pi per the lab setup. They're still listed
+# below for clarity; installing them with pip on a non-Pi machine will
+# fail — that's expected during Windows-side dev; see README.md for what
+# you *can* run here.
+
+flask==3.0.3
+opencv-python-headless==4.10.0.84
+numpy==1.26.4
+pillow==10.4.0
+anthropic==0.34.2
+# anthropic 0.34.2 passes a `proxies` kwarg that modern httpx removed in
+# 0.28 — pip would otherwise resolve the newest httpx and the very first
+# Anthropic() call would raise TypeError. Pin below that line.
+httpx<0.28
+paho-mqtt==1.6.1
+python-dotenv==1.0.1
+influxdb-client==1.45.0
+smbus2==0.4.3
+openpyxl==3.1.5
+gpiozero==2.0.1

@@ -1,0 +1,738 @@
+Bulk OCR test -- 49 images, catalog matching disabled
+======================================================================
+
+=== 20260917_113454.jpg  (photo #113454) ===
+{
+  "book_id": null,
+  "title": "مواهب الجليل لشرح مختصر خليل",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.7,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 7.90475832699849,
+  "pipeline_latency_s": 11.263954082000055,
+  "fps": 0.08877877099996466,
+  "ts": 1795250473.0042455
+}
+[wall time: 11.5s]
+
+=== 20260917_113503.jpg  (photo #113503) ===
+{
+  "book_id": null,
+  "title": "السنن الكبرى",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.5,
+  "reason_if_unclear": "Photo is rotated 90° (cover text runs sideways), and the large gold title is in ornate stylized calligraphy with glare on the gold lettering. The smaller lines are too small and ambiguous to read reliably. I could make out only \"السنن الكبرى\", the volume line \"الجزء الأول\", and the publisher \"دار الكتب العلمية\".",
+  "ocr_latency_s": 8.745592815001146,
+  "pipeline_latency_s": 12.80446047300029,
+  "fps": 0.07809778491710896,
+  "ts": 1795250486.5207093
+}
+[wall time: 13.0s]
+
+=== 20260917_113515.jpg  (photo #113515) ===
+{
+  "book_id": null,
+  "title": "صحيح مسلم",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.55,
+  "reason_if_unclear": "The photo is rotated 90° (the text runs vertically). The main title is in ornate calligraphic script in gold on black leather, and some letterforms are ambiguous. Glare and wear reduce the contrast of the smaller lines. The large title reads as \"صحيح مسلم\", and the author line seems to say \"الإمام أبي الحسين مسلم بن الحجاج القشيري النيسابوري\". I could not confirm every letter.",
+  "ocr_latency_s": 8.733695077000448,
+  "pipeline_latency_s": 12.391571326999838,
+  "fps": 0.08070001564862986,
+  "ts": 1795250499.6280515
+}
+[wall time: 12.6s]
+
+=== 20260917_113524.jpg  (photo #113524) ===
+{
+  "book_id": null,
+  "title": "صحيح البخاري",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.85,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 9.765530878999925,
+  "pipeline_latency_s": 14.015262257000359,
+  "fps": 0.07135078756735493,
+  "ts": 1795250514.377374
+}
+[wall time: 14.2s]
+
+=== 20260917_113532.jpg  (photo #113532) ===
+{
+  "book_id": null,
+  "title": "جامع بيان العلم وفضله",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.72,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 10.236511572000381,
+  "pipeline_latency_s": 17.786658154998804,
+  "fps": 0.05622191596002297,
+  "ts": 1795250532.9004338
+}
+[wall time: 18.0s]
+
+=== 20260917_113544.jpg  (photo #113544) ===
+{
+  "book_id": null,
+  "title": "جامع العلوم والحكم في شرح خمسين حديثا من جوامع الكلم",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.93,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 5.123751633000211,
+  "pipeline_latency_s": 11.63436176200048,
+  "fps": 0.08595228689433963,
+  "ts": 1795250545.2985518
+}
+[wall time: 11.9s]
+
+=== 20260917_113555.jpg  (photo #113555) ===
+{
+  "book_id": null,
+  "title": "الفروق أو أنوار البروق في أنواء الفروق",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.8,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 7.899913676001233,
+  "pipeline_latency_s": 13.805892021000545,
+  "fps": 0.07243284233129382,
+  "ts": 1795250559.839073
+}
+[wall time: 14.0s]
+
+=== 20260917_113700.jpg  (photo #113700) ===
+{
+  "book_id": null,
+  "title": "الموافقات في أصول الشريعة",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.7,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 10.73372510900117,
+  "pipeline_latency_s": 16.076298531999782,
+  "fps": 0.06220337337040026,
+  "ts": 1795250576.6326578
+}
+[wall time: 16.3s]
+
+=== 20260917_113720.jpg  (photo #113720) ===
+{
+  "book_id": null,
+  "title": "مجموع فتاوى شيخ الإسلام أحمد بن تيمية",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.85,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 8.342145010001332,
+  "pipeline_latency_s": 13.185353647999364,
+  "fps": 0.07584172762417576,
+  "ts": 1795250590.5608559
+}
+[wall time: 13.4s]
+
+=== 20260917_113811.jpg  (photo #113811) ===
+{
+  "book_id": null,
+  "title": "المغني",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.95,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 4.411669342998721,
+  "pipeline_latency_s": 13.593843890999779,
+  "fps": 0.07356271029874638,
+  "ts": 1795250604.8962343
+}
+[wall time: 13.8s]
+
+=== 20260917_113837.jpg  (photo #113837) ===
+{
+  "book_id": null,
+  "title": "البداية والنهاية",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.95,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 5.6078025060014625,
+  "pipeline_latency_s": 12.359418830999857,
+  "fps": 0.08090995326510038,
+  "ts": 1795250618.0027103
+}
+[wall time: 12.6s]
+
+=== 20260917_113933.jpg  (photo #113933) ===
+{
+  "book_id": null,
+  "title": "تفسير القرآن العظيم",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.95,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 5.841318853999837,
+  "pipeline_latency_s": 15.834110490999592,
+  "fps": 0.06315479486949513,
+  "ts": 1795250634.5941677
+}
+[wall time: 16.1s]
+
+=== 20260917_113951.jpg  (photo #113951) ===
+{
+  "book_id": null,
+  "title": "سير أعلام النبلاء",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.95,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 4.96869485499883,
+  "pipeline_latency_s": 5.317232416999104,
+  "fps": 0.18806776186856464,
+  "ts": 1795250640.663626
+}
+[wall time: 5.6s]
+
+=== 20260917_114011.jpg  (photo #114011) ===
+{
+  "book_id": null,
+  "title": null,
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.2,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 13.15410715500002,
+  "pipeline_latency_s": 13.491056042001219,
+  "fps": 0.07412318182407189,
+  "ts": 1795250654.871297
+}
+[wall time: 13.7s]
+
+=== 20260917_114036.jpg  (photo #114036) ===
+{
+  "book_id": null,
+  "title": null,
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.15,
+  "reason_if_unclear": "The photo is rotated about 90 degrees, so the Arabic text runs vertically. It is also blurred by motion or focus, so the gold lettering smears. The title is in ornate calligraphy and I can't read it reliably. A few letters might be \"السنن\", but that isn't enough to report a title. The small subtitle and author lines are illegible. No tag sticker is visible.",
+  "ocr_latency_s": 5.466933034000249,
+  "pipeline_latency_s": 10.333641554998394,
+  "fps": 0.09677130706322003,
+  "ts": 1795250665.9268644
+}
+[wall time: 10.6s]
+
+=== 20260917_114057.jpg  (photo #114057) ===
+{
+  "book_id": null,
+  "title": null,
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.25,
+  "reason_if_unclear": "Photo is rotated 90° (cover text runs sideways). The title is in ornate gold calligraphy, so the letterforms are ambiguous. The large title looks like it starts with \"السنن\", but I can't read the full title with certainty. The smaller lines of gold text are too small and dense to read reliably, and glare on the gold adds to the problem.",
+  "ocr_latency_s": 11.19607918499969,
+  "pipeline_latency_s": 15.043369848999646,
+  "fps": 0.06647446749216886,
+  "ts": 1795250681.6971335
+}
+[wall time: 15.3s]
+
+=== 20260917_114109.jpg  (photo #114109) ===
+{
+  "book_id": null,
+  "title": "تيسير الكريم الرحمن في تفسير كلام المنان",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.8,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 11.207761890000256,
+  "pipeline_latency_s": 15.062145789001079,
+  "fps": 0.06639160276421145,
+  "ts": 1795250697.4721003
+}
+[wall time: 15.3s]
+
+=== 20260917_114128.jpg  (photo #114128) ===
+{
+  "book_id": null,
+  "title": null,
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.1,
+  "reason_if_unclear": "The gold lettering is highly stylized, ornate calligraphy (looks like a decorative Kufic or Thuluth style) with very few clear dots or letter connections. The letterforms are ambiguous and I can't read them reliably. The main title line is large and stylized. The smaller lines are thin and broken, partly because of glare on the embossed gold. No tag sticker is visible.",
+  "ocr_latency_s": 6.526569174000542,
+  "pipeline_latency_s": 6.849538577998828,
+  "fps": 0.14599523582684332,
+  "ts": 1795250705.0451224
+}
+[wall time: 7.1s]
+
+=== 20260917_114153.jpg  (photo #114153) ===
+{
+  "book_id": null,
+  "title": null,
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.2,
+  "reason_if_unclear": "The photo is rotated 90 degrees, so the Arabic text runs vertically. The main title is in a stylized, ornate calligraphic script (large gold kufic/thuluth-style letters) and its letterforms are ambiguous. The smaller subtitle lines are thin and dense, and the gold-on-dark-blue leather has low contrast and some glare. Only fragments are readable, such as the publisher box at the right, which looks like \"دار ...\" and is partly illegible. I can't read a full title reliably.",
+  "ocr_latency_s": 8.532057150001492,
+  "pipeline_latency_s": 8.882998672999747,
+  "fps": 0.11257459747681181,
+  "ts": 1795250714.6682458
+}
+[wall time: 9.1s]
+
+=== 20260917_114205.jpg  (photo #114205) ===
+{
+  "book_id": null,
+  "title": "الأم",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.7,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 8.782054759998573,
+  "pipeline_latency_s": 9.113531569999395,
+  "fps": 0.10972694748673223,
+  "ts": 1795250724.4989102
+}
+[wall time: 9.3s]
+
+=== 20260917_114218.jpg  (photo #114218) ===
+{
+  "book_id": null,
+  "title": "سنن أبي داود",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.75,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 9.281857267000305,
+  "pipeline_latency_s": 14.628832546000922,
+  "fps": 0.06835815481894826,
+  "ts": 1795250739.8604195
+}
+[wall time: 14.9s]
+
+=== 20260917_114233.jpg  (photo #114233) ===
+{
+  "book_id": null,
+  "title": "فتح الباري بشرح صحيح البخاري",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.93,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 4.863055072999487,
+  "pipeline_latency_s": 5.196381846999429,
+  "fps": 0.1924415929090035,
+  "ts": 1795250745.7980087
+}
+[wall time: 5.4s]
+
+=== 20260917_114253.jpg  (photo #114253) ===
+{
+  "book_id": null,
+  "title": "هدي الساري مقدمة فتح الباري",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.9,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 4.743188119000479,
+  "pipeline_latency_s": 5.08564996899986,
+  "fps": 0.19663170019478537,
+  "ts": 1795250751.634874
+}
+[wall time: 5.3s]
+
+=== 20260917_114307.jpg  (photo #114307) ===
+{
+  "book_id": null,
+  "title": null,
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.15,
+  "reason_if_unclear": "Photo is rotated about 90° (text runs vertically). The main title is in ornate, highly stylized calligraphy with tightly joined letterforms, so I can't read it reliably. The gold lettering is small and thin, and there is some glare on the dark leather. I can make out only fragments, such as \"الجلد الأول\" (volume one) and \"تأليف\" (author). I can't confirm the full title.",
+  "ocr_latency_s": 9.889545944000929,
+  "pipeline_latency_s": 10.231497218001095,
+  "fps": 0.0977374062361684,
+  "ts": 1795250762.5948904
+}
+[wall time: 10.5s]
+
+=== 20260917_114331.jpg  (photo #114331) ===
+{
+  "book_id": null,
+  "title": "فتح المجيد لشرح كتاب التوحيد",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.95,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 5.65839034199962,
+  "pipeline_latency_s": 5.997571425001297,
+  "fps": 0.16673415439980088,
+  "ts": 1795250769.349973
+}
+[wall time: 6.3s]
+
+=== 20260917_114350.jpg  (photo #114350) ===
+{
+  "book_id": null,
+  "title": "شرح العقيدة الطحاوية",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.6,
+  "reason_if_unclear": "The photo is rotated 90° (the cover text runs vertically). The title is in ornate gold thuluth calligraphy with many diacritics, and the letterforms are stylized. The smaller author and editor text is small and hard to read. The publisher name (مؤسسة الرسالة) on the left panel is clear.",
+  "ocr_latency_s": 10.797575378001056,
+  "pipeline_latency_s": 11.143148880999433,
+  "fps": 0.08974124017180946,
+  "ts": 1795250781.228633
+}
+[wall time: 11.4s]
+
+=== 20260917_114410.jpg  (photo #114410) ===
+{
+  "book_id": null,
+  "title": "الحاوي الكبير في فقه مذهب الإمام الشافعي رضي الله عنه وهو شرح مختصر المزني",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.93,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 9.328413672001261,
+  "pipeline_latency_s": 9.68038096700002,
+  "fps": 0.10330171957167335,
+  "ts": 1795250791.6747441
+}
+[wall time: 9.9s]
+
+=== 20260917_114435.jpg  (photo #114435) ===
+{
+  "book_id": null,
+  "title": null,
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.2,
+  "reason_if_unclear": "Photo is rotated about 90° (text runs sideways). The main title is a large, highly stylized interlaced Kufic-style calligraphic logotype that is hard to read. The small gold lines of text are low-contrast on dark leather and have glare. Only fragments are legible, such as \"مؤسسة الرسالة\" (publisher), \"المجلد الأول\" (volume 1) and \"تحقيق\", so I can't give a confident full title.",
+  "ocr_latency_s": 6.0921620769986475,
+  "pipeline_latency_s": 10.961215148998235,
+  "fps": 0.09123076104307576,
+  "ts": 1795250803.366616
+}
+[wall time: 11.2s]
+
+=== 20260917_114445.jpg  (photo #114445) ===
+{
+  "book_id": null,
+  "title": "الجامع الكبير",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.78,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 7.925998107999476,
+  "pipeline_latency_s": 8.264849279999908,
+  "fps": 0.12099434195610778,
+  "ts": 1795250812.359318
+}
+[wall time: 8.5s]
+
+=== 20260917_114503.jpg  (photo #114503) ===
+{
+  "book_id": null,
+  "title": "الجامع لأحكام القرآن",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.8,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 7.75556262399914,
+  "pipeline_latency_s": 8.085288959002355,
+  "fps": 0.12368141758082449,
+  "ts": 1795250821.1693683
+}
+[wall time: 8.3s]
+
+=== 20260917_114532.jpg  (photo #114532) ===
+{
+  "book_id": null,
+  "title": null,
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.25,
+  "reason_if_unclear": "Photo is rotated 90° (text runs sideways), and the main title is in ornate gold calligraphic script with ambiguous letterforms. Smaller lines of text (author, editor, publisher, date) are too small and low-contrast on the dark leather to read reliably. I can't give a literal title without guessing.",
+  "ocr_latency_s": 12.37413255499996,
+  "pipeline_latency_s": 17.714493395000318,
+  "fps": 0.05645095107728211,
+  "ts": 1795250839.5959513
+}
+[wall time: 17.9s]
+
+=== 20260917_114619.jpg  (photo #114619) ===
+{
+  "book_id": null,
+  "title": "نيل الأوطار",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.9,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 4.8278208910014655,
+  "pipeline_latency_s": 13.799029013000109,
+  "fps": 0.07246886712520836,
+  "ts": 1795250854.1330953
+}
+[wall time: 14.0s]
+
+=== 20260917_114630.jpg  (photo #114630) ===
+{
+  "book_id": null,
+  "title": "نزهة النظر في توضيح نخبة الفكر في مصطلح أهل الأثر",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.7,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 15.070482930001162,
+  "pipeline_latency_s": 20.984875853999256,
+  "fps": 0.047653367451750826,
+  "ts": 1795250875.8451903
+}
+[wall time: 21.2s]
+
+=== 20260917_114642.jpg  (photo #114642) ===
+{
+  "book_id": null,
+  "title": "الأذكار",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.68,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 12.231964981998317,
+  "pipeline_latency_s": 15.668110465001519,
+  "fps": 0.06382390539265981,
+  "ts": 1795250892.2329562
+}
+[wall time: 15.9s]
+
+=== 20260917_114650.jpg  (photo #114650) ===
+{
+  "book_id": null,
+  "title": null,
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.25,
+  "reason_if_unclear": "The photo is rotated about 90° (text runs sideways). The main title is in ornate, stylized Kufic-style gold lettering, and the letterforms are ambiguous. The smaller text appears to be a Ibn Qayyim al-Jawziyya series line (volume 1) and a Dar Ibn al-Jawzi publisher mark, but I couldn't read the title itself with confidence.",
+  "ocr_latency_s": 12.63420110700099,
+  "pipeline_latency_s": 15.855278793998878,
+  "fps": 0.06307047722040017,
+  "ts": 1795250908.8151
+}
+[wall time: 16.1s]
+
+=== 20260917_114659.jpg  (photo #114659) ===
+{
+  "book_id": null,
+  "title": null,
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.15,
+  "reason_if_unclear": "Photo is rotated 90° (text runs vertically), with motion blur/soft focus, and the ornate gold calligraphic (thuluth-style) lettering is stylized. Glare on the leather also obscures parts. The main title and the smaller author and publisher lines can't be read reliably letter by letter.",
+  "ocr_latency_s": 6.542903375000606,
+  "pipeline_latency_s": 6.863443956000992,
+  "fps": 0.14569944861655915,
+  "ts": 1795250916.3935733
+}
+[wall time: 7.1s]
+
+=== 20260917_114709.jpg  (photo #114709) ===
+{
+  "book_id": null,
+  "title": "مباحث في علوم القرآن",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.55,
+  "reason_if_unclear": "Photo is rotated sideways (about 90°), and the title is in stylized gold calligraphy on green leather. Letterforms are ambiguous, especially the first word. The smaller author and publisher lines are too small and ornate to read reliably. The title is a best reading from the cover and the cartouche, not a certain one.",
+  "ocr_latency_s": 8.968327603000944,
+  "pipeline_latency_s": 9.302585692999855,
+  "fps": 0.10749699416931945,
+  "ts": 1795250926.4188938
+}
+[wall time: 9.5s]
+
+=== 20260917_114719.jpg  (photo #114719) ===
+{
+  "book_id": null,
+  "title": "شرح المنظومة البيقونية في مصطلح الحديث",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.65,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 12.017609061000257,
+  "pipeline_latency_s": 15.478061120000348,
+  "fps": 0.06460757534468099,
+  "ts": 1795250942.6068041
+}
+[wall time: 15.7s]
+
+=== 20260917_114727.jpg  (photo #114727) ===
+{
+  "book_id": null,
+  "title": "حاشية الروض المربع",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.55,
+  "reason_if_unclear": "Photo is rotated 90° (text runs sideways), and the large title is in stylized, ornate gold-on-navy calligraphy with ambiguous letterforms. The smaller author line (عبد الرحمن بن محمد بن قاسم, 1312–1392) is more legible and supports this reading, but the title itself is not fully certain.",
+  "ocr_latency_s": 8.71035995299826,
+  "pipeline_latency_s": 17.298320092999347,
+  "fps": 0.05780908172723092,
+  "ts": 1795250960.629303
+}
+[wall time: 17.5s]
+
+=== 20260917_114737.jpg  (photo #114737) ===
+{
+  "book_id": null,
+  "title": "السيرة النبوية كما جاءت في الأحاديث الصحيحة (قراءة جديدة)",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.9,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 8.11225423599899,
+  "pipeline_latency_s": 16.0788743660014,
+  "fps": 0.06219340839645397,
+  "ts": 1795250977.423051
+}
+[wall time: 16.3s]
+
+=== 20260917_114747.jpg  (photo #114747) ===
+{
+  "book_id": null,
+  "title": "قصص الأنبياء",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.8,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 6.821861917000206,
+  "pipeline_latency_s": 12.172223868998117,
+  "fps": 0.08215425634315983,
+  "ts": 1795250990.3270812
+}
+[wall time: 12.4s]
+
+=== 20260917_114757.jpg  (photo #114757) ===
+{
+  "book_id": null,
+  "title": "التذكرة في أحوال الموتى وأمور الآخرة",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.78,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 9.589501950002159,
+  "pipeline_latency_s": 14.255150905002665,
+  "fps": 0.07015008165568157,
+  "ts": 1795251005.29029
+}
+[wall time: 14.5s]
+
+=== 20260917_114808.jpg  (photo #114808) ===
+{
+  "book_id": null,
+  "title": null,
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.2,
+  "reason_if_unclear": "Photo is rotated about 90° (text runs sideways). The main title is in highly stylized, blocky Kufic-style lettering with pink fill and yellow outline, so the letterforms are ambiguous. The small text is partly legible, including an author line that appears to name Ibn Hisham al-Ansari. The gold holographic foil in the centre cartouche causes glare and colour fringing, so the title lines can't be read reliably.",
+  "ocr_latency_s": 13.056324891000259,
+  "pipeline_latency_s": 13.393550141998276,
+  "fps": 0.07466280331935975,
+  "ts": 1795251019.407114
+}
+[wall time: 13.6s]
+
+=== 20260917_114816.jpg  (photo #114816) ===
+{
+  "book_id": null,
+  "title": "الملل والنحل",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.7,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 10.967762575000961,
+  "pipeline_latency_s": 19.147193517001142,
+  "fps": 0.05222697514975663,
+  "ts": 1795251039.270381
+}
+[wall time: 19.4s]
+
+=== 20260917_114825.jpg  (photo #114825) ===
+{
+  "book_id": null,
+  "title": "مقدمة ابن الصلاح في علوم الحديث",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.65,
+  "reason_if_unclear": "The photo is rotated about 90° and has motion blur. The large title, \"مقدمة ابن الصلاح\", and the author name at the bottom are readable. The subtitle \"في علوم الحديث\" and the smaller lines are smeared, so they are less certain.",
+  "ocr_latency_s": 7.309448526000779,
+  "pipeline_latency_s": 15.69783801000085,
+  "fps": 0.06370303983025659,
+  "ts": 1795251055.652526
+}
+[wall time: 15.9s]
+
+=== 20260917_114840.jpg  (photo #114840) ===
+{
+  "book_id": null,
+  "title": "شرح مقدمة في أصول التفسير لابن تيمية",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.68,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 8.948739887000556,
+  "pipeline_latency_s": 13.40647023099882,
+  "fps": 0.07459084925186137,
+  "ts": 1795251069.7833939
+}
+[wall time: 13.6s]
+
+=== 20260917_114853.jpg  (photo #114853) ===
+{
+  "book_id": null,
+  "title": "العقيدة في ضوء الكتاب والسنة",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.85,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 4.643668624998099,
+  "pipeline_latency_s": 4.962484567000502,
+  "fps": 0.20151196169954738,
+  "ts": 1795251075.4530187
+}
+[wall time: 5.2s]
+
+=== 20260917_114928.jpg  (photo #114928) ===
+{
+  "book_id": null,
+  "title": "ديوان الإمام الشافعي رضي الله عنه",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.9,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 4.453532297000493,
+  "pipeline_latency_s": 8.149692667997442,
+  "fps": 0.1227040136037083,
+  "ts": 1795251084.32372
+}
+[wall time: 8.4s]
+
+=== 20260917_114936.jpg  (photo #114936) ===
+{
+  "book_id": null,
+  "title": "أصول التخريج ودراسة الأسانيد",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.8,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 6.2763814280006045,
+  "pipeline_latency_s": 13.631108673998824,
+  "fps": 0.07336160424775191,
+  "ts": 1795251098.659664
+}
+[wall time: 13.8s]
+

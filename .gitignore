@@ -1,0 +1,10 @@
+# Screenshots are local-only, not part of the project history
+resource/pic/screenshot/
+
+# Redundant zip of the same images already tracked under resource/pic/
+resource/pic.zip
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
