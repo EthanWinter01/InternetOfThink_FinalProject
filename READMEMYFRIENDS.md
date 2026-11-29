@@ -167,12 +167,27 @@ the design; if copies share a code we're back to the original bug.
 
 ### Format
 
-- QR content = the book's ID, exactly. Plain text, e.g. `CU-IS-0042`
+- QR content = the book's ID, exactly. Plain text, e.g. `CU-69012001`
 - Keep a consistent prefix and zero-pad the numbers
 - **Print the ID in readable text under the code.** If the camera struggles
   someone can type it in, and you can sort the cards by hand
-- Card around **4–5 cm**, printed on plain paper (we're not gluing anything
-  to library books)
+- Printed on plain paper — we're not gluing anything to library books
+
+### Size matters more than anything else
+
+We measured decode rate across 240 trials (`code/eval/score_qr.py`, using
+your actual PNGs composited onto real covers). Size was the only factor
+that really hurt:
+
+| Card width, as a fraction of the camera frame | Decoded |
+|---|---|
+| 0.08 | 78% |
+| **0.12 or more** | **100%** |
+
+Rotation (up to 90°), blur and dim lighting barely mattered — all stayed
+above 85%. So: **make the card at least ~12% of the camera's view.** At the
+planned camera height a 5 cm card is comfortably over that; a 2 cm one is
+not. When in doubt, bigger.
 
 ### Placement
 
@@ -269,10 +284,39 @@ Not rules, just the reasoning behind the current shapes:
 
 1. **QR cards** — nothing on the Pi can be tested without them
 2. **First real run on the Pi** — the biggest untested surface
-3. **Rubric 9.1 (accuracy)** — this got much easier: QR decode rate over N
-   placements is a clean number, next to the fps we already log.
-   `verdict_arabic.csv` / `verdict_thai.csv` are the ground-truth templates
-   for the OCR side.
+3. **Rubric 9.1 (accuracy)** — mostly done, see below. What's missing is a
+   re-run of the QR numbers against *photographed* cards once they're
+   printed and the Pi is built.
+
+---
+
+## Requirement 9.1 — the numbers so far
+
+Two scripts, both re-runnable: `python code/eval/score_ocr.py` and
+`python code/eval/score_qr.py`.
+
+| | Title OCR (old identity method) | QR (what we use now) |
+|---|---|---|
+| Correct | **32%** | **94.6%** |
+| Wrong but confident | 57% of accepted reads | **0 of 240** |
+| Speed | 13.4 s median | 0.16–0.28 s |
+
+Ground truth for the OCR side is `books_manifest.json` (44 of 49 photos;
+5 are held out because their manifest title is the placeholder
+`عنوان غير مؤكد`). The QR side is 240 trials sweeping card size, rotation,
+blur and brightness.
+
+**The "0 wrong out of 240" is the headline, not the 94.6%.** A QR either
+decodes to exactly the right value or doesn't decode — so every failure is
+a "please reposition", costing five seconds. The title OCR, by contrast,
+was confidently wrong on over half the reads it accepted, and nothing
+downstream could tell. That contrast is the whole argument for the design
+change, and it's good material for 9.2 as well.
+
+⚠️ The QR trials are **composited, not photographed** — real printed cards
+under real lighting will score lower. Treat 94.6% as a ceiling and re-run
+once you can photograph actual cards; the script takes real photos without
+modification.
 
 Background and measurements, if you want the detail:
 `design-review.html` and `system-blueprint.html` (open in a browser).
