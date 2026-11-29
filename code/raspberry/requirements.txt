@@ -18,6 +18,11 @@ anthropic==0.34.2
 httpx<0.28
 paho-mqtt==1.6.1
 python-dotenv==1.0.1
+# Supabase is reached over plain PostgREST HTTP (db/supabase_rest.py), not
+# the `supabase` SDK: the SDK would drag in realtime/auth/storage plus its
+# own httpx floor, which fights the httpx<0.28 pin above. Three REST calls
+# need no SDK. The website uses supabase-js, which has no such conflict.
+requests==2.32.3
 influxdb-client==1.45.0
 smbus2==0.4.3
 openpyxl==3.1.5

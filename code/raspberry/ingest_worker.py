@@ -39,16 +39,22 @@ def on_vibration(payload):
 
 
 def on_vision_result(payload):
+    # outcome is a tag, not a field: it's low-cardinality and it's what the
+    # 9.1 numbers get grouped by (QR decode rate = known+unknown_qr over all).
     write_point(
         "vision_result",
         {
-            "confidence": payload.get("confidence"),
             "fps": payload.get("fps"),
+            "scan_latency_s": payload.get("scan_latency_s"),
             "ocr_latency_s": payload.get("ocr_latency_s"),
+            "ocr_confidence": payload.get("ocr_confidence"),
             "thickness_mm": payload.get("thickness_mm"),
-            "tagged": int(bool(payload.get("tagged"))),
+            "qr_decoded": int(payload.get("outcome") != "unreadable"),
         },
-        tags={"book_id": payload.get("book_id") or "unknown"},
+        tags={
+            "outcome": payload.get("outcome") or "unknown",
+            "book_id": payload.get("bookid") or "none",
+        },
     )
 
 

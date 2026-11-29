@@ -1,7 +1,11 @@
 """Entry point that runs ON THE PI. Serves the MJPEG camera stream (same
 pattern as the team's own lab4-app.py), polls HC-SR04/MPU6050 and
-publishes their readings, and runs the vision + decision pipeline when
-the ESP32 node reports presence.
+publishes their readings, and records a scan_event when the ESP32 node
+reports presence.
+
+It no longer borrows, returns, or opens the gate. Those happen only after
+a person confirms on the website, which calls the Postgres functions and
+then publishes the gate command itself. This process observes and reports.
 
 Only runs where picamera2 + real GPIO/I2C exist — i.e. not on the
 Windows dev machine. See code/README.md for what to run locally instead.
@@ -19,9 +23,7 @@ import mqtt_topics
 from mqtt_client import BookCheckinMQTT
 from sensors.hcsr04_sensor import HCSR04Sensor, thickness_from_range
 from sensors.mpu6050_sensor import MPU6050Sensor
-from vision.pipeline import run_vision_pipeline
-from decision_engine import handle_scan, confirm_fine_paid
-from db import db
+from decision_engine import handle_scan
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 log = logging.getLogger("gateway_app")
@@ -136,8 +138,9 @@ def health():
 @app.route("/api/trigger", methods=["POST"])
 def manual_trigger():
     """Bench-testing convenience: fire a capture without waiting on the
-    ESP32's PIR message. Remove or gate behind auth before a public demo
-    — it's unauthenticated and will spawn a Claude call on every POST."""
+    ESP32's PIR message. Remove or gate behind auth before a public demo —
+    it's unauthenticated. Much cheaper than it used to be (a known QR costs
+    nothing), but an unknown code still triggers a paid Claude call."""
     if not _scan_lock.locked():
         threading.Thread(target=capture_and_process, daemon=True).start()
         return jsonify({"triggered": True})
@@ -179,41 +182,17 @@ def capture_and_process() -> None:
             thickness_from_range(config.PLATE_BASELINE_MM, range_mm) if range_mm is not None else None
         )
 
-        result = run_vision_pipeline(frame)
-        result["thickness_mm"] = thickness_mm
+        # handle_scan records what was seen and decides nothing. An
+        # unreadable frame is a normal outcome now (the kiosk shows "try
+        # again"), not something to suppress before it reaches the DB —
+        # those rows are the raw material for the 9.2 write-up.
+        result = handle_scan(frame, thickness_mm)
         mqttc.publish(mqtt_topics.VISION_RESULT, result)
-
-        has_reading = bool(result.get("book_id") or result.get("title"))
-        confident_enough = (result.get("confidence") or 0.0) >= config.MIN_SCAN_CONFIDENCE
-        if not (has_reading and confident_enough):
-            # Nothing legible — most likely an empty plate, a failed OCR
-            # read, or a tag/cover region the model couldn't read. Log it
-            # for the qualitative evaluation (req. 9.2) but don't let it
-            # register a phantom book in the DB.
-            log.info(
-                "scan -> skipped (confidence=%.2f, has_reading=%s) — not written to the DB",
-                result.get("confidence") or 0.0, has_reading,
-            )
-            return
-
-        decision = handle_scan(mqttc, result, thickness_mm)
-        log.info("scan -> %s", decision)
     except Exception:
         log.exception("capture_and_process failed — no vision/result or decision was published for this trigger")
     finally:
         _publish_led("green")
         _scan_lock.release()
-
-
-def on_pay_fine(payload: dict) -> None:
-    if config.WEBAPP_SHARED_SECRET and payload.get("secret") != config.WEBAPP_SHARED_SECRET:
-        log.warning("pay_fine message with missing/wrong shared secret, ignored")
-        return
-    borrow_id = payload.get("borrow_id")
-    if borrow_id is None:
-        return
-    result = confirm_fine_paid(mqttc, int(borrow_id))
-    log.info("pay_fine -> %s", result)
 
 
 def on_presence(payload: dict) -> None:
@@ -258,7 +237,6 @@ def sensor_poll_loop() -> None:
 def main() -> None:
     global hcsr04, mpu, mqttc
 
-    db.init_db()
     init_camera()
     threading.Thread(target=frame_reader, daemon=True).start()
 
@@ -275,7 +253,6 @@ def main() -> None:
     mqttc = BookCheckinMQTT(client_id="gateway")
     mqttc.connect()
     mqttc.on(mqtt_topics.NODE_PRESENCE, on_presence)
-    mqttc.on(mqtt_topics.WEBAPP_PAY_FINE, on_pay_fine)
 
     threading.Thread(target=sensor_poll_loop, daemon=True).start()
 

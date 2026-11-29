@@ -1,0 +1,263 @@
+-- ============================================================================
+-- Book Check-In — Supabase (Postgres) schema
+--
+-- Paste into the Supabase SQL Editor and run. Safe to re-run during
+-- development: the drops at the top reset everything.
+--
+-- KEY IDEA: one row in `book` = ONE PHYSICAL COPY, identified by the value
+-- printed in the QR code taped to (or resting on) that copy. Three copies of
+-- the same title are three rows that happen to share a `title`.
+-- ============================================================================
+
+-- ---------------------------------------------------------------- reset ----
+drop view     if exists v_open_loan       cascade;
+drop function if exists borrow_copy       (text, text)            cascade;
+drop function if exists return_copy       (text, boolean)         cascade;
+drop function if exists register_copy     (text, text, real, text) cascade;
+drop function if exists fine_for          (timestamptz)           cascade;
+drop function if exists days_overdue      (timestamptz)           cascade;
+drop table    if exists scan_event        cascade;
+drop table    if exists borrow            cascade;
+drop table    if exists book              cascade;
+
+
+-- ============================================================================
+-- book — ONE ROW PER PHYSICAL COPY
+-- ============================================================================
+create table book (
+  bookid        text primary key,            -- the QR value, e.g. 'CU-IS-0042'
+  title         text,                        -- shared across copies; OCR-filled, human-confirmed
+  copy_label    text,                        -- 'Copy 1' / 'ฉ.1' — display only, never identity
+  thickness_mm  real,                        -- measured at registration; used as a sanity check
+  book_status   text not null default 'available'
+                check (book_status in ('available', 'checkout')),
+  registered_at timestamptz not null default now()
+);
+
+comment on table  book is
+  'One row per PHYSICAL COPY. bookid is the value printed in that copy''s QR code.';
+comment on column book.title is
+  'Deliberately denormalised: copies of one work repeat the title. Keeps borrow/return join-free.';
+
+
+-- ============================================================================
+-- borrow — one row per loan; a copy may have many over time
+-- ============================================================================
+create table borrow (
+  borrow_id     bigint generated always as identity primary key,
+  bookid        text not null references book(bookid) on delete restrict,
+  borrower_name text not null,
+  borrowed_at   timestamptz not null default now(),
+  due_at        timestamptz not null,
+  returned_at   timestamptz,                 -- null while open
+  fine_thb      numeric(8,2) not null default 0,
+  borrow_status text not null default 'open'
+                check (borrow_status in ('open', 'close'))
+);
+
+-- A copy can have AT MOST ONE open loan, enforced by the database itself.
+-- This is the invariant the old SQLite design relied on application code to
+-- maintain; here no bug, race, or manual edit can violate it.
+create unique index borrow_one_open_per_copy
+  on borrow (bookid)
+  where borrow_status = 'open';
+
+create index borrow_bookid_idx     on borrow (bookid);
+create index borrow_open_idx       on borrow (borrow_status) where borrow_status = 'open';
+
+
+-- ============================================================================
+-- scan_event — the kiosk -> website handoff
+--
+-- The Pi writes one row per camera trigger describing WHAT IT SAW. It makes no
+-- borrow/return decision. The website subscribes via Supabase Realtime, reads
+-- the newest unhandled row, and decides which screen to show.
+-- ============================================================================
+create table scan_event (
+  id             bigint generated always as identity primary key,
+  bookid         text references book(bookid),  -- null = QR unreadable, or a QR we don't know yet
+  raw_qr         text,                          -- exactly what the decoder returned
+  ocr_title      text,                          -- Claude's cover read (may arrive later)
+  ocr_confidence real,
+  thickness_mm   real,
+  note           text,                          -- e.g. 'qr_unreadable', 'title_mismatch'
+  handled        boolean not null default false,
+  created_at     timestamptz not null default now()
+);
+
+create index scan_event_recent_idx on scan_event (created_at desc);
+
+-- Let the website subscribe to inserts.
+alter publication supabase_realtime add table scan_event;
+
+
+-- ============================================================================
+-- Fine rules — change the rate in ONE place
+-- ============================================================================
+create or replace function days_overdue(p_due_at timestamptz)
+returns integer language sql stable as $$
+  select greatest(
+    0,
+    ((now()    at time zone 'Asia/Bangkok')::date
+   - (p_due_at at time zone 'Asia/Bangkok')::date)
+  )::int;
+$$;
+
+create or replace function fine_for(p_due_at timestamptz)
+returns numeric language sql stable as $$
+  select days_overdue(p_due_at) * 10::numeric;   -- 10 THB per day overdue
+$$;
+
+
+-- ============================================================================
+-- v_open_loan — everything the kiosk and dashboard need about live loans
+-- ============================================================================
+create view v_open_loan as
+select
+  b.borrow_id,
+  b.bookid,
+  bk.title,
+  bk.copy_label,
+  b.borrower_name,
+  b.borrowed_at,
+  b.due_at,
+  days_overdue(b.due_at) as days_overdue,
+  fine_for(b.due_at)     as fine_due_thb
+from borrow b
+join book bk using (bookid)
+where b.borrow_status = 'open';
+
+
+-- ============================================================================
+-- register_copy — first time a QR is seen
+-- ============================================================================
+create or replace function register_copy(
+  p_bookid     text,
+  p_title      text,
+  p_thickness  real default null,
+  p_copy_label text default null
+) returns book language plpgsql as $$
+declare v_row book;
+begin
+  if coalesce(trim(p_bookid), '') = '' then
+    raise exception 'bookid (QR value) is required' using errcode = '22023';
+  end if;
+
+  insert into book (bookid, title, thickness_mm, copy_label)
+  values (trim(p_bookid), nullif(trim(p_title), ''), p_thickness, nullif(trim(p_copy_label), ''))
+  returning * into v_row;
+
+  return v_row;
+end;
+$$;
+
+
+-- ============================================================================
+-- borrow_copy — available -> checkout, atomically
+-- ============================================================================
+create or replace function borrow_copy(
+  p_bookid   text,
+  p_borrower text
+) returns borrow language plpgsql as $$
+declare
+  v_book book;
+  v_row  borrow;
+begin
+  if coalesce(trim(p_borrower), '') = '' then
+    raise exception 'borrower name is required' using errcode = '22023';
+  end if;
+
+  -- Lock the copy so two kiosks (or a double-tap) can't both read 'available'.
+  select * into v_book from book where bookid = p_bookid for update;
+  if not found then
+    raise exception 'unknown copy %', p_bookid using errcode = 'P0002';
+  end if;
+  if v_book.book_status <> 'available' then
+    raise exception 'copy % is already checked out', p_bookid using errcode = 'P0001';
+  end if;
+
+  insert into borrow (bookid, borrower_name, due_at)
+  values (p_bookid, trim(p_borrower), now() + interval '7 days')
+  returning * into v_row;
+
+  update book set book_status = 'checkout' where bookid = p_bookid;
+  return v_row;
+end;
+$$;
+
+
+-- ============================================================================
+-- return_copy — checkout -> available, atomically
+--
+-- Refuses to close an overdue loan unless the caller confirms the fine was
+-- paid. Keeps the safety property from the original decision engine: a direct
+-- API call cannot force a loan closed and skip the fine.
+-- ============================================================================
+create or replace function return_copy(
+  p_bookid    text,
+  p_fine_paid boolean default false
+) returns borrow language plpgsql as $$
+declare
+  v_row  borrow;
+  v_fine numeric;
+begin
+  select * into v_row
+    from borrow
+   where bookid = p_bookid and borrow_status = 'open'
+   for update;
+  if not found then
+    raise exception 'no open loan for copy %', p_bookid using errcode = 'P0002';
+  end if;
+
+  v_fine := fine_for(v_row.due_at);
+
+  if v_fine > 0 and not p_fine_paid then
+    raise exception 'copy % is % THB overdue — confirm payment first', p_bookid, v_fine
+      using errcode = 'P0001';
+  end if;
+
+  update borrow
+     set borrow_status = 'close',
+         returned_at   = now(),
+         fine_thb      = v_fine
+   where borrow_id = v_row.borrow_id
+  returning * into v_row;
+
+  update book set book_status = 'available' where bookid = p_bookid;
+  return v_row;
+end;
+$$;
+
+
+-- ============================================================================
+-- Row Level Security
+--
+-- The Pi and the kiosk web app both run SERVER-SIDE and use the service_role
+-- key, which bypasses RLS entirely — so for the demo setup you can leave the
+-- policies below commented out.
+--
+-- Uncomment them ONLY if you expose the anon key to a browser (e.g. a public
+-- read-only dashboard). Without policies an RLS-enabled table returns nothing
+-- to anon; with the wrong ones it returns everything to everyone.
+-- ============================================================================
+-- alter table book       enable row level security;
+-- alter table borrow     enable row level security;
+-- alter table scan_event enable row level security;
+--
+-- create policy anon_read_book   on book       for select to anon using (true);
+-- create policy anon_read_borrow on borrow     for select to anon using (true);
+-- create policy anon_read_scan   on scan_event for select to anon using (true);
+-- -- note: no insert/update/delete policies for anon. Writes go through the
+-- -- server with the service key, or through the RPCs above.
+
+
+-- ============================================================================
+-- Demo seed — three copies of one title, which is the case that broke the
+-- old design. Comment out before any real use.
+-- ============================================================================
+-- select register_copy('CU-IS-0001', 'صحيح البخاري', 42.0, 'Copy 1');
+-- select register_copy('CU-IS-0002', 'صحيح البخاري', 41.5, 'Copy 2');
+-- select register_copy('CU-IS-0003', 'صحيح البخاري', 42.3, 'Copy 3');
+-- select register_copy('CU-IS-0004', 'الأم (الجزء الأول)', 28.0, null);
+--
+-- select borrow_copy('CU-IS-0001', 'Ali');     -- copy 1 out, copies 2 and 3 still available

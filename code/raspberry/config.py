@@ -16,15 +16,16 @@ ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5-5")
 MQTT_BROKER_HOST = os.environ.get("MQTT_BROKER_HOST", "127.0.0.1")
 MQTT_BROKER_PORT = int(os.environ.get("MQTT_BROKER_PORT", "1883"))
 
-# Resolved relative to this file, not the process's cwd — otherwise
-# "python gateway_app.py" from a different directory (or a systemd unit
-# with its own WorkingDirectory) silently opens/creates a DIFFERENT,
-# empty database file and your books "vanish".
-_default_sqlite_path = str(Path(__file__).parent / "bookcheckin.db")
-SQLITE_PATH = os.environ.get("SQLITE_PATH", _default_sqlite_path)
+# Supabase (Postgres) holds books and loans. The SERVICE ROLE key bypasses
+# RLS and must never be shipped to a browser — keep it here, in a .env that
+# is gitignored and chmod 600. The website uses its own anon key.
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
+SUPABASE_SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_KEY", "")
 
-# Shared with webapp/.env — must match, or pay_fine requests are ignored.
-WEBAPP_SHARED_SECRET = os.environ.get("WEBAPP_SHARED_SECRET", "")
+# Read the cover with Claude after a known book's screen is already up, to
+# catch a QR card resting on the wrong book. Set false to stop paying for
+# per-scan API calls during a long demo.
+VERIFY_TITLES = os.environ.get("VERIFY_TITLES", "true").lower() not in ("0", "false", "no")
 
 INFLUX_URL = os.environ.get("INFLUX_URL", "")
 INFLUX_TOKEN = os.environ.get("INFLUX_TOKEN", "")
@@ -33,14 +34,15 @@ INFLUX_BUCKET = os.environ.get("INFLUX_BUCKET", "telemetry")
 
 PLATE_BASELINE_MM = float(os.environ.get("PLATE_BASELINE_MM", "180"))
 
-# Below this, a scan is treated as "nothing legible" and never reaches the
-# DB — otherwise an empty-plate trigger or a failed OCR read registers a
-# permanent phantom "book" (e.g. "AUTO-untitled") that every later failed
-# read collapses onto. Tune this against real test scans (req. 9.1/9.2).
+# Below this, a cover read is treated as "not legible enough to act on":
+# it still gets stored on the scan event, but it won't be used to suggest a
+# title or to raise a title_mismatch warning. It can no longer cause a
+# phantom book — identity comes from the QR now, not from this number.
 MIN_SCAN_CONFIDENCE = float(os.environ.get("MIN_SCAN_CONFIDENCE", "0.6"))
 
-FINE_PER_DAY_THB = 10
-LOAN_PERIOD_DAYS = 7
+# Loan period and fine rate deliberately live in the database, not here —
+# see fine_for() and borrow_copy() in code/supabase/schema.sql. One source
+# of truth, and the website can't disagree with the gateway about a fine.
 
 # HC-SR04 GPIO pins (BCM numbering) — see code/README.md pin map.
 # TRIG drives directly off this pin; ECHO comes back through a voltage
