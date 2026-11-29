@@ -71,7 +71,16 @@ bringing a backend back:
    sudo timedatectl set-timezone Asia/Bangkok
    timedatectl show -p NTPSynchronized   # should say "yes" before you trust any fine amount
    ```
-3. **Create the database.** In the Supabase dashboard, open the SQL Editor and run `code/supabase/schema.sql`. Then copy the project URL and the **service role** key from Project Settings → API into `raspberry/.env`.
+3. **Create the database.** In the Supabase dashboard, open the SQL Editor and run `code/supabase/schema.sql`. Then copy the project URL and the **secret** key from Project Settings → API into `raspberry/.env`.
+
+   Supabase has two generations of API keys and the dashboard shows whichever the project uses. Either works — just take the right one of the pair:
+
+   | | Pi (`raspberry/.env`) | Browser (`webapp/.env.local`) |
+   |---|---|---|
+   | new-style | `sb_secret_...` | `sb_publishable_...` |
+   | old-style | `service_role` (`eyJ...`) | `anon public` (`eyJ...`) |
+
+   If the dashboard shows a **Project ID** instead of a URL, the URL is `https://<project-id>.supabase.co`.
 4. `cd raspberry && python -m venv .venv --system-site-packages` (the `--system-site-packages` flag matters — `picamera2` comes from `apt`, not pip, and a venv without it can't see it) `&& .venv/bin/pip install -r requirements.txt`.
 5. `chmod 600 raspberry/.env` — it holds the live Claude API key and the Supabase **service role** key, which bypasses row-level security; the default 644 from a plain `scp` is world-readable on a shared Pi.
 6. `python raspberry/gateway_app.py` — starts the camera stream (`:8000/stream`), sensor polling, and the scan pipeline.
