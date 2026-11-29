@@ -25,7 +25,7 @@ webapp/      Dashboard — Flask, reads SQLite + InfluxDB, subscribes to MQTT
   ```
   scp -r raspberry internetofthink@pi-6633103221.local:~/book-checkin/
   ```
-- **esp32/**: open `esp32/book_checkin_node/book_checkin_node.ino` in Arduino IDE. Board: "ESP32S3 Dev Module". Copy `secrets.h.example` to `secrets.h` and fill in your WiFi + the Pi's LAN IP. Libraries needed (Library Manager): `PubSubClient`, `ArduinoJson`, `ESP32Servo`.
+- **esp32/**: open the `code/esp32` folder in VS Code with the PlatformIO extension (config in `esp32/platformio.ini`, source is `esp32/book_checkin_node/main.cpp`), then Upload. Copy `secrets.h.example` to `secrets.h` and fill in your WiFi + the Pi's LAN IP. Libraries are pulled in by `platformio.ini` (`PubSubClient`, `ArduinoJson` v6, `ESP32Servo`). The source is a `.cpp`, so Arduino IDE can't open it directly — use PlatformIO.
 
 ## Before first run on the Pi
 

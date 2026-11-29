@@ -26,11 +26,17 @@
  *
  * Libraries (Arduino Library Manager): PubSubClient, ArduinoJson, ESP32Servo
  */
+#include <Arduino.h>
 #include <WiFi.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 #include <ESP32Servo.h>
 #include "secrets.h"
+
+// Forward declarations — a .cpp (unlike an .ino) doesn't auto-generate
+// prototypes, and onMqttMessage() calls these before they're defined.
+void driveServo(int angle);
+void setLed(bool red, bool green);
 
 // ---- Pins ----
 constexpr int PIN_LDR = 4;
@@ -70,6 +76,11 @@ constexpr unsigned long PIR_IGNORE_BOOT_MS = 60000;
 constexpr unsigned long PIR_HEARTBEAT_MS = 10000;
 constexpr unsigned long WIFI_RETRY_INTERVAL_MS = 5000;
 constexpr unsigned long MQTT_RETRY_INTERVAL_MS = 3000;
+
+// Bench testing without the Pi: print raw sensor values to Serial every
+// LIGHT_PUBLISH_INTERVAL_MS regardless of WiFi/MQTT state. Set false once
+// everything is wired and talking to the broker.
+constexpr bool DEBUG_SERIAL = true;
 
 // TODO (design log, decision 7): calibrate against known light levels.
 // Placeholder maps raw 0-4095 to an approximate lux range — replace the
@@ -255,7 +266,18 @@ void loop() {
       pirCandidateSinceMs = now;
     } else if (pirCandidateState != lastPirState && (now - pirCandidateSinceMs) > PIR_STABLE_MS) {
       lastPirState = pirCandidateState;
+      if (DEBUG_SERIAL) Serial.printf("[pir] presence changed -> %s\n", lastPirState ? "PRESENT" : "none");
       if (mqtt.connected()) publishPresence(lastPirState);
+    }
+  }
+  // Debug: report every raw edge on the PIR pin immediately, even during
+  // warm-up and even for pulses too short for the debounce above.
+  if (DEBUG_SERIAL) {
+    static int lastRawPir = -1;
+    int rawNow = digitalRead(PIN_PIR);
+    if (rawNow != lastRawPir) {
+      lastRawPir = rawNow;
+      Serial.printf("[pir-raw] pin GPIO%d -> %d\n", PIN_PIR, rawNow);
     }
   }
   if (now - lastPirHeartbeatMs > PIR_HEARTBEAT_MS) {
@@ -266,6 +288,12 @@ void loop() {
   // LDR, on a fixed interval
   if (now - lastLightPublishMs > LIGHT_PUBLISH_INTERVAL_MS) {
     lastLightPublishMs = now;
+    if (DEBUG_SERIAL) {
+      Serial.printf("[debug] t=%lus pir_pin=%d%s ldr_raw=%d wifi=%d mqtt=%d\n",
+                    now / 1000, digitalRead(PIN_PIR),
+                    now > PIR_IGNORE_BOOT_MS ? "" : " (PIR warming up, ignored)",
+                    analogRead(PIN_LDR), WiFi.status() == WL_CONNECTED, mqtt.connected());
+    }
     if (mqtt.connected()) publishLight();
   }
 
