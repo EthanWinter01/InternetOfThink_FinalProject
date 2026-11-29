@@ -9,7 +9,9 @@ resource/pic.zip
 Thumbs.db
 .vscode/
 
-# One-off local bench-test scratch (Windows venv + OCR test script/output)
+# One-off local bench-test scratch (Windows venv + OCR test scripts/output)
 code/raspberry/.venv_win/
 code/raspberry/scratch_ocr_test.py
 code/raspberry/scratch_ocr_output.txt
+code/raspberry/scratch_thai_bulk_ocr.py
+code/raspberry/scratch_make_verdict_templates.py

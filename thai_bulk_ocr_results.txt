@@ -1,0 +1,147 @@
+Bulk OCR test -- 9 images, catalog matching enabled
+======================================================================
+
+=== 915454799_3491726424339085_8187760892413049680_n.jpg ===
+{
+  "book_id": null,
+  "title": "Types of Impurities ประเภทของสิ่งสกปรก ตามบทบัญญัติแห่งอิสลาม",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.95,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 2.672000000020489,
+  "pipeline_latency_s": 5.01500000001397,
+  "fps": 0.1994017946155961,
+  "ts": 1795938387.5561464
+}
+[wall time: 5.0s]
+
+=== 916072677_1607406441054534_6941271306704670189_n.jpg ===
+{
+  "book_id": null,
+  "title": "อิสลาม คืออะไร?",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.93,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 1.4369999999180436,
+  "pipeline_latency_s": 3.280999999959022,
+  "fps": 0.30478512648963413,
+  "ts": 1795938390.8295572
+}
+[wall time: 3.3s]
+
+=== 917604517_1700488158090958_7025234227499254041_n.jpg ===
+{
+  "book_id": null,
+  "title": "กฎ 4 ประการ ในการรู้ทันการตั้งภาคี",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.55,
+  "reason_if_unclear": "The library call-number sticker covers the start of the Thai transliterated line (…หัอัลเกาะวาอิดอัลอัรบะอ์) and part of \"กฎ\". The Arabic calligraphy (القواعد…) is cut off at the left edge of the frame. The cover is a Thai translation and matches none of the candidate titles, so I did not force a match.",
+  "ocr_latency_s": 5.952999999979511,
+  "pipeline_latency_s": 8.469000000040978,
+  "fps": 0.11807769512281986,
+  "ts": 1795938399.3049524
+}
+[wall time: 8.5s]
+
+=== 919038430_2377271309710076_6502920454364730910_n.jpg ===
+{
+  "book_id": "297.211\nอ762น\n2548",
+  "title": null,
+  "tagged": true,
+  "tag_box": [
+    0,
+    1177,
+    236,
+    1469
+  ],
+  "confidence": 0.8,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 1.625,
+  "pipeline_latency_s": 1.765999999945052,
+  "fps": 0.5662514156461577,
+  "ts": 1795938401.0589702
+}
+[wall time: 1.8s]
+
+=== 919393981_2409869529856172_3859812345836531235_n.jpg ===
+{
+  "book_id": "297.3\nอ639ป\n2568",
+  "title": null,
+  "tagged": true,
+  "tag_box": [
+    59,
+    1056,
+    442,
+    1425
+  ],
+  "confidence": 0.9,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 1.2349999999860302,
+  "pipeline_latency_s": 1.297000000020489,
+  "fps": 0.7710100231181208,
+  "ts": 1795938402.3616636
+}
+[wall time: 1.3s]
+
+=== 919799255_1770839370645746_1745789440662912109_n.jpg ===
+{
+  "book_id": null,
+  "title": "หะดีษเศาะฮีฮฺ ว่าด้วยระเบียบ (มันฮัจฺ) สะลัฟ",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.8,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 4.125,
+  "pipeline_latency_s": 10.51500000001397,
+  "fps": 0.09510223490239386,
+  "ts": 1795938412.8765771
+}
+[wall time: 10.5s]
+
+=== 920597971_1468292258062176_91099142343357350_n.jpg ===
+{
+  "book_id": null,
+  "title": "อิสลามกับระบบ การตรวจสอบเรื่องเล่าในอดีต (THE AUTHENTICITY OF ISLAMIC HISTORIOGRAPHY)",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.85,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 2.405999999959022,
+  "pipeline_latency_s": 9.312999999965541,
+  "fps": 0.10737678513945025,
+  "ts": 1795938422.183974
+}
+[wall time: 9.3s]
+
+=== 921028304_1458293999035641_4161949523815032120_n.jpg ===
+{
+  "book_id": null,
+  "title": "شرح الأصول الثلاثة",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.9,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 2.734000000054948,
+  "pipeline_latency_s": 2.8280000000959262,
+  "fps": 0.3536067892383592,
+  "ts": 1795938425.013026
+}
+[wall time: 2.8s]
+
+=== 921070261_1116012524579052_2136059426739073882_n.jpg ===
+{
+  "book_id": null,
+  "title": "จุดกำเนิดอิสลาม ภายใต้คำอธิบายของสังคมไทย",
+  "tagged": false,
+  "tag_box": null,
+  "confidence": 0.9,
+  "reason_if_unclear": null,
+  "ocr_latency_s": 2.172000000020489,
+  "pipeline_latency_s": 5.702999999979511,
+  "fps": 0.17534630896082634,
+  "ts": 1795938430.723407
+}
+[wall time: 5.7s]
