@@ -28,6 +28,7 @@
  */
 #include <Arduino.h>
 #include <WiFi.h>
+#include <ESPmDNS.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 #include <ESP32Servo.h>
@@ -183,14 +184,50 @@ void setLed(bool red, bool green) {
   digitalWrite(PIN_LED_GREEN, green ? HIGH : LOW);
 }
 
+// The Pi's LAN IP changes between networks / reboots, so look it up by its
+// mDNS name (e.g. "pi-6633103221" -> pi-6633103221.local) instead of
+// hard-coding it. Falls back to MQTT_BROKER_IP if the lookup fails (mDNS is
+// multicast — some campus/guest networks block it). The lookup blocks for up
+// to ~1s, so it only runs when we have no address yet or after repeated
+// connect failures, not on every retry.
+IPAddress brokerIp;
+bool brokerIpKnown = false;
+int mqttFailCount = 0;
+bool mdnsStarted = false;
+
+void resolveBrokerIfNeeded() {
+  if (brokerIpKnown && mqttFailCount < 3) return;
+  mqttFailCount = 0;
+
+  IPAddress fallback;
+  fallback.fromString(MQTT_BROKER_IP);
+  brokerIp = fallback;
+  brokerIpKnown = true;
+
+#ifdef MQTT_BROKER_HOSTNAME
+  if (!mdnsStarted) mdnsStarted = MDNS.begin("esp32-book-checkin");
+  if (mdnsStarted) {
+    IPAddress found = MDNS.queryHost(MQTT_BROKER_HOSTNAME, 1000);
+    if (found != IPAddress(0, 0, 0, 0)) {
+      brokerIp = found;
+      Serial.printf("[mdns] %s.local -> %s\n", MQTT_BROKER_HOSTNAME, found.toString().c_str());
+    } else {
+      Serial.printf("[mdns] lookup of %s.local failed, using MQTT_BROKER_IP\n", MQTT_BROKER_HOSTNAME);
+    }
+  }
+#endif
+  mqtt.setServer(brokerIp, MQTT_BROKER_PORT);
+}
+
 void connectMqtt() {
   if (mqtt.connected()) return;
   unsigned long now = millis();
   if (now - lastMqttAttemptMs < MQTT_RETRY_INTERVAL_MS) return;
   lastMqttAttemptMs = now;
 
-  Serial.print("[mqtt] connecting to ");
-  Serial.println(MQTT_BROKER_IP);
+  resolveBrokerIfNeeded();
+  Serial.printf("[mqtt] connecting to %s (this board: %s)\n",
+                brokerIp.toString().c_str(), WiFi.localIP().toString().c_str());
   // cleanSession=false: the broker remembers this client's subscription
   // (and queues QoS>=1 messages) across a reconnect, so a gate command
   // published while this board is mid-reconnect isn't simply lost.
@@ -200,6 +237,7 @@ void connectMqtt() {
   } else {
     Serial.print("[mqtt] failed, rc=");
     Serial.println(mqtt.state());
+    mqttFailCount++;
   }
 }
 
