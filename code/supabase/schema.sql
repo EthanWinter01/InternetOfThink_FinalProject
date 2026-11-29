@@ -289,10 +289,20 @@ $$;
 -- ============================================================================
 -- Demo seed — three copies of one title, which is the case that broke the
 -- old design. Comment out before any real use.
+--
+-- Titles here are deliberately TRANSLITERATED, not written in Arabic.
+-- Pasting a line that mixes right-to-left text with left-to-right SQL
+-- reorders the quotes and commas around it — the neutral characters take
+-- their direction from their surroundings — and the statement arrives
+-- scrambled ("syntax error at or near ..." with the title reversed).
+-- Real Arabic titles are safe to enter through the web app's registration
+-- form, where the browser handles the directionality; it is only
+-- copy-pasted SQL that breaks. To write one in SQL anyway, use an escaped
+-- literal: U&'\0635\062D\064A\062D' is صحيح.
 -- ============================================================================
--- select register_copy('CU-IS-0001', 'صحيح البخاري', 42.0, 'Copy 1');
--- select register_copy('CU-IS-0002', 'صحيح البخاري', 41.5, 'Copy 2');
--- select register_copy('CU-IS-0003', 'صحيح البخاري', 42.3, 'Copy 3');
--- select register_copy('CU-IS-0004', 'الأم (الجزء الأول)', 28.0, null);
+-- select register_copy('CU-IS-0001', 'Sahih al-Bukhari', 42.0, 'Copy 1');
+-- select register_copy('CU-IS-0002', 'Sahih al-Bukhari', 41.5, 'Copy 2');
+-- select register_copy('CU-IS-0003', 'Sahih al-Bukhari', 42.3, 'Copy 3');
+-- select register_copy('CU-IS-0004', 'Al-Umm (vol. 1)',  28.0, null);
 --
 -- select borrow_copy('CU-IS-0001', 'Ali');     -- copy 1 out, copies 2 and 3 still available
