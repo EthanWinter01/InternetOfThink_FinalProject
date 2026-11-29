@@ -29,9 +29,13 @@ export function useLatestScan() {
   const [loan, setLoan] = useState(null);
   const [error, setError] = useState(null);
   const timerRef = useRef(null);
+  // Mirrors the showing scan's id so the idle timer can mark it handled
+  // without being re-created (and restarted) every time `scan` changes.
+  const scanIdRef = useRef(null);
 
   const goIdle = useCallback(() => {
     clearTimeout(timerRef.current);
+    scanIdRef.current = null;
     setScreen(SCREEN.IDLE);
     setScan(null);
     setBook(null);
@@ -39,15 +43,23 @@ export function useLatestScan() {
     setError(null);
   }, []);
 
+  /** Clear the screen AND retire the scan, so it isn't picked up again by
+   *  the catch-up query below. Used by Cancel and by the idle timeout. */
   const dismiss = useCallback(async () => {
-    const id = scan?.id;
+    const id = scanIdRef.current;
     goIdle();
     await markScanHandled(id); // after goIdle: the UI shouldn't wait on the network
-  }, [scan, goIdle]);
+  }, [goIdle]);
+
+  // Lets the idle timer reach the current dismiss without being a
+  // dependency of it (which would restart the timer on every render).
+  const dismissRef = useRef(dismiss);
+  useEffect(() => { dismissRef.current = dismiss; }, [dismiss]);
 
   const resolve = useCallback(async (row) => {
     clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(goIdle, IDLE_AFTER_MS);
+    scanIdRef.current = row.id;
+    timerRef.current = setTimeout(() => { dismissRef.current(); }, IDLE_AFTER_MS);
 
     setScan(row);
     setError(null);
@@ -109,6 +121,23 @@ export function useLatestScan() {
         (payload) => resolve(payload.new)
       )
       .subscribe();
+
+    // Catch up on a scan that landed before this page was listening — a
+    // reload, or coming back from another tab. Without this a patron whose
+    // book was already scanned stares at "place your book" forever.
+    // Bounded to the last two minutes so an abandoned scan from earlier in
+    // the day can't greet the next person.
+    (async () => {
+      const since = new Date(Date.now() - 120_000).toISOString();
+      const { data } = await supabase
+        .from("scan_event")
+        .select("*")
+        .eq("handled", false)
+        .gte("created_at", since)
+        .order("created_at", { ascending: false })
+        .limit(1);
+      if (data?.length) resolve(data[0]);
+    })();
 
     return () => {
       clearTimeout(timerRef.current);

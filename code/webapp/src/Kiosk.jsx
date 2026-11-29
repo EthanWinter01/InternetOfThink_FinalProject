@@ -20,7 +20,7 @@ function CameraFeed() {
 }
 
 export default function Kiosk() {
-  const { screen, scan, book, loan, error, setError, dismiss, goIdle } = useLatestScan();
+  const { screen, scan, book, loan, error, setError, dismiss } = useLatestScan();
   const [busy, setBusy] = useState(false);
   const [borrower, setBorrower] = useState("");
   const [title, setTitle] = useState("");
@@ -42,7 +42,9 @@ export default function Kiosk() {
       // never leave a patron with an open bin and no record.
       if (openGate) publishGateOpen();
       setDone(successMessage);
-      setTimeout(goIdle, 3500);
+      // dismiss, not just clear: a finished scan has to be marked handled
+      // or the catch-up query would show it again on the next page load.
+      setTimeout(dismiss, 3500);
     } catch (e) {
       setError(e.message ?? String(e));
     } finally {
