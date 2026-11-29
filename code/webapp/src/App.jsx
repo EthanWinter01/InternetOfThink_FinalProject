@@ -1,7 +1,14 @@
 import { useState } from "react";
 import Kiosk from "./Kiosk";
 import Dashboard from "./Dashboard";
+import Diagnostics from "./Diagnostics";
 import { configured } from "./supabase";
+
+const TABS = [
+  ["kiosk", "Kiosk"],
+  ["dash", "Dashboard"],
+  ["check", "Check"],
+];
 
 export default function App() {
   const [tab, setTab] = useState("kiosk");
@@ -24,15 +31,14 @@ export default function App() {
       <header className="topbar">
         <strong>Book Check-In</strong>
         <nav>
-          <button className={tab === "kiosk" ? "on" : ""} onClick={() => setTab("kiosk")}>
-            Kiosk
-          </button>
-          <button className={tab === "dash" ? "on" : ""} onClick={() => setTab("dash")}>
-            Dashboard
-          </button>
+          {TABS.map(([id, label]) => (
+            <button key={id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>
+              {label}
+            </button>
+          ))}
         </nav>
       </header>
-      {tab === "kiosk" ? <Kiosk /> : <Dashboard />}
+      {tab === "kiosk" ? <Kiosk /> : tab === "dash" ? <Dashboard /> : <Diagnostics />}
     </>
   );
 }

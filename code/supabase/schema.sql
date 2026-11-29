@@ -12,6 +12,8 @@
 -- ---------------------------------------------------------------- reset ----
 drop view     if exists v_open_loan       cascade;
 drop function if exists prune_telemetry   (int)                   cascade;
+drop function if exists demo_make_overdue (text, int)             cascade;
+drop function if exists demo_reset        ()                      cascade;
 drop table    if exists telemetry         cascade;
 drop function if exists borrow_copy       (text, text)            cascade;
 drop function if exists return_copy       (text, boolean)         cascade;
@@ -163,12 +165,18 @@ where b.borrow_status = 'open';
 -- ============================================================================
 -- register_copy — first time a QR is seen
 -- ============================================================================
+-- SECURITY DEFINER throughout: the function runs with its OWNER's rights,
+-- so the browser needs permission to call it but never needs INSERT or
+-- UPDATE on the tables themselves. That is the point of putting the logic
+-- here -- the only way a client can change a loan is through a function
+-- that enforces the rules, and `set search_path` stops the usual
+-- definer-function hijack.
 create or replace function register_copy(
   p_bookid     text,
   p_title      text,
   p_thickness  real default null,
   p_copy_label text default null
-) returns book language plpgsql as $$
+) returns book language plpgsql security definer set search_path = public as $$
 declare v_row book;
 begin
   if coalesce(trim(p_bookid), '') = '' then
@@ -190,7 +198,7 @@ $$;
 create or replace function borrow_copy(
   p_bookid   text,
   p_borrower text
-) returns borrow language plpgsql as $$
+) returns borrow language plpgsql security definer set search_path = public as $$
 declare
   v_book book;
   v_row  borrow;
@@ -228,7 +236,7 @@ $$;
 create or replace function return_copy(
   p_bookid    text,
   p_fine_paid boolean default false
-) returns borrow language plpgsql as $$
+) returns borrow language plpgsql security definer set search_path = public as $$
 declare
   v_row  borrow;
   v_fine numeric;
@@ -259,6 +267,63 @@ begin
   return v_row;
 end;
 $$;
+
+
+-- ============================================================================
+-- Demo helpers — used only by the webapp's "Check" tab
+--
+-- Both refuse to touch anything whose bookid doesn't start with DEMO-, so a
+-- development convenience can never delete real holdings. SECURITY DEFINER
+-- for the same reason as above: the browser calls them without holding
+-- DELETE or UPDATE on the tables.
+-- ============================================================================
+create or replace function demo_make_overdue(p_bookid text, p_days int default 3)
+returns integer language plpgsql security definer set search_path = public as $$
+declare n integer;
+begin
+  if p_bookid not like 'DEMO-%' then
+    raise exception 'demo_make_overdue only works on DEMO- copies' using errcode = '22023';
+  end if;
+  update borrow
+     set due_at = now() - make_interval(days => p_days)
+   where bookid = p_bookid and borrow_status = 'open';
+  get diagnostics n = row_count;
+  return n;
+end;
+$$;
+
+create or replace function demo_reset()
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  delete from scan_event where bookid like 'DEMO-%' or raw_qr like 'DEMO-%';
+  delete from borrow     where bookid like 'DEMO-%';
+  delete from book       where bookid like 'DEMO-%';
+end;
+$$;
+
+
+-- ============================================================================
+-- GRANTS — required, and easy to miss
+--
+-- Newer Supabase projects (the ones issuing sb_publishable_/sb_secret_ keys)
+-- do NOT give the public roles privileges on tables you create. Without the
+-- grants below every request from the browser fails with
+--   401  42501  "permission denied for table book"
+-- even though RLS is off and the key is correct. EXECUTE on functions is
+-- granted to PUBLIC by default, which is why RPC calls can succeed while
+-- every table read fails -- a confusing half-working state.
+--
+-- SELECT only. No INSERT/UPDATE/DELETE on book or borrow: every state change
+-- goes through the SECURITY DEFINER functions above, so the browser cannot
+-- write a loan directly even if someone takes the key out of the page.
+-- ============================================================================
+grant usage on schema public to anon, authenticated;
+
+grant select on book, borrow, telemetry, v_open_loan to anon, authenticated;
+
+-- scan_event is the one exception: the Pi inserts (with the secret key), the
+-- kiosk marks rows handled, and the Check tab simulates scans.
+grant select, insert, update on scan_event to anon, authenticated;
 
 
 -- ============================================================================
