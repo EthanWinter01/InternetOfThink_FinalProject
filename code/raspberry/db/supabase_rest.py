@@ -85,6 +85,38 @@ def insert_scan_event(**fields) -> int | None:
     return rows[0]["id"] if rows else None
 
 
+def insert_telemetry(points: list[dict]) -> None:
+    """Downsampled copy of the sensor stream for the dashboard's charts.
+    InfluxDB remains the real time-series store; this exists only because
+    a backend-less browser page can't query InfluxDB (no CORS in 2.x OSS).
+
+    Takes a list so one request covers a whole polling tick.
+    """
+    if not points or not enabled():
+        return
+    response = requests.post(
+        _url("telemetry"),
+        headers=_headers({"Prefer": "return=minimal"}),
+        json=points,
+        timeout=TIMEOUT_S,
+    )
+    response.raise_for_status()
+
+
+def prune_telemetry(keep_days: int = 7) -> None:
+    """Calls the SQL-side pruner so a long-running kiosk doesn't grow the
+    display cache without bound."""
+    if not enabled():
+        return
+    response = requests.post(
+        _url("rpc/prune_telemetry"),
+        headers=_headers(),
+        json={"p_keep_days": keep_days},
+        timeout=TIMEOUT_S,
+    )
+    response.raise_for_status()
+
+
 def update_scan_event(event_id: int | None, **fields) -> None:
     """Used by the background title verification to attach its result to a
     scan the kiosk has usually already acted on."""

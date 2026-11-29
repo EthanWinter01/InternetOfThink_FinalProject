@@ -26,10 +26,23 @@ raspberry/   Gateway + backend — camera, HC-SR04, MPU6050, QR decode,
 esp32/       Sensor node firmware (Arduino/PlatformIO) — LDR, PIR, SG90 gate,
              red/green status LED.
 
-webapp/      Dashboard — Flask, reads SQLite + InfluxDB, subscribes to MQTT
-             for live tiles. Pure Python — this is the one you CAN run
-             fully on Windows right now.
+webapp/      React + Vite. Two views: the patron KIOSK (five screens, driven
+             by Supabase Realtime) and the librarian DASHBOARD. No backend —
+             it talks to Supabase and to the MQTT broker directly. Runs
+             fully on Windows.
 ```
+
+### Why the webapp has no server
+
+Dropping Flask left two jobs without a home, and both are solved without
+bringing a backend back:
+
+- **Opening the gate.** The page publishes the MQTT command itself over
+  Mosquitto's WebSocket listener, only after `return_copy()` has committed.
+- **History charts.** InfluxDB 2.x OSS serves no CORS headers, so a browser
+  cannot query it. `ingest_worker.py` mirrors a downsampled copy into a
+  Supabase `telemetry` table purely for the charts; InfluxDB is still the
+  time-series store and still the answer to requirement 12.
 
 ## Dev now, deploy later
 
@@ -42,10 +55,15 @@ webapp/      Dashboard — Flask, reads SQLite + InfluxDB, subscribes to MQTT
 
 ## Before first run on the Pi
 
-1. Install Mosquitto: `sudo apt install mosquitto mosquitto-clients`. **By default it only listens on localhost and refuses anonymous network clients** — fine for the Pi's own processes, but the ESP32 connecting over Wi-Fi will get refused forever (`rc=-2`) until you add a listener. Create `/etc/mosquitto/conf.d/lan.conf`:
+1. Install Mosquitto: `sudo apt install mosquitto mosquitto-clients`. **By default it only listens on localhost and refuses anonymous network clients** — fine for the Pi's own processes, but the ESP32 connecting over Wi-Fi will get refused forever (`rc=-2`) until you add a listener. You also need a **second, WebSocket listener**: the dashboard is a browser app and browsers cannot open a raw TCP socket, so port 1883 is unreachable from the page. Create `/etc/mosquitto/conf.d/lan.conf`:
    ```
    listener 1883 0.0.0.0
    allow_anonymous true
+
+   # Browsers speak MQTT only over WebSockets — this is what the webapp uses
+   # to publish the gate command and to receive live sensor readings.
+   listener 9001 0.0.0.0
+   protocol websockets
    ```
    then `sudo systemctl restart mosquitto`. (`allow_anonymous true` is fine for a bench/demo on a trusted network; don't ship it as-is to a public one.)
 2. **Set the timezone and check NTP sync** — the Pi 5 has no battery-backed RTC, Raspberry Pi OS may default to a non-Thailand timezone, and a wrong/late clock skews every due-date and fine calculation:
@@ -58,7 +76,16 @@ webapp/      Dashboard — Flask, reads SQLite + InfluxDB, subscribes to MQTT
 5. `chmod 600 raspberry/.env` — it holds the live Claude API key and the Supabase **service role** key, which bypasses row-level security; the default 644 from a plain `scp` is world-readable on a shared Pi.
 6. `python raspberry/gateway_app.py` — starts the camera stream (`:8000/stream`), sensor polling, and the scan pipeline.
 7. `python raspberry/ingest_worker.py` — separate process, writes telemetry into InfluxDB (only if `INFLUX_URL`/`INFLUX_TOKEN` are set in `.env` — otherwise it logs one warning and no-ops, so you can stand this up later without anything else breaking).
-8. The webapp is being rewritten against Supabase — see "Status" below.
+8. `cd webapp && npm install && cp .env.example .env.local` — fill in the Supabase URL + **anon** key, the broker's WebSocket URL, and the Pi's stream URL. Then `npm run dev` (or `npm run build && npm run preview`) and open `:5173`.
+
+### Row-level security
+
+`schema.sql` ships with RLS **off**, which is what makes the anon key work
+out of the box. Understand the trade: with RLS off, anyone who can reach
+the project with that key — and it is embedded in the page everyone loads —
+can read and write those tables. That is acceptable for a kiosk on a
+trusted LAN and nothing else. The policies to turn it on are at the bottom
+of `schema.sql`, commented, and the app works unchanged with them enabled.
 
 **Network note**: the ESP32 needs a Wi-Fi network that both (a) it can join with a plain SSID+password (`WiFi.begin()` can't do WPA2-Enterprise/captive portals) and (b) doesn't isolate clients from each other (some campus/eduroam-style networks block device-to-device traffic by design, which would silently prevent the ESP32 from ever reaching the Pi's broker regardless of Mosquitto's config). A phone hotspot or a travel router is the safe default for the bench and the demo.
 
@@ -74,9 +101,21 @@ gitignored; never commit it.
 
 ## Status
 
-**The Pi side is migrated to QR identity + Supabase. The webapp is not yet** —
-`webapp/` still reads the old SQLite file and will show empty tables until it
-is rewritten around the five kiosk screens. That's the next piece of work.
+Pi side and webapp are both migrated to QR identity + Supabase. Nothing has
+been run against real hardware or a live Supabase project yet.
+
+### The five kiosk screens
+
+Each is chosen by one condition, and each ends in a person pressing a button.
+A scan on its own never writes anything.
+
+| | Condition | Action |
+|---|---|---|
+| A | no code decoded | "try again" + live feed. No write |
+| B | code decoded, not registered | register — title pre-filled from Claude, editable |
+| C | `book_status = available` | borrow — name field → `borrow_copy()` |
+| D | `checkout`, not overdue | return — shows borrower + due date → `return_copy()` → gate |
+| E | `checkout`, overdue | fine shown → librarian confirms → `return_copy(p_fine_paid := true)` → gate |
 
 ### What changed, and why
 
@@ -107,11 +146,15 @@ any state by itself.**
   dropped-volume-marker case (`الأم` vs `الأم (الجزء الأول)`, must not flag)
   and the shared-first-word case (`صحيح البخاري` vs `صحيح مسلم`, must flag).
 
+- The webapp builds clean and serves over HTTP (`npm run build`, 80 modules).
+
 ### Not yet verified
 
 - Anything touching real hardware: the camera, HC-SR04, MPU6050, the gate servo.
-- A live Supabase round trip — `db/supabase_rest.py` is written against the
-  PostgREST API but has not been run against the actual project yet.
+- A live Supabase round trip — `db/supabase_rest.py` and the webapp's RPC calls
+  are written against the PostgREST API but have not been run against the real
+  project yet. **Expect the first end-to-end run to need a fix or two here.**
+- MQTT over WebSocket from the browser (needs the 9001 listener above).
 - **Reviewed**: an Opus-driven pass read every file looking for races, resource leaks, and security issues. Fixed: a scan with no legible reading (empty plate, failed OCR, a false tag match on bare plate/glare) registering a permanent phantom book that every later failed read collapsed onto — now gated behind `MIN_SCAN_CONFIDENCE`, with a tagged-but-unreadable crop retried once on the full frame instead of giving up; silent background-thread death on the first exception; a double-trigger race between concurrent scans; the gate command being published before its DB transaction committed; an MPU6050 gyro-scale bug (divided by the wrong sensitivity for the configured range) plus torn multi-byte reads; an InfluxDB field-type conflict from whole-number floats; both apps' SQLITE_PATH resolving against the wrong working directory; the fine never actually being stored until payment (so the dashboard's "mark paid" button could never appear) and a payment made a day late being charged a recomputed, larger fine instead of the one quoted; an unauthenticated `pay_fine` message being able to force-close any loan including non-overdue ones; a stored-XSS hole in the dashboard (OCR text written into the DOM unescaped); the Werkzeug debugger being reachable on the LAN; a Flux-injection path in the history endpoint; the camera `<img>` pointing at the viewer's own machine instead of the Pi; and the ESP32's Wi-Fi reconnect logic restarting a connection attempt that was already in progress, plus its MQTT session/QoS not surviving a brief disconnect. Full findings are in the session transcript.
 - **Left for you to decide, not auto-fixed**: `/api/trigger`'s lack of auth (see "before a public demo" above), and whether the PIR's new 10s heartbeat re-triggering a scan while someone lingers at the kiosk is desired behavior or should only fire on an actual presence change.
 - **Written but not bench-tested** (needs the real hardware): `sensors/hcsr04_sensor.py`, `sensors/mpu6050_sensor.py`, `gateway_app.py`'s camera handling, the ESP32 firmware's red/green status LED. Expect some iteration once you're wiring this up for real.

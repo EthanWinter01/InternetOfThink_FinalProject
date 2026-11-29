@@ -11,6 +11,8 @@
 
 -- ---------------------------------------------------------------- reset ----
 drop view     if exists v_open_loan       cascade;
+drop function if exists prune_telemetry   (int)                   cascade;
+drop table    if exists telemetry         cascade;
 drop function if exists borrow_copy       (text, text)            cascade;
 drop function if exists return_copy       (text, boolean)         cascade;
 drop function if exists register_copy     (text, text, real, text) cascade;
@@ -89,6 +91,36 @@ create index scan_event_recent_idx on scan_event (created_at desc);
 
 -- Let the website subscribe to inserts.
 alter publication supabase_realtime add table scan_event;
+
+
+-- ============================================================================
+-- telemetry — a small rolling window for the dashboard's history charts
+--
+-- NOT a replacement for InfluxDB, which remains the time-series store (and
+-- the answer to requirement 12). This exists because the dashboard is a
+-- plain browser app with no backend: InfluxDB 2.x OSS doesn't serve CORS
+-- headers, so a page cannot query it directly. ingest_worker.py writes a
+-- downsampled copy here purely so the charts have something to read.
+-- ============================================================================
+create table telemetry (
+  id     bigint generated always as identity primary key,
+  at     timestamptz      not null default now(),
+  metric text             not null,   -- 'lux' | 'vibration' | 'thickness_mm' | 'distance_mm'
+  value  double precision not null
+);
+
+create index telemetry_recent_idx on telemetry (metric, at desc);
+
+-- Keeps the table from growing without bound on a kiosk left running.
+create or replace function prune_telemetry(p_keep_days int default 7)
+returns integer language plpgsql as $$
+declare n integer;
+begin
+  delete from telemetry where at < now() - make_interval(days => p_keep_days);
+  get diagnostics n = row_count;
+  return n;
+end;
+$$;
 
 
 -- ============================================================================
@@ -247,8 +279,11 @@ $$;
 -- create policy anon_read_book   on book       for select to anon using (true);
 -- create policy anon_read_borrow on borrow     for select to anon using (true);
 -- create policy anon_read_scan   on scan_event for select to anon using (true);
--- -- note: no insert/update/delete policies for anon. Writes go through the
--- -- server with the service key, or through the RPCs above.
+-- create policy anon_read_telem  on telemetry  for select to anon using (true);
+-- -- The kiosk still needs to mark a scan handled:
+-- create policy anon_handle_scan on scan_event for update to anon using (true);
+-- -- note: no insert/delete policies for anon. State changes go through the
+-- -- RPCs above, which are atomic and enforce the fine rule.
 
 
 -- ============================================================================

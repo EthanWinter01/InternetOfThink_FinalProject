@@ -1,7 +1,13 @@
-"""Separate process: subscribes to all 6 topics and is the only thing
-that writes telemetry into InfluxDB (requirement #12). Keeping this out
-of gateway_app.py means the gateway doesn't block on a slow/unreachable
+"""Separate process: subscribes to all 6 topics and is the only thing that
+writes telemetry into InfluxDB (requirement #12). Keeping this out of
+gateway_app.py means the gateway doesn't block on a slow/unreachable
 Influx instance.
+
+It also mirrors a DOWNSAMPLED copy of the same readings into Supabase.
+That is not duplicate storage for its own sake: the dashboard is a plain
+browser app with no backend, and InfluxDB 2.x OSS serves no CORS headers,
+so a page cannot query it directly. Influx keeps the full-rate history;
+Supabase keeps one point per metric every TELEMETRY_EVERY_S for the charts.
 """
 from __future__ import annotations
 import logging
@@ -10,13 +16,39 @@ import time
 import mqtt_topics
 from mqtt_client import BookCheckinMQTT
 from db.influx_writer import write_point
+from db import supabase_rest
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 log = logging.getLogger("ingest_worker")
 
+# One chart point per metric per this many seconds. The sensors publish at
+# 1 Hz, which is far more than a 24h chart can show and would bloat the
+# display cache for no visible benefit.
+TELEMETRY_EVERY_S = 10.0
+PRUNE_EVERY_S = 3600.0
+
+_last_sent: dict[str, float] = {}
+
+
+def _chart(metric: str, value) -> None:
+    """Forward to Supabase at most once per TELEMETRY_EVERY_S per metric."""
+    if value is None:
+        return
+    now = time.monotonic()
+    if now - _last_sent.get(metric, 0.0) < TELEMETRY_EVERY_S:
+        return
+    _last_sent[metric] = now
+    try:
+        supabase_rest.insert_telemetry([{"metric": metric, "value": float(value)}])
+    except Exception:
+        # A chart point is never worth interrupting ingestion for — Influx
+        # already has the authoritative copy of this reading.
+        log.warning("telemetry -> Supabase failed for %s (Influx copy is unaffected)", metric)
+
 
 def on_light(payload):
     write_point("node_light", {"lux": payload.get("lux")}, tags={"source": "esp32"})
+    _chart("lux", payload.get("lux"))
 
 
 def on_presence(payload):
@@ -25,6 +57,8 @@ def on_presence(payload):
 
 def on_thickness(payload):
     write_point("gateway_thickness", {"mm": payload.get("mm")}, tags={"source": "pi"})
+    _chart("distance_mm", payload.get("mm"))
+    _chart("thickness_mm", payload.get("thickness_mm"))
 
 
 def on_vibration(payload):
@@ -36,6 +70,7 @@ def on_vibration(payload):
         },
         tags={"source": "pi"},
     )
+    _chart("vibration", payload.get("vibration"))
 
 
 def on_vision_result(payload):
@@ -74,7 +109,11 @@ def main():
 
     log.info("ingest_worker subscribed, writing to InfluxDB...")
     while True:
-        time.sleep(60)
+        time.sleep(PRUNE_EVERY_S)
+        try:
+            supabase_rest.prune_telemetry()
+        except Exception:
+            log.warning("telemetry prune failed — will retry next hour")
 
 
 if __name__ == "__main__":
