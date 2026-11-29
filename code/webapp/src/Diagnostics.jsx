@@ -45,8 +45,32 @@ export default function Diagnostics() {
       return new URL(import.meta.env.VITE_SUPABASE_URL).hostname;
     });
 
-    // Each table the app actually reads. A failure here is almost always
-    // either the schema not being run, or RLS on with no policy for anon.
+    // Permission state FIRST. A blocked SELECT and an empty table are
+    // indistinguishable over the API -- both return zero rows, no error --
+    // so counting rows alone would report a cheerful green while nothing
+    // works. diagnose() reads the real grants and policies server-side.
+    await check("Table permissions", async () => {
+      const { data, error } = await supabase.rpc("diagnose");
+      if (error) throw error;
+      const broken = (data ?? []).filter(
+        (t) => !t.anon_select || (t.rls_enabled && t.policies === 0)
+      );
+      if (broken.length) {
+        throw new Error(
+          broken
+            .map((t) =>
+              !t.anon_select
+                ? `${t.table_name}: no SELECT grant`
+                : `${t.table_name}: RLS on with no policy — reads silently return nothing`
+            )
+            .join("; ") + ". Re-run schema.sql."
+        );
+      }
+      return (data ?? [])
+        .map((t) => `${t.table_name} (${t.policies} ${t.policies === 1 ? "policy" : "policies"})`)
+        .join(", ");
+    });
+
     for (const table of ["book", "borrow", "scan_event", "telemetry", "v_open_loan"]) {
       await check(`Read "${table}"`, async () => {
         const { count, error } = await supabase.from(table).select("*", { count: "exact", head: true });

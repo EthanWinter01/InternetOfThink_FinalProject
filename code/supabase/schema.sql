@@ -14,6 +14,7 @@ drop view     if exists v_open_loan       cascade;
 drop function if exists prune_telemetry   (int)                   cascade;
 drop function if exists demo_make_overdue (text, int)             cascade;
 drop function if exists demo_reset        ()                      cascade;
+drop function if exists diagnose          ()                      cascade;
 drop table    if exists telemetry         cascade;
 drop function if exists borrow_copy       (text, text)            cascade;
 drop function if exists return_copy       (text, boolean)         cascade;
@@ -329,26 +330,68 @@ grant select, insert, update on scan_event to anon, authenticated;
 -- ============================================================================
 -- Row Level Security
 --
--- The Pi and the kiosk web app both run SERVER-SIDE and use the service_role
--- key, which bypasses RLS entirely — so for the demo setup you can leave the
--- policies below commented out.
+-- Supabase enables RLS automatically on tables created in `public`, and an
+-- RLS-enabled table with NO policy is not an error — it is simply empty.
+-- Reads quietly return zero rows while writes fail with "new row violates
+-- row-level security policy", which reads like two unrelated faults and is
+-- really one missing policy. So the policies are declared here rather than
+-- left as an optional extra.
 --
--- Uncomment them ONLY if you expose the anon key to a browser (e.g. a public
--- read-only dashboard). Without policies an RLS-enabled table returns nothing
--- to anon; with the wrong ones it returns everything to everyone.
+-- These are permissive on purpose: the kiosk has no login, so every visitor
+-- IS anon. The protection that matters isn't hiding rows, it's that anon
+-- cannot write `book` or `borrow` at all — state changes only happen through
+-- the SECURITY DEFINER functions above, which enforce the fine rule and the
+-- one-open-loan invariant.
 -- ============================================================================
--- alter table book       enable row level security;
--- alter table borrow     enable row level security;
--- alter table scan_event enable row level security;
+alter table book       enable row level security;
+alter table borrow     enable row level security;
+alter table scan_event enable row level security;
+alter table telemetry  enable row level security;
+
+drop policy if exists anon_read_book     on book;
+drop policy if exists anon_read_borrow   on borrow;
+drop policy if exists anon_read_telem    on telemetry;
+drop policy if exists anon_read_scan     on scan_event;
+drop policy if exists anon_insert_scan   on scan_event;
+drop policy if exists anon_update_scan   on scan_event;
+
+create policy anon_read_book   on book      for select to anon, authenticated using (true);
+create policy anon_read_borrow on borrow    for select to anon, authenticated using (true);
+create policy anon_read_telem  on telemetry for select to anon, authenticated using (true);
+
+-- scan_event is the only table a browser may write: the kiosk marks rows
+-- handled, and the Check tab simulates scans the camera would otherwise make.
+create policy anon_read_scan   on scan_event for select to anon, authenticated using (true);
+create policy anon_insert_scan on scan_event for insert to anon, authenticated with check (true);
+create policy anon_update_scan on scan_event for update to anon, authenticated using (true) with check (true);
+
+
+-- ============================================================================
+-- diagnose() — what the webapp's Check tab reads
 --
--- create policy anon_read_book   on book       for select to anon using (true);
--- create policy anon_read_borrow on borrow     for select to anon using (true);
--- create policy anon_read_scan   on scan_event for select to anon using (true);
--- create policy anon_read_telem  on telemetry  for select to anon using (true);
--- -- The kiosk still needs to mark a scan handled:
--- create policy anon_handle_scan on scan_event for update to anon using (true);
--- -- note: no insert/delete policies for anon. State changes go through the
--- -- RPCs above, which are atomic and enforce the fine rule.
+-- Exists because the failure above is invisible from the client: a blocked
+-- SELECT and an empty table look exactly the same over the API. This reports
+-- the actual grant and policy state so a green check means something.
+-- ============================================================================
+create or replace function diagnose()
+returns table (
+  table_name  text,
+  rls_enabled boolean,
+  policies    int,
+  anon_select boolean,
+  anon_insert boolean
+) language sql security definer set search_path = public, pg_catalog as $$
+  select c.relname::text,
+         c.relrowsecurity,
+         (select count(*)::int from pg_policy p where p.polrelid = c.oid),
+         has_table_privilege('anon', c.oid, 'SELECT'),
+         has_table_privilege('anon', c.oid, 'INSERT')
+  from pg_class c
+  join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'public'
+    and c.relname in ('book', 'borrow', 'scan_event', 'telemetry')
+  order by c.relname;
+$$;
 
 
 -- ============================================================================
