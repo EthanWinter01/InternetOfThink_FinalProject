@@ -1,9 +1,18 @@
-"""Requirement 9.1 — accuracy of the cover-title OCR.
+"""Requirement 9.1 — agreement between the cover-title OCR and the manifest.
 
-Ground truth is resource/qr/books_manifest.json, which maps every one of
-the 49 bench photos to a human-verified Arabic title via `source_photo`.
-(The earlier catalog.xlsx was unusable for this: its photo-number column
-didn't line up with the actual files.)
+READ THIS BEFORE QUOTING THE NUMBER. The manifest titles were written by AI
+from the same photographs this scores, so the result measures AGREEMENT
+BETWEEN TWO AI READS, not accuracy. It is not a correctness figure and must
+not be presented as one. What it legitimately shows is instability: two
+independent reads of the same covers disagreeing on most of them is itself
+an argument against using a title as an identifier. A real accuracy number
+needs titles checked against the physical books by hand.
+
+Compared against resource/qr/books_manifest.json, which maps every one of
+the 49 bench photos to a title via `source_photo`. The mapping is sound --
+unlike catalog.xlsx, whose photo-number column didn't line up with the
+actual files -- but the titles themselves are AI-written, hence the warning
+above.
 
 Run:  python code/eval/score_ocr.py
 Writes code/eval/ocr_accuracy.csv alongside a summary on stdout.

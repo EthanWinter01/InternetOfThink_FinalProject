@@ -295,28 +295,42 @@ Not rules, just the reasoning behind the current shapes:
 Two scripts, both re-runnable: `python code/eval/score_ocr.py` and
 `python code/eval/score_qr.py`.
 
-| | Title OCR (old identity method) | QR (what we use now) |
-|---|---|---|
-| Correct | **32%** | **94.6%** |
-| Wrong but confident | 57% of accepted reads | **0 of 240** |
-| Speed | 13.4 s median | 0.16–0.28 s |
+### ✅ Safe to report: the QR path
 
-Ground truth for the OCR side is `books_manifest.json` (44 of 49 photos;
-5 are held out because their manifest title is the placeholder
-`عنوان غير مؤكد`). The QR side is 240 trials sweeping card size, rotation,
-blur and brightness.
+`python code/eval/score_qr.py` — 240 trials, real QR images composited onto
+real covers, sweeping size, rotation, blur and brightness.
 
-**The "0 wrong out of 240" is the headline, not the 94.6%.** A QR either
-decodes to exactly the right value or doesn't decode — so every failure is
-a "please reposition", costing five seconds. The title OCR, by contrast,
-was confidently wrong on over half the reads it accepted, and nothing
-downstream could tell. That contrast is the whole argument for the design
-change, and it's good material for 9.2 as well.
+| | |
+|---|---|
+| Decoded correctly | **94.6%** |
+| Decoded a **wrong** value | **0 of 240** |
+| Decode time | 0.16–0.28 s (~4–6 fps) |
 
-⚠️ The QR trials are **composited, not photographed** — real printed cards
-under real lighting will score lower. Treat 94.6% as a ceiling and re-run
-once you can photograph actual cards; the script takes real photos without
-modification.
+Ground truth here is sound because we *encoded* the value ourselves — there
+is nothing to dispute. **The zero is the headline, not the 94.6%:** a QR
+either returns the exact payload or nothing, so every failure is a "please
+reposition" costing five seconds, never a misidentified book.
+
+⚠️ Composited, not photographed. Real printed cards under real lighting
+will score lower — treat 94.6% as a ceiling and re-run against real
+captures once the rig exists. The script takes them unchanged.
+
+### ⚠️ Do NOT report as accuracy: the title OCR
+
+`score_ocr.py` scores the title reads at 32% against `books_manifest.json`.
+**That number cannot be called accuracy**, because the manifest titles were
+themselves written by AI from the same photographs. Scoring AI against AI
+measures agreement, not correctness, and no one should put it on a slide as
+an accuracy figure.
+
+What it *does* legitimately show is **instability**: two independent AI
+reads of the same 49 covers disagreed on about two thirds of them. For an
+identifier that is damning on its own — and it's honest supporting evidence
+for the redesign, as long as it's labelled as disagreement.
+
+To get a real accuracy number, someone has to check titles against the
+physical books by hand. Fifteen or twenty is plenty for a defensible
+sample; `verdict_arabic.csv` already has the columns for it.
 
 Background and measurements, if you want the detail:
 `design-review.html` and `system-blueprint.html` (open in a browser).
