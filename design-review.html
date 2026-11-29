@@ -1,0 +1,571 @@
+<title>Book Check-In Design Review</title>
+<style>
+  :root {
+    --ground:    #F5F6F8;
+    --surface:   #FFFFFF;
+    --surface-2: #EDEFF3;
+    --ink:       #171D28;
+    --ink-soft:  #3D4757;
+    --muted:     #626E82;
+    --rule:      #D8DCE4;
+    --rule-soft: #E7EAF0;
+    --accent:    #2F5D8A;
+    --accent-dim:#5A86AE;
+    --crit:      #A3362F;
+    --crit-bg:   #FAEDEC;
+    --warn:      #8A6410;
+    --warn-bg:   #FAF3E2;
+    --ok:        #2C6650;
+    --ok-bg:     #E8F3ED;
+
+    --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    --mono: "SF Mono", "Cascadia Mono", "Segoe UI Mono", Consolas, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:    #12161D;
+      --surface:   #1A1F29;
+      --surface-2: #222835;
+      --ink:       #E4E8EF;
+      --ink-soft:  #BAC3D0;
+      --muted:     #8D99AB;
+      --rule:      #2E3644;
+      --rule-soft: #262D39;
+      --accent:    #7FAFD9;
+      --accent-dim:#5A86AE;
+      --crit:      #E39089;
+      --crit-bg:   #2C1C1B;
+      --warn:      #D9B05A;
+      --warn-bg:   #2A2317;
+      --ok:        #7FC4A4;
+      --ok-bg:     #172620;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ground:    #12161D;
+    --surface:   #1A1F29;
+    --surface-2: #222835;
+    --ink:       #E4E8EF;
+    --ink-soft:  #BAC3D0;
+    --muted:     #8D99AB;
+    --rule:      #2E3644;
+    --rule-soft: #262D39;
+    --accent:    #7FAFD9;
+    --accent-dim:#5A86AE;
+    --crit:      #E39089;
+    --crit-bg:   #2C1C1B;
+    --warn:      #D9B05A;
+    --warn-bg:   #2A2317;
+    --ok:        #7FC4A4;
+    --ok-bg:     #172620;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.65;
+    margin: 0;
+    padding: 0 1.25rem 6rem;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 50rem; margin: 0 auto; }
+
+  /* ---- masthead ---- */
+  .masthead {
+    padding: 3.5rem 0 2rem;
+    border-bottom: 2px solid var(--ink);
+    margin-bottom: 2.5rem;
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 1rem;
+  }
+  h1 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(2rem, 5.5vw, 2.9rem);
+    line-height: 1.12;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+    margin: 0 0 0.9rem;
+  }
+  .standfirst {
+    font-family: var(--serif);
+    font-size: 1.1rem;
+    line-height: 1.55;
+    color: var(--ink-soft);
+    margin: 0;
+    max-width: 38rem;
+  }
+
+  /* ---- verdict ---- */
+  .verdict {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--crit);
+    border-radius: 2px;
+    padding: 1.5rem 1.6rem;
+    margin-bottom: 3rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+  .verdict h2 {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--crit);
+    margin: 0;
+    font-weight: 600;
+  }
+  .verdict p { margin: 0; }
+  .verdict p:first-of-type { font-size: 1.05rem; color: var(--ink); }
+
+  /* ---- sections ---- */
+  section { margin-bottom: 3.25rem; }
+  h2.sec {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 1.6rem;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+    margin: 0 0 1.1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  h3.sub {
+    font-family: var(--sans);
+    font-weight: 650;
+    font-size: 1rem;
+    letter-spacing: -0.005em;
+    margin: 2rem 0 0.6rem;
+  }
+  p { margin: 0 0 1rem; max-width: 42rem; }
+  a { color: var(--accent); }
+
+  code {
+    font-family: var(--mono);
+    font-size: 0.86em;
+    background: var(--surface-2);
+    border-radius: 2px;
+    padding: 0.1em 0.35em;
+  }
+  pre {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    line-height: 1.6;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    margin: 0 0 1rem;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  pre .cm { color: var(--muted); }
+  pre .hl { color: var(--crit); font-weight: 600; }
+  pre .add { color: var(--ok); font-weight: 600; }
+
+  ul, ol { margin: 0 0 1rem; padding-left: 1.3rem; max-width: 42rem; }
+  li { margin-bottom: 0.45rem; }
+  li::marker { color: var(--muted); }
+
+  /* ---- severity chips ---- */
+  .chip {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 600;
+    padding: 0.2em 0.55em;
+    border-radius: 2px;
+    vertical-align: 0.18em;
+    margin-right: 0.6rem;
+  }
+  .chip.crit { background: var(--crit-bg); color: var(--crit); }
+  .chip.warn { background: var(--warn-bg); color: var(--warn); }
+  .chip.ok   { background: var(--ok-bg);   color: var(--ok); }
+
+  /* ---- blocker cards ---- */
+  .blocker {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    padding: 1.3rem 1.4rem;
+    margin-bottom: 1.1rem;
+  }
+  .blocker h3 {
+    font-family: var(--sans);
+    font-weight: 650;
+    font-size: 1.02rem;
+    margin: 0 0 0.7rem;
+    letter-spacing: -0.005em;
+  }
+  .blocker p:last-child { margin-bottom: 0; }
+
+  /* ---- data table ---- */
+  .tablewrap { overflow-x: auto; margin: 0 0 1rem; border: 1px solid var(--rule); border-radius: 2px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.88rem; background: var(--surface); }
+  th, td { text-align: left; padding: 0.62rem 0.9rem; border-bottom: 1px solid var(--rule-soft); }
+  thead th {
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--rule);
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  tr.is-crit td.num { color: var(--crit); font-weight: 600; }
+  tr.is-ok   td.num { color: var(--ok);   font-weight: 600; }
+  caption {
+    caption-side: bottom;
+    text-align: left;
+    font-size: 0.8rem;
+    color: var(--muted);
+    padding: 0.7rem 0.9rem;
+    background: var(--surface);
+  }
+
+  /* ---- failure trace ---- */
+  .trace { list-style: none; padding: 0; margin: 0 0 1rem; max-width: 42rem; }
+  .trace li {
+    display: grid;
+    grid-template-columns: 2.6rem 1fr;
+    gap: 0.9rem;
+    padding: 0.85rem 0;
+    border-bottom: 1px solid var(--rule-soft);
+    margin: 0;
+  }
+  .trace li:last-child { border-bottom: none; }
+  .trace .t {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--accent);
+    padding-top: 0.12rem;
+  }
+  .trace .what { margin: 0; }
+  .trace .consequence {
+    margin: 0.4rem 0 0;
+    font-size: 0.9rem;
+    color: var(--crit);
+  }
+  .trace .state {
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin: 0.35rem 0 0;
+  }
+
+  /* ---- callout ---- */
+  .callout {
+    background: var(--surface-2);
+    border-left: 3px solid var(--accent);
+    border-radius: 2px;
+    padding: 1.1rem 1.3rem;
+    margin: 0 0 1.25rem;
+  }
+  .callout p { margin: 0; }
+  .callout p + p { margin-top: 0.7rem; }
+
+  .footnote {
+    font-size: 0.85rem;
+    color: var(--muted);
+    border-top: 1px solid var(--rule);
+    padding-top: 1.2rem;
+    margin-top: 3rem;
+  }
+
+  strong { font-weight: 650; }
+</style>
+
+<div class="wrap">
+
+  <header class="masthead">
+    <p class="eyebrow">Design review · Book Check-In · 29 Nov 2026</p>
+    <h1>Identity is the flaw, not the transactions</h1>
+    <p class="standfirst">An assessment of the borrow/return workflow before the web UI gets built — with the failure rate measured against the team's own bench photos, including the books that already carry a library tag.</p>
+  </header>
+
+  <div class="verdict">
+    <h2>Verdict</h2>
+    <p>The workflow <strong>will not work as written</strong>, but the problem is narrower than it looks. The transaction layer is genuinely well built. Everything that is broken traces back to a single decision: <strong>the primary key is computed from what the book looks like.</strong></p>
+    <p>You already identified the duplicate-copy case. It's real, and it's worse than ambiguity — it silently corrupts state. But it is not the most urgent bug: a three-line regex in <code>slugify_title()</code> currently collapses <em>every Arabic-titled book in the collection</em> onto one row.</p>
+  </div>
+
+  <section>
+    <h2 class="sec">What the flow does today</h2>
+    <p>One scan per trigger, and the system infers the patron's intent from the stored status:</p>
+    <pre><code>PIR trigger → high-res capture → OpenCV white-tag detect → Claude OCR
+   → confidence gate (≥0.6) → resolve_bookid() → look up book.book_status
+
+   not found  → register new row, status=available, stop
+   available  → needs name_borrow … <span class="hl">never supplied → dead end</span>
+   checkout   → find open borrow
+                  on time  → close loan + open gate   <span class="hl">(no confirmation)</span>
+                  overdue  → quote fine → librarian "Mark paid" → close + gate</code></pre>
+    <p>The flowchart in the schema PDF has the patron confirm the return (<span lang="th">ผู้ใช้ยืนยันการคืนหนังสือ</span>). The code does not — <code>handle_scan()</code> closes the loan the moment a checked-out book is recognised. That missing confirmation is what turns every misidentification below into permanent damage instead of a recoverable annoyance.</p>
+  </section>
+
+  <section>
+    <h2 class="sec">Three blockers</h2>
+
+    <div class="blocker">
+      <h3><span class="chip crit">Critical</span>Every Arabic title resolves to the same ID</h3>
+      <p><code>slugify_title()</code> strips everything outside <code>[a-zA-Z0-9]</code>. An Arabic title contains no ASCII alphanumerics at all, so the whole string is replaced, stripped to empty, and falls through to the literal fallback:</p>
+      <pre><code>slugify_title("صحيح البخاري")  → <span class="hl">'AUTO-UNKNOWN'</span>
+slugify_title("صحيح مسلم")    → <span class="hl">'AUTO-UNKNOWN'</span>
+slugify_title("المغني")        → <span class="hl">'AUTO-UNKNOWN'</span>
+slugify_title("Introduction to Algorithms") → 'AUTO-introduction-to-algorithms'</code></pre>
+      <p>The catalog lookup in <code>resolve_bookid()</code> is the only thing standing in front of this — and it requires an <em>exact</em> string match. Measured below: it succeeds 4 times in 49. The other 29 non-rejected scans all land on <code>AUTO-UNKNOWN</code>. That is not a collision between three copies of one book; it is the entire collection merging into a single row.</p>
+    </div>
+
+    <div class="blocker">
+      <h3><span class="chip crit">Critical</span>Duplicate copies corrupt state silently</h3>
+      <p>Your observation, confirmed. Because <code>bookid</code> identifies a <em>title</em>, three physical copies share one row and one <code>book_status</code> — and <code>book_status</code> is what the system uses to decide whether a scan means "borrow" or "return." Trace below.</p>
+    </div>
+
+    <div class="blocker">
+      <h3><span class="chip warn">Blocking</span>The borrow leg has no input path</h3>
+      <p><code>gateway_app.py</code> calls <code>handle_scan(mqttc, result, thickness_mm)</code> with no <code>name_borrow</code>, and there is no <code>/api/borrow</code> route or form in the dashboard. Every scan of an available book returns <code>available_no_borrower</code> and writes nothing. The borrow half of the system has never executed.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sec">What the bench test actually shows</h2>
+    <p>Re-running identity resolution over the 49 scans in <code>bulk_ocr_results.txt</code>, against <code>catalog.xlsx</code>, using the real <code>resolve_bookid()</code> logic:</p>
+
+    <div class="tablewrap">
+      <table>
+        <caption>Source: 49 real cover photos, <code>MIN_SCAN_CONFIDENCE = 0.6</code>. Catalog matching was disabled during the original bench run, so this is the first measurement of the full resolution path.</caption>
+        <thead>
+          <tr><th>Outcome of resolve_bookid()</th><th>Scans</th><th>Share</th></tr>
+        </thead>
+        <tbody>
+          <tr class="is-crit">
+            <td>Collapsed to <code>AUTO-UNKNOWN</code></td>
+            <td class="num">29</td><td class="num">59%</td>
+          </tr>
+          <tr>
+            <td>Rejected — null title or confidence &lt; 0.6</td>
+            <td class="num">15</td><td class="num">31%</td>
+          </tr>
+          <tr class="is-ok">
+            <td>Resolved to the correct catalog ID</td>
+            <td class="num">4</td><td class="num">8%</td>
+          </tr>
+          <tr>
+            <td>Resolved to a <em>different</em> catalog ID</td>
+            <td class="num">1</td><td class="num">2%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>Of the 34 scans that clear the confidence gate, only 4 match a catalog title exactly. A further 7 are ≥70% similar to some catalog entry — recognisably the same book, defeated by punctuation. The clearest example:</p>
+    <pre><code><span class="cm">catalog  :</span> الفروق (أنوار البروق في أنواء الفروق)
+<span class="cm">OCR read :</span> الفروق أو أنوار البروق في أنواء الفروق
+<span class="cm">           ^ same book · parentheses vs. "أو" · exact match fails</span></code></pre>
+
+    <h3 class="sub">Two things worth checking separately</h3>
+    <ul>
+      <li><strong>The catalog index looks misaligned.</strong> Photo <code>113524</code> OCRs as <span lang="ar">صحيح البخاري</span>, but row <code>113524</code> of the spreadsheet reads <span lang="ar">التمهيد لما في الموطأ</span>. Either the sheet was built from a different shoot or the numbering is offset — worth confirming, because it means even the 4 "correct" matches may be coincidental.</li>
+      <li><strong>Multi-volume sets already hit the copy problem.</strong> The catalog contains <span lang="ar">الأم (الجزء الأول)</span> — <em>Al-Umm, Volume One</em>. The OCR for that photo returned just <span lang="ar">الأم</span>; it dropped the volume marker. Volumes of one work have near-identical covers, so the collision you described is not hypothetical — it is already present in the real collection, with no duplicate copies required.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2 class="sec">How three copies corrupt the database</h2>
+    <p>The library holds three copies of <span lang="ar">صحيح البخاري</span>. All three resolve to one <code>bookid</code>, call it <code>X</code>.</p>
+
+    <ol class="trace">
+      <li>
+        <span class="t">t0</span>
+        <div>
+          <p class="what">All three copies on the shelf.</p>
+          <p class="state">book X · available · no open loan</p>
+        </div>
+      </li>
+      <li>
+        <span class="t">t1</span>
+        <div>
+          <p class="what">Ali borrows copy #1.</p>
+          <p class="state">book X · checkout · borrow #1 open (Ali)</p>
+        </div>
+      </li>
+      <li>
+        <span class="t">t2</span>
+        <div>
+          <p class="what">Beth brings copy&nbsp;#2 to the kiosk <strong>wanting to borrow it</strong>. The system reads status <code>checkout</code> and interprets the scan as a return. It closes Ali's loan, flips the book to available, and opens the gate.</p>
+          <p class="consequence">Ali's loan is closed while he still has the book — it is now invisible to the system and can never accrue a fine. Beth, who came to borrow, has just posted her copy into the return bin.</p>
+          <p class="state">book X · available · borrow #1 closed, fine 0</p>
+        </div>
+      </li>
+      <li>
+        <span class="t">t3</span>
+        <div>
+          <p class="what">Carl scans copy #3 and is offered the borrow flow, for a book the database believes is the one Ali took.</p>
+          <p class="state">book X · checkout · borrow #2 open (Carl)</p>
+        </div>
+      </li>
+    </ol>
+
+    <p>No error is raised at any point. There is also no administrative override in the dashboard, so once the records and the shelf disagree there is no way to reconcile them from the UI.</p>
+  </section>
+
+  <section>
+    <h2 class="sec">The tags already on the books</h2>
+    <p>Two photos of books that <em>do</em> carry a library label turn out to explain the "tagged books still fail" symptom completely — and they raise a second problem that reading the tag perfectly would not solve.</p>
+
+    <h3 class="sub">The label is found, then discarded</h3>
+    <p>Running the real <code>detect_white_tag()</code> against both photos returns a crop covering <strong>66%</strong> and <strong>53%</strong> of the frame. It is not failing to see the sticker — it sees it, scores it, and then loses it to a bigger blob:</p>
+
+    <div class="tablewrap">
+      <table>
+        <caption>Candidate regions passing the size and aspect filters. The selector keeps whichever has the largest <em>contour</em> area.</caption>
+        <thead>
+          <tr><th>Photo</th><th>Region</th><th>Contour</th><th>Bounding box</th><th>Fill</th><th>Kept</th></tr>
+        </thead>
+        <tbody>
+          <tr class="is-crit"><td>p1</td><td>Glare / scratches on the dark cover</td><td class="num">6.6%</td><td class="num">38.5%</td><td class="num">0.17</td><td>yes</td></tr>
+          <tr class="is-ok"><td>p1</td><td><strong>The actual label</strong></td><td class="num">3.5%</td><td class="num">3.7%</td><td class="num">0.95</td><td>no</td></tr>
+          <tr class="is-crit"><td>p2</td><td>The cream cover itself</td><td class="num">24.2%</td><td class="num">33.8%</td><td class="num">0.72</td><td>yes</td></tr>
+          <tr class="is-ok"><td>p2</td><td><strong>The actual label</strong></td><td class="num">2.5%</td><td class="num">3.2%</td><td class="num">0.78</td><td>no</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>Two things are going wrong at once:</p>
+    <ul>
+      <li><strong>Biggest wins is the wrong rule.</strong> A call-number sticker is small and crisply rectangular. Size selects for exactly the opposite — glare smears and large pale cover areas.</li>
+      <li><strong>The size cap does not cap the crop.</strong> The filter measures <code>cv2.contourArea()</code> but the crop uses <code>cv2.boundingRect()</code>. For a sprawling, concave blob these diverge wildly — p1's winner is 6.6% by contour area and sails under the 25% ceiling, yet its bounding box swallows 38.5% of the frame.</li>
+    </ul>
+    <p>Downstream, the consequence is exactly the reported symptom. Claude is handed most of the cover together with the prompt <em>"this image shows a small printed book-id code on a white sticker"</em>, correctly answers that it cannot find one, and <code>pipeline.py</code>'s retry then re-reads the image as an untagged cover — landing back in the title path, and on <code>AUTO-UNKNOWN</code>.</p>
+
+    <div class="callout">
+      <p><strong>This one is cheap to fix.</strong> Scoring candidates by rectangularity — <code>contourArea / boundingRectArea</code> — instead of raw size, tightening the ceiling to roughly 8% of frame and the aspect limit to 2.5, cropped both labels correctly on the first try: 344×384&nbsp;px at fill 0.95, and 328×347&nbsp;px at fill 0.77. Both crops are tight and fully legible.</p>
+    </div>
+
+    <h3 class="sub">But these are call numbers, not copy IDs</h3>
+    <p>What the labels actually read:</p>
+    <pre><code><span class="cm">p1                p2</span>
+297.2             297          <span class="cm">← Dewey class (297 = Islam)</span>
+ศ312ช             อ765         <span class="cm">← Thai Cutter number (author mark)</span>
+2565              2564         <span class="cm">← year, Buddhist Era</span>
+                  <span class="add">ฉ.1</span>          <span class="cm">← ฉบับที่ 1 — COPY NUMBER</span></code></pre>
+
+    <p>This is a shelf classification, not an accession number. Its first three lines identify a <em>title</em>, which means <strong>every copy of a book carries the same call number</strong> — reading it flawlessly would still leave the duplicate-copy problem exactly where it is.</p>
+    <p>The exception is the line that matters: <code>ฉ.1</code> on p2 is the library's own copy discriminator, and <code>ฉ.1 / ฉ.2 / ฉ.3</code> is precisely the information needed. So the good news is that the existing labels <em>can</em> identify a copy. The bad news is the shape of that dependency:</p>
+    <ul>
+      <li>It is the smallest, last, lowest-contrast line on the sticker — the first thing lost to blur, glare, or a tight crop.</li>
+      <li>p1 has no <code>ฉ.</code> line at all, because the library holds one copy. If a second is acquired later, the existing label does not retroactively become unique.</li>
+      <li>A single-character slip — <code>อ765</code> read as <code>อ165</code>, or <code>ฉ.1</code> as <code>ฉ.2</code> — produces a valid-looking identifier for the wrong book, with no way to detect it.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2 class="sec">The fix: read the copy, not the title</h2>
+
+    <div class="callout">
+      <p><strong>No camera can distinguish two identical copies.</strong> This is worth saying plainly, because it bounds the solution space: the distinguishing information does not exist in the image. Better OCR, a better model, or reading both the title and the ID cannot solve it. The information has to be <em>added</em> to the book.</p>
+      <p>That is exactly why every real library system assigns a barcode per <em>item</em>, not per title.</p>
+    </div>
+
+    <h3 class="sub">Fail closed, not open</h3>
+    <p>The objection to leaning on a tag is fair: if the read fails, the whole system fails. But that reasoning is what settles the question, because the two mechanisms fail in opposite directions.</p>
+    <ul>
+      <li><strong>OCR fails open.</strong> It returns a plausible, well-formed, wrong answer. <code>อ765</code> becomes <code>อ165</code>; <code>ฉ.1</code> becomes <code>ฉ.2</code>. Nothing downstream can tell the difference, and the database is quietly corrupted.</li>
+      <li><strong>QR fails closed.</strong> Reed–Solomon error correction means a QR code either decodes to exactly the value that was encoded, or does not decode at all. A damaged or half-visible code returns <em>nothing</em>; it essentially cannot return the wrong value.</li>
+    </ul>
+    <p>A system that fails closed can say <em>"couldn't read that — reposition the book"</em> and lose nothing but five seconds. That is a far better single point of failure than one that silently writes the wrong row.</p>
+
+    <h3 class="sub">Put a QR code on each copy</h3>
+    <p>A printed QR sticker — one unique value per physical copy, e.g. <code>CU-IS-0042</code> — replaces OCR as the identity mechanism, and it is strictly better on every axis you care about:</p>
+    <ul>
+      <li><code>cv2.QRCodeDetector</code> ships in the OpenCV build you already pin, so there is no new dependency. <em>(Verify on the Pi — 1D barcode support via <code>cv2.barcode</code> is less certain in the headless wheel; QR is core.)</em></li>
+      <li>Decodes locally in milliseconds, against the <strong>5–21 second</strong> pipeline latency you measured for the Claude round trip.</li>
+      <li>Near-perfect when the code is in frame, against the <strong>8%</strong> exact-resolution rate measured above.</li>
+      <li>No API cost per scan.</li>
+      <li>It <em>strengthens</em> rubric 7.1, which asks for an OpenCV method — QR detection is a more substantial computer-vision step than the current HSV white-blob threshold.</li>
+    </ul>
+
+    <h3 class="sub">The schema barely changes</h3>
+    <p>Keep two tables. Reinterpret <code>book</code> as one row per <strong>physical copy</strong>, with the title demoted to an ordinary shared attribute:</p>
+    <pre><code>CREATE TABLE book (            <span class="cm">-- one row per PHYSICAL COPY</span>
+  bookid          TEXT PRIMARY KEY,  <span class="add">-- the QR value on THIS copy</span>
+  title           TEXT,              <span class="add">-- shared across copies; OCR-filled</span>
+  volume          TEXT,              <span class="add">-- "ج.1" — separates volumes of one work</span>
+  side_barcode    TEXT,
+  thickness       REAL,
+  weight          REAL,
+  registered_date TEXT NOT NULL,
+  book_status     TEXT NOT NULL CHECK (book_status IN ('available','checkout'))
+);</code></pre>
+    <p>Three copies become three rows with the same <code>title</code> and different <code>bookid</code>. <code>borrow</code> is untouched — <code>bookid</code> now simply means "this copy." No new joins, and <code>decision_engine.py</code> needs no changes at all beyond <code>resolve_bookid()</code>.</p>
+    <p>The tradeoff is that <code>title</code> is denormalised: correcting a title means updating N rows. For a collection this size that is fine. If you want the textbook-correct version, split it into a <code>work</code> table and a <code>copy</code> table with <code>copy.work_id</code> — same logic, one more join, and it is what a real ILS does.</p>
+
+    <h3 class="sub">Give OCR a job it is actually good at</h3>
+    <p>Do not delete it — it is your rubric 7.2 AI service, and it earns its place once it stops being the identity key:</p>
+    <ul>
+      <li><strong>Auto-cataloguing.</strong> First time an unknown QR appears, OCR the cover to pre-fill <code>title</code>, and have a librarian confirm or correct it in the web UI. A 70%-accurate suggestion is genuinely useful when a human reviews it once.</li>
+      <li><strong>Mismatch detection.</strong> The QR says copy 42 is <span lang="ar">صحيح البخاري</span>; if the OCR confidently reads something entirely different, flag <em>"sticker may be on the wrong book"</em> rather than proceeding silently. Low confidence raises no alarm and never blocks.</li>
+      <li><strong>Reading the call number.</strong> With the selector fixed, the existing library label crops cleanly — so store it alongside the title at registration. It will not identify a copy on its own, but it ties your record back to the library's own catalogue, and a call number that disagrees with the one on file is another cheap mismatch signal.</li>
+    </ul>
+    <p>Note that this makes the three mechanisms complementary rather than competing: QR is authoritative identity, the call number is the link to the real catalogue, and the title is human-readable confirmation. Any one of them failing is survivable.</p>
+    <p>This also keeps rubric 8 satisfied — arguably better than before, because the vision output now drives a real accept/flag decision instead of being the only path to the database.</p>
+  </section>
+
+  <section>
+    <h2 class="sec">Smaller fixes worth doing</h2>
+    <ul>
+      <li><strong>Fix the tag selector</strong> even if QR lands — score by rectangularity, not size, and filter on bounding-box area rather than contour area so the size ceiling actually bounds the crop. You need a working crop to read the call number at all.</li>
+      <li><strong>Restore the confirmation step</strong> from the flowchart. The scan identifies the copy; the page shows what it found and who holds it; a human presses Confirm. This is the cheapest safety improvement available — it converts every remaining misidentification from silent corruption into a visible, cancellable prompt.</li>
+      <li><strong>Make intent explicit.</strong> Two buttons, Borrow and Return, instead of inferring from <code>book_status</code>. A status mismatch then becomes a detectable error — <em>"this copy is already checked out to Ali"</em> — rather than a silent wrong branch.</li>
+      <li><strong>Give the HC-SR04 a role in the logic.</strong> Store thickness at registration and compare it on later scans. A copy recorded at 35&nbsp;mm that now measures 12&nbsp;mm means the QR and the book do not match. It is a cheap cross-check that makes the sensor meaningful to the application rather than telemetry-only.</li>
+      <li><strong>Add an admin override</strong> to the dashboard so a wrong <code>book_status</code> can be corrected. Right now the only write the UI can perform is "Mark paid."</li>
+      <li><code>get_open_borrow()</code> has no <code>ORDER BY</code> and uses <code>fetchone()</code>, so it picks arbitrarily among multiple open loans. The status gate makes that unreachable today; add <code>ORDER BY borrow_id DESC</code> anyway.</li>
+      <li>Fix <code>slugify_title()</code> to handle non-ASCII scripts regardless — it becomes near-dead code once QR lands, but it should not silently return a shared constant.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2 class="sec">Effect on the grading criteria</h2>
+    <p>None of this costs rubric points, and two rows improve:</p>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Criterion</th><th>Before</th><th>After</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>7.1 — OpenCV method</td><td>HSV white-blob threshold</td><td>QR detection <span class="chip ok" style="margin-left:.4rem">stronger</span></td></tr>
+          <tr><td>7.2 — AI service</td><td>Claude OCR as identity</td><td>Claude OCR for cataloguing + verification</td></tr>
+          <tr><td>8 — Vision affects behaviour</td><td>Sole path to the DB</td><td>Drives an accept/flag decision <span class="chip ok" style="margin-left:.4rem">stronger</span></td></tr>
+          <tr><td>9.1 — Quantitative evaluation</td><td>fps only; no accuracy</td><td>QR decode rate + OCR title accuracy, both measurable</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Requirement 9.1 remains the one open gap on the grading sheet: it asks for fps <em>and</em> accuracy, and only fps exists today. The numbers in this review are the beginning of that answer — but they measure resolution success, not transcription accuracy against ground truth, which still needs the catalog alignment sorted out first.</p>
+  </section>
+
+  <p class="footnote">Measurements reproduced from <code>bulk_ocr_results.txt</code> (49 scans) and <code>code/raspberry/catalog.xlsx</code> (44 entries) against <code>decision_engine.resolve_bookid()</code>, and from <code>vision.tag_detector.detect_white_tag()</code> run against <code>resource/pic/islamicbookthatalreadyhavetag/</code>. Code at commit <code>bbdb2dc</code>; detector verified on OpenCV 5.1 rather than the pinned 4.10 — the APIs used are stable across both, but re-confirm on the Pi.</p>
+
+</div>

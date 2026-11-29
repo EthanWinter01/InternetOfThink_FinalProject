@@ -1,0 +1,278 @@
+# Read me first — what changed, and what you need
+
+Short version: **a book is now identified by a QR code, not by reading its
+title.** The database and the website are built and working. The Pi code is
+written but has never run on real hardware.
+
+Jump to your bit:
+[Hardware / Pi](#if-youre-doing-the-pi-and-hardware) ·
+[QR cards](#if-youre-doing-the-qr-cards) ·
+[Website design](#if-youre-doing-the-website-design)
+
+---
+
+## Why we changed the design
+
+The old plan was: camera reads the book's **title** off the cover, and that
+title becomes the book's ID. Two things killed it.
+
+**1. It didn't work.** We ran the real OCR over the 49 cover photos in
+`bulk_ocr_results.txt` and checked what ID each one produced. It got the
+right answer **4 times out of 49**. The main culprit was a three-line bug —
+the code built the ID by stripping every character that wasn't an English
+letter or digit, and an Arabic title has none, so 29 different books all
+collapsed onto the same ID, `AUTO-UNKNOWN`.
+
+**2. It couldn't work, even in principle.** If the library has three copies
+of one book, the covers are identical. No camera can tell them apart,
+because the information simply isn't in the picture. That's not a problem
+better OCR could fix.
+
+And it failed *dangerously*. With copies sharing one ID, someone bringing
+copy #2 to borrow would be shown the Return screen and have their book
+swallowed, silently closing copy #1's loan — while copy #1 was still out
+with someone else. No error, no record.
+
+### What we do instead
+
+Every **physical copy** carries a printed QR code. That value is its ID.
+
+The important property isn't that QR is more accurate (though it is — about
+157 ms and effectively perfect, versus 5–21 seconds and 8%). It's **how it
+fails**:
+
+- **OCR fails open.** It returns a wrong answer that looks completely
+  normal. Nothing downstream can detect it, and the database gets corrupted.
+- **QR fails closed.** It either decodes to exactly the right value or
+  returns nothing. It essentially cannot return a *wrong* value.
+
+So a failure now costs five seconds ("reposition the book") instead of
+quietly destroying a loan record.
+
+**The AI part didn't go away** — it just stopped being load-bearing. Claude
+still reads the cover, for two jobs it's genuinely good at: suggesting a
+title when a new book is registered, and warning if a QR card ends up on the
+wrong book. That keeps rubric items 7.2 and 8, and QR detection is a
+stronger answer to 7.1 than the colour-threshold code it replaced.
+
+> We also looked at the library's own white stickers (`resource/pic/islamicbookthatalreadyhavetag/`).
+> They're Dewey call numbers — `297.2 / ศ312ช / 2565` — which identify a
+> *title*, so every copy of a book has the same one. Reading them perfectly
+> still wouldn't separate copies. We don't use them.
+
+---
+
+## What's built right now
+
+| Piece | State |
+|---|---|
+| Database (Supabase/Postgres) | ✅ Working — schema, functions, security |
+| Website (React) | ✅ Working — kiosk + dashboard + check tool |
+| Pi code (camera, QR, sensors) | ⚠️ Written, **never run on hardware** |
+| QR cards | ❌ Not started |
+| Accuracy numbers (rubric 9.1) | ❌ Not started |
+
+```
+code/
+  supabase/schema.sql   the whole database: tables, functions, security
+  raspberry/            runs on the Pi: camera, sensors, QR, MQTT
+  webapp/               React site: kiosk screens + dashboard
+```
+
+### How a scan works, start to finish
+
+```
+book on plate
+  → PIR wakes the Pi
+  → camera grabs a frame
+  → QR decoded  (fast, local, free)
+  → Pi writes ONE ROW into the `scan_event` table   ← the Pi stops here
+  → website is subscribed, sees the row instantly
+  → website shows one of five screens
+  → A PERSON PRESSES A BUTTON
+  → website calls a database function (borrow / return / register)
+  → only then, for a return, the gate opens
+```
+
+**The Pi decides nothing.** It reports what it saw. Everything that changes
+a loan happens after a human confirms — which is why a misread is now
+recoverable instead of destructive.
+
+---
+
+## If you're doing the Pi and hardware
+
+**Your code is `code/raspberry/`.** It is written and the logic is tested,
+but it has never talked to real hardware or to the live database. Expect to
+fix a few things — that's the job, not a sign something's wrong.
+
+### What changed in your files
+
+| File | What happened |
+|---|---|
+| `vision/qr_reader.py` | **New.** Decodes the QR. This is the identity step now |
+| `vision/tag_detector.py` | **Deleted.** `cv2.QRCodeDetector` finds the code itself |
+| `decision_engine.py` | Gutted. Used to do borrow/return/fines; now just writes a `scan_event` |
+| `db/supabase_rest.py` | **New.** Talks to Supabase over plain HTTP |
+| `db/db.py`, `db/models.py` | **Deleted.** SQLite is gone |
+| `gateway_app.py` | No longer opens the gate — the website does that now |
+| `sensors/`, `mqtt_client.py`, ESP32 firmware | **Unchanged.** Pin map is the same |
+
+### Setup
+
+1. `cp .env.example .env` in `code/raspberry/`, then fill in:
+   - `ANTHROPIC_API_KEY`
+   - `SUPABASE_URL` — ask for it, it's `https://<project-id>.supabase.co`
+   - `SUPABASE_SERVICE_KEY` — the **secret** key (`sb_secret_...`).
+     Not the publishable one. Then `chmod 600 .env`.
+
+2. Mosquitto needs **two** listeners now. The second one is new — browsers
+   can't speak raw MQTT, and the website publishes the gate command itself:
+   ```
+   listener 1883 0.0.0.0
+   allow_anonymous true
+
+   listener 9001 0.0.0.0
+   protocol websockets
+   ```
+
+3. `python gateway_app.py` and `python ingest_worker.py`.
+
+### How to tell if it's working
+
+Open the website's **Check** tab. Press "Scan this copy" — that writes
+exactly the kind of `scan_event` row your Pi should produce. **Your target
+is making the Pi produce the same thing.** If a real scan makes the kiosk
+screen change the way that button does, you're done.
+
+### Known rough edges
+
+- `db/supabase_rest.py` has never made a live request. Most likely place
+  for a first-run error.
+- Camera, HC-SR04, MPU6050 and the gate servo are all untested on hardware.
+- `ingest_worker.py` now writes to **both** InfluxDB (full rate, this is our
+  rubric-12 time-series database) and a small Supabase `telemetry` table
+  (one point per 10 s, so the website's charts have something to read —
+  browsers can't query InfluxDB directly, no CORS).
+
+---
+
+## If you're doing the QR cards
+
+### The one rule
+
+**One unique code per PHYSICAL BOOK — not per title.** Three copies of the
+same book get three *different* codes. This is the entire reason we changed
+the design; if copies share a code we're back to the original bug.
+
+### Format
+
+- QR content = the book's ID, exactly. Plain text, e.g. `CU-IS-0042`
+- Keep a consistent prefix and zero-pad the numbers
+- **Print the ID in readable text under the code.** If the camera struggles
+  someone can type it in, and you can sort the cards by hand
+- Card around **4–5 cm**, printed on plain paper (we're not gluing anything
+  to library books)
+
+### Placement
+
+Rest it in a **corner** of the cover. Don't cover the title — the system
+cross-checks the cover against the title on file to catch a card sitting on
+the wrong book, and that check is what makes loose cards safe.
+
+### You don't need the database first
+
+Print the cards, then register them through the website: put a book with a
+new code under the camera, the kiosk shows a **"New book"** screen with the
+title pre-filled by the AI, correct it if needed, Save. Done.
+
+For testing before the Pi works, the **Check** tab has "Scan an unregistered
+code", which shows that same screen.
+
+---
+
+## If you're doing the website design
+
+**Everything is in `code/webapp/` (React + Vite).** It works but looks
+plain — deliberately. Styling is your call.
+
+```bash
+cd code/webapp
+npm install
+cp .env.example .env.local     # fill in the Supabase URL + publishable key
+npm run dev                    # http://localhost:5173
+```
+
+> In `.env.local` use the **publishable** key (`sb_publishable_...`), never
+> the secret one — anything in that file ends up inside the page every
+> visitor downloads.
+
+### Where things live
+
+| File | What it is |
+|---|---|
+| `src/styles.css` | **All the styling.** You can probably work entirely in here |
+| `src/Kiosk.jsx` | The five patron screens |
+| `src/Dashboard.jsx` | Librarian view: tiles, charts, tables |
+| `src/Diagnostics.jsx` | The Check tab (a dev tool — doesn't need to be pretty) |
+| `src/useLatestScan.js` | Decides which screen to show. **Logic — leave alone** |
+| `src/supabase.js` | Database calls. **Logic — leave alone** |
+
+### Seeing every screen on demand
+
+You don't need the hardware. Open **two windows** — one on Kiosk, one on
+Check — and use the buttons in Check to summon any screen instantly:
+
+| Button | Screen you get |
+|---|---|
+| Create 3 demo copies, then "Scan this copy" | **Borrow** |
+| Borrow it, then scan again | **Return** |
+| "Make its loan 3 days overdue", then scan | **Overdue / pay fine** |
+| "Scan an unregistered code" | **Register new book** |
+| "Scan with no code" / "with two codes" | **Couldn't read it** |
+
+Press "Delete demo data" when you're finished.
+
+### Things worth keeping
+
+Not rules, just the reasoning behind the current shapes:
+
+- **Every screen ends in one obvious button**, plus Cancel. The patron
+  should never have to decide what the machine meant.
+- **The Return screen shows who borrowed the book and when it was due.**
+  That's the safety net for a QR card on the wrong book — someone can
+  notice before pressing anything.
+- **The screen is a kiosk**, likely touched standing up. Big text, big
+  targets.
+- Two things will look broken on your laptop and are fine: *"Camera stream
+  unreachable"* and *"MQTT disconnected"*. Both need the Pi.
+
+---
+
+## Things that are easy to break by accident
+
+- **A `book` row is one physical copy, not a title.** Copies share a
+  `title` and differ in `bookid`.
+- **Never derive an ID from a title.** That's the bug we removed.
+- **Fines and due dates are calculated in the database**, never in the
+  browser. 10 THB/day, 7-day loan — both set in `schema.sql`.
+- **The database refuses to close an unpaid overdue loan**, and refuses a
+  second open loan on one copy. Those are enforced in SQL on purpose, so a
+  UI bug can't get around them.
+- **Don't paste Arabic titles into the SQL editor.** Mixing right-to-left
+  text with SQL reorders the quotes and commas and the statement arrives
+  scrambled. Type titles into the website's form instead — that's fine.
+
+---
+
+## Still to do
+
+1. **QR cards** — nothing on the Pi can be tested without them
+2. **First real run on the Pi** — the biggest untested surface
+3. **Rubric 9.1 (accuracy)** — this got much easier: QR decode rate over N
+   placements is a clean number, next to the fps we already log.
+   `verdict_arabic.csv` / `verdict_thai.csv` are the ground-truth templates
+   for the OCR side.
+
+Background and measurements, if you want the detail:
+`design-review.html` and `system-blueprint.html` (open in a browser).

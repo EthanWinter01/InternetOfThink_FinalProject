@@ -1,0 +1,404 @@
+<title>Book Check-In Blueprint</title>
+<style>
+  :root {
+    --ground:    #F5F6F8;
+    --surface:   #FFFFFF;
+    --surface-2: #EDEFF3;
+    --ink:       #171D28;
+    --ink-soft:  #3D4757;
+    --muted:     #626E82;
+    --rule:      #D8DCE4;
+    --rule-soft: #E7EAF0;
+    --accent:    #2F5D8A;
+    --accent-bg: #E8EFF6;
+    --crit:      #A3362F;
+    --crit-bg:   #FAEDEC;
+    --warn:      #8A6410;
+    --warn-bg:   #FAF3E2;
+    --ok:        #2C6650;
+    --ok-bg:     #E8F3ED;
+
+    --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    --mono: "SF Mono", "Cascadia Mono", "Segoe UI Mono", Consolas, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:    #12161D;
+      --surface:   #1A1F29;
+      --surface-2: #222835;
+      --ink:       #E4E8EF;
+      --ink-soft:  #BAC3D0;
+      --muted:     #8D99AB;
+      --rule:      #2E3644;
+      --rule-soft: #262D39;
+      --accent:    #7FAFD9;
+      --accent-bg: #1B2733;
+      --crit:      #E39089;
+      --crit-bg:   #2C1C1B;
+      --warn:      #D9B05A;
+      --warn-bg:   #2A2317;
+      --ok:        #7FC4A4;
+      --ok-bg:     #172620;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ground:    #12161D;
+    --surface:   #1A1F29;
+    --surface-2: #222835;
+    --ink:       #E4E8EF;
+    --ink-soft:  #BAC3D0;
+    --muted:     #8D99AB;
+    --rule:      #2E3644;
+    --rule-soft: #262D39;
+    --accent:    #7FAFD9;
+    --accent-bg: #1B2733;
+    --crit:      #E39089;
+    --crit-bg:   #2C1C1B;
+    --warn:      #D9B05A;
+    --warn-bg:   #2A2317;
+    --ok:        #7FC4A4;
+    --ok-bg:     #172620;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.65;
+    margin: 0;
+    padding: 0 1.25rem 6rem;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 52rem; margin: 0 auto; }
+
+  .masthead { padding: 3.5rem 0 1.8rem; margin-bottom: 2.5rem; border-bottom: 2px solid var(--ink); }
+  .eyebrow {
+    font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--muted); margin: 0 0 1rem;
+  }
+  h1 {
+    font-family: var(--serif); font-weight: 400;
+    font-size: clamp(2rem, 5.5vw, 2.9rem); line-height: 1.12;
+    letter-spacing: -0.015em; text-wrap: balance; margin: 0 0 0.9rem;
+  }
+  .standfirst {
+    font-family: var(--serif); font-size: 1.1rem; line-height: 1.55;
+    color: var(--ink-soft); margin: 0; max-width: 38rem;
+  }
+
+  section { margin-bottom: 3.25rem; }
+  h2.sec {
+    font-family: var(--serif); font-weight: 400; font-size: 1.6rem;
+    line-height: 1.25; letter-spacing: -0.01em; text-wrap: balance;
+    margin: 0 0 1.1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--rule);
+  }
+  h3.sub {
+    font-family: var(--sans); font-weight: 650; font-size: 1rem;
+    letter-spacing: -0.005em; margin: 2rem 0 0.6rem;
+  }
+  p { margin: 0 0 1rem; max-width: 44rem; }
+
+  code {
+    font-family: var(--mono); font-size: 0.86em;
+    background: var(--surface-2); border-radius: 2px; padding: 0.1em 0.35em;
+  }
+  pre {
+    font-family: var(--mono); font-size: 0.79rem; line-height: 1.6;
+    background: var(--surface); border: 1px solid var(--rule); border-radius: 2px;
+    padding: 1rem 1.1rem; overflow-x: auto; margin: 0 0 1rem;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  pre .cm { color: var(--muted); }
+  pre .hl { color: var(--accent); font-weight: 600; }
+  pre .ko { color: var(--crit); font-weight: 600; }
+
+  ul, ol { margin: 0 0 1rem; padding-left: 1.3rem; max-width: 44rem; }
+  li { margin-bottom: 0.45rem; }
+  li::marker { color: var(--muted); }
+
+  .chip {
+    display: inline-block; font-family: var(--mono); font-size: 0.65rem;
+    letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600;
+    padding: 0.2em 0.55em; border-radius: 2px; vertical-align: 0.18em; margin-right: 0.5rem;
+  }
+  .chip.crit { background: var(--crit-bg); color: var(--crit); }
+  .chip.warn { background: var(--warn-bg); color: var(--warn); }
+  .chip.ok   { background: var(--ok-bg);   color: var(--ok); }
+  .chip.info { background: var(--accent-bg); color: var(--accent); }
+
+  /* decisions */
+  .decisions { display: grid; gap: 0.6rem; margin: 0 0 1rem; padding: 0; list-style: none; max-width: 44rem; }
+  .decisions li {
+    display: grid; grid-template-columns: 7.5rem 1fr; gap: 1rem;
+    background: var(--surface); border: 1px solid var(--rule); border-radius: 2px;
+    padding: 0.75rem 1rem; margin: 0; align-items: baseline;
+  }
+  .decisions .k {
+    font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--muted); font-weight: 600;
+  }
+  .decisions .v { margin: 0; }
+
+  /* stages */
+  .stages { list-style: none; counter-reset: stage; padding: 0; margin: 0; }
+  .stages > li {
+    counter-increment: stage;
+    display: grid; grid-template-columns: 2.4rem 1fr; gap: 1.1rem;
+    padding: 1.5rem 0; border-top: 1px solid var(--rule); margin: 0;
+  }
+  .stages > li::before {
+    content: counter(stage);
+    font-family: var(--mono); font-size: 0.82rem; font-weight: 600;
+    color: var(--accent); background: var(--accent-bg);
+    width: 2rem; height: 2rem; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .stages h3 {
+    font-family: var(--sans); font-weight: 650; font-size: 1.05rem;
+    margin: 0.15rem 0 0.6rem; letter-spacing: -0.005em;
+  }
+  .stages .who {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted); display: block;
+    margin: 0 0 0.3rem; font-weight: 600;
+  }
+  .stages > li > div > *:last-child { margin-bottom: 0; }
+
+  /* screens */
+  .screen {
+    background: var(--surface); border: 1px solid var(--rule);
+    border-left: 3px solid var(--accent); border-radius: 2px;
+    padding: 1.1rem 1.3rem; margin-bottom: 0.85rem;
+  }
+  .screen.is-crit { border-left-color: var(--crit); }
+  .screen.is-warn { border-left-color: var(--warn); }
+  .screen.is-ok   { border-left-color: var(--ok); }
+  .screen h3 {
+    font-family: var(--sans); font-weight: 650; font-size: 1rem; margin: 0 0 0.5rem;
+  }
+  .screen .cond {
+    font-family: var(--mono); font-size: 0.74rem; color: var(--muted);
+    display: block; margin-bottom: 0.55rem;
+  }
+  .screen p:last-child { margin-bottom: 0; }
+
+  .tablewrap { overflow-x: auto; margin: 0 0 1rem; border: 1px solid var(--rule); border-radius: 2px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.87rem; background: var(--surface); }
+  th, td { text-align: left; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--rule-soft); vertical-align: top; }
+  thead th {
+    font-family: var(--mono); font-size: 0.65rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted); font-weight: 600;
+    background: var(--surface-2); border-bottom: 1px solid var(--rule);
+  }
+  tbody tr:last-child td { border-bottom: none; }
+
+  .callout {
+    background: var(--surface-2); border-left: 3px solid var(--accent);
+    border-radius: 2px; padding: 1.1rem 1.3rem; margin: 0 0 1.25rem;
+  }
+  .callout p { margin: 0; }
+  .callout p + p { margin-top: 0.7rem; }
+
+  .footnote {
+    font-size: 0.85rem; color: var(--muted);
+    border-top: 1px solid var(--rule); padding-top: 1.2rem; margin-top: 3rem;
+  }
+  strong { font-weight: 650; }
+</style>
+
+<div class="wrap">
+
+  <header class="masthead">
+    <p class="eyebrow">Build spec · Book Check-In · v2</p>
+    <h1>One scan, one copy, one confirmation</h1>
+    <p class="standfirst">The end-to-end flow the kiosk, the website and the database all have to agree on — written to be built from.</p>
+  </header>
+
+  <section>
+    <h2 class="sec">Decisions locked</h2>
+    <ul class="decisions">
+      <li><span class="k">Identity</span><p class="v">A printed <strong>QR code, one unique value per physical copy</strong>. Resting on the cover, not glued. This is the only thing that identifies a book.</p></li>
+      <li><span class="k">Title</span><p class="v">Read by Claude from the cover. Used to <strong>fill in a new book's title</strong> and to <strong>flag a card on the wrong book</strong>. Never used as an ID.</p></li>
+      <li><span class="k">Call number</span><p class="v"><strong>Dropped.</strong> Not stored, not read. It identifies a title rather than a copy, and some books don't carry one.</p></li>
+      <li><span class="k">Database</span><p class="v">Supabase (Postgres) for books and loans. <strong>InfluxDB stays</strong> for sensor telemetry.</p></li>
+      <li><span class="k">Confirm</span><p class="v">Nothing is ever written from a scan alone. A person presses a button first.</p></li>
+    </ul>
+
+    <div class="callout">
+      <p><strong>Dropping the call number deletes code rather than adding it.</strong> <code>cv2.QRCodeDetector</code> finds the QR in the frame by itself, so the white-sticker crop in <code>vision/tag_detector.py</code> has no remaining job. Delete that file — the selection bug in it goes away instead of needing a fix.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sec">The flow, end to end</h2>
+
+    <ol class="stages">
+
+      <li><div>
+        <span class="who">ESP32 · Pi · always running</span>
+        <h3>Idle</h3>
+        <p>The node publishes light every 2&nbsp;s and presence on change plus a 10&nbsp;s heartbeat. The Pi polls distance and vibration every second. <code>ingest_worker.py</code> writes all of it to InfluxDB. The kiosk screen reads <em>"Place your book on the plate."</em></p>
+      </div></li>
+
+      <li><div>
+        <span class="who">ESP32 → Pi</span>
+        <h3>Trigger</h3>
+        <p>PIR reports presence. The Pi applies its 5&nbsp;s cooldown and scan lock — a second trigger while a scan is running is dropped, not queued — sets the status LED red, and captures one high-resolution frame.</p>
+      </div></li>
+
+      <li><div>
+        <span class="who">Pi</span>
+        <h3>Identify the copy</h3>
+        <p>QR first, because it is fast, free and certain:</p>
+        <pre><code>bookid, points, _ = cv2.QRCodeDetector().detectAndDecode(frame)
+thickness_mm      = baseline - hcsr04.read_mm()
+
+<span class="hl">decoded + already in `book`</span>  → done in milliseconds, no Claude call
+<span class="hl">decoded + unknown value</span>     → call Claude for the title (5–21 s), registration path
+<span class="ko">nothing decoded</span>             → no Claude call, straight to the retry screen</code></pre>
+        <p>Known books never wait on the API and never cost money. The slow path only runs the first time a copy is ever seen.</p>
+      </div></li>
+
+      <li><div>
+        <span class="who">Pi → Supabase</span>
+        <h3>Record what was seen</h3>
+        <p>Insert one <code>scan_event</code> row: the decoded <code>bookid</code> (or null), the raw QR string, the thickness, and the OCR title if the slow path ran. The Pi makes <strong>no borrow or return decision</strong> — it only reports observations. It also publishes the result to MQTT for InfluxDB, and sets the LED green.</p>
+      </div></li>
+
+      <li><div>
+        <span class="who">Website</span>
+        <h3>React and choose a screen</h3>
+        <p>The kiosk page holds a Supabase Realtime subscription on <code>scan_event</code>. On insert it reads the row, looks up <code>book</code> and <code>v_open_loan</code> for that <code>bookid</code>, and renders exactly one of the five screens below. No polling.</p>
+      </div></li>
+
+      <li><div>
+        <span class="who">Person</span>
+        <h3>Confirm</h3>
+        <p>The patron or librarian presses a button. Every screen also has <strong>Cancel</strong>, and the screen returns to idle on its own after 60&nbsp;s. Cancelling or timing out marks the scan handled and writes nothing else.</p>
+      </div></li>
+
+      <li><div>
+        <span class="who">Website → Supabase → Pi</span>
+        <h3>Write, then open the gate</h3>
+        <p>The website calls one RPC — <code>borrow_copy</code>, <code>return_copy</code> or <code>register_copy</code> — which does the whole state change in a single transaction. <strong>Only after it returns successfully, and only for a return</strong>, the website publishes the gate command over MQTT and the ESP32 opens the latch for two seconds. A failed write means no gate, always.</p>
+      </div></li>
+
+    </ol>
+  </section>
+
+  <section>
+    <h2 class="sec">The five kiosk screens</h2>
+    <p>This is the whole web UI. Each screen is chosen by one condition, and each has exactly one primary action.</p>
+
+    <div class="screen is-crit">
+      <h3><span class="chip crit">A</span>Couldn't read the code</h3>
+      <span class="cond">scan_event.bookid is null</span>
+      <p>"We couldn't read the code on this book. Straighten the card and try again." Shows the live camera feed so the patron can see what the camera sees. No database write. This is the failure that costs five seconds instead of corrupting a record.</p>
+    </div>
+
+    <div class="screen is-warn">
+      <h3><span class="chip warn">B</span>New book — register it</h3>
+      <span class="cond">QR decoded · no matching row in book</span>
+      <p>Title field pre-filled from Claude's read, clearly marked as a suggestion, always editable. Shows the captured photo next to it so whoever is registering can check. <strong>Save</strong> calls <code>register_copy</code>, creates the copy as <code>available</code>, then moves straight to screen&nbsp;C so it can be borrowed immediately.</p>
+    </div>
+
+    <div class="screen is-ok">
+      <h3><span class="chip ok">C</span>Available — borrow</h3>
+      <span class="cond">book_status = 'available'</span>
+      <p>Shows the title, the copy label and the thickness reading. One text field for the borrower's name, and a <strong>Borrow</strong> button. On confirm: <code>borrow_copy()</code> → a loan opens, due in 7 days, and the copy flips to <code>checkout</code>. No gate — the patron is taking the book with them.</p>
+    </div>
+
+    <div class="screen is-ok">
+      <h3><span class="chip ok">D</span>Checked out, on time — return</h3>
+      <span class="cond">book_status = 'checkout' · days_overdue = 0</span>
+      <p>Shows who borrowed it and when it was due, so a wrong card is visible before anything happens. <strong>Return</strong> calls <code>return_copy()</code> with a zero fine, closes the loan, frees the copy, and opens the gate.</p>
+    </div>
+
+    <div class="screen is-crit">
+      <h3><span class="chip crit">E</span>Overdue — pay, then return</h3>
+      <span class="cond">book_status = 'checkout' · days_overdue &gt; 0</span>
+      <p>Shows the days late and the fine at 10&nbsp;THB per day, computed by the database rather than the browser. A librarian confirms payment, which calls <code>return_copy(p_fine_paid := true)</code>. The database refuses to close an overdue loan without that flag, so no direct API call can skip the fine.</p>
+    </div>
+
+    <h3 class="sub">Running quietly behind screens C, D and E</h3>
+    <p>For a book the system already knows, Claude is not on the critical path — but the title check still has value. Run it <strong>after</strong> the screen is already showing, compare the result to <code>book.title</code>, and if they clearly disagree write <code>note = 'title_mismatch'</code> on the scan event for the dashboard to flag. The patron is never made to wait for it, and a low-confidence read raises nothing.</p>
+    <p>This matters more than usual here because the QR card is loose. Nothing physically stops the wrong card from ending up on the wrong book, and this is the check that catches it.</p>
+  </section>
+
+  <section>
+    <h2 class="sec">The database</h2>
+    <p>Full runnable SQL is in <code>code/supabase/schema.sql</code>. The shape:</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Table</th><th>One row is</th><th>Key columns</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>book</code></td>
+            <td><strong>one physical copy</strong></td>
+            <td><code>bookid</code> (the QR value, PK), <code>title</code>, <code>copy_label</code>, <code>thickness_mm</code>, <code>book_status</code></td>
+          </tr>
+          <tr>
+            <td><code>borrow</code></td>
+            <td>one loan</td>
+            <td><code>borrow_id</code>, <code>bookid</code> → book, <code>borrower_name</code>, <code>due_at</code>, <code>returned_at</code>, <code>fine_thb</code>, <code>borrow_status</code></td>
+          </tr>
+          <tr>
+            <td><code>scan_event</code></td>
+            <td>one camera trigger</td>
+            <td><code>bookid</code> (nullable), <code>raw_qr</code>, <code>ocr_title</code>, <code>thickness_mm</code>, <code>note</code>, <code>handled</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>Three copies of one title are three rows in <code>book</code> sharing a <code>title</code> and differing in <code>bookid</code>. That one change is what makes the whole duplicate-copy problem disappear.</p>
+
+    <h3 class="sub">What Postgres enforces that SQLite couldn't</h3>
+    <pre><code>create unique index borrow_one_open_per_copy
+  on borrow (bookid) where borrow_status = 'open';</code></pre>
+    <p>A copy can have at most one open loan, guaranteed by the database. No application bug, race or manual edit can produce a second one. The borrow and return logic also lives in Postgres functions rather than Python, so both the kiosk and any future client get the same atomic behaviour and the same refusal to close an unpaid overdue loan.</p>
+
+    <h3 class="sub">Fines live in one place</h3>
+    <p><code>fine_for(due_at)</code> and the <code>v_open_loan</code> view compute days overdue and the amount owed in Asia/Bangkok time. The website displays that number; it never calculates it. Changing the rate is a one-line edit in the schema.</p>
+  </section>
+
+  <section>
+    <h2 class="sec">What changes in the code you have</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>File</th><th>Change</th></tr></thead>
+        <tbody>
+          <tr><td><code>vision/tag_detector.py</code></td><td><span class="chip crit">delete</span>QR detection replaces it entirely</td></tr>
+          <tr><td><code>vision/qr_reader.py</code></td><td><span class="chip ok">new</span>thin wrapper over <code>cv2.QRCodeDetector</code></td></tr>
+          <tr><td><code>vision/pipeline.py</code></td><td>QR first; call Claude only for unknown copies, and asynchronously for known ones</td></tr>
+          <tr><td><code>decision_engine.py</code></td><td>shrinks a lot — identify and insert a <code>scan_event</code>, nothing more. <code>slugify_title</code>, <code>resolve_bookid</code> and <code>compute_fine</code> all go; the transaction logic moves into the SQL functions</td></tr>
+          <tr><td><code>db/models.py</code>, <code>db/db.py</code></td><td>SQLite dropped; replaced by a small Supabase client module</td></tr>
+          <tr><td><code>webapp/</code></td><td>rebuilt around the five screens plus the librarian dashboard, using Realtime instead of polling</td></tr>
+          <tr><td><code>vision/catalog.py</code></td><td>demoted to an optional title-suggestion list on the registration screen; no longer in the identity path</td></tr>
+          <tr><td><code>ingest_worker.py</code>, MQTT topics, ESP32</td><td><span class="chip info">unchanged</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sec">Worth deciding before the demo</h2>
+    <ul>
+      <li><strong>The Pi now needs internet.</strong> Supabase is remote, so a dropped network means a dead kiosk. Run the demo on a hotspot you control, and keep the gate on local MQTT — as specced — so the actuator never depends on the cloud.</li>
+      <li><strong>Keep InfluxDB.</strong> Requirement 12 asks for a time-series database; Postgres with a timestamp column is a weak answer to that. Supabase holds the books and loans, Influx holds the sensor history. Both are already in the flow.</li>
+      <li><strong>Print the ID in text under each QR.</strong> If the camera struggles, a person can still read <code>CU-IS-0042</code> and type it in — and it makes the loose cards sortable by hand.</li>
+      <li><strong>Keep the card small and in a corner.</strong> A card covering the title defeats the mismatch check that makes loose cards safe.</li>
+      <li><strong>Requirement 9.1 is now easy.</strong> QR decode rate over N placements is a straightforward accuracy number to report alongside fps, and title accuracy can be measured separately against the registered titles.</li>
+    </ul>
+  </section>
+
+  <p class="footnote">Companion to the design review that produced these decisions. Schema: <code>code/supabase/schema.sql</code>.</p>
+
+</div>
