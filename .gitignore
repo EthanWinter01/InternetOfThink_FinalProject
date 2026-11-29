@@ -8,3 +8,8 @@ resource/pic.zip
 .DS_Store
 Thumbs.db
 .vscode/
+
+# One-off local bench-test scratch (Windows venv + OCR test script/output)
+code/raspberry/.venv_win/
+code/raspberry/scratch_ocr_test.py
+code/raspberry/scratch_ocr_output.txt

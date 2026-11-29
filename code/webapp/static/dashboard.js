@@ -37,6 +37,19 @@ async function pollState() {
     document.getElementById("tile-vibration").textContent =
       s.last_vibration ? fmt(s.last_vibration.vibration) : "—";
 
+    const mpu = s.last_vibration;
+    document.getElementById("mpu-detail").textContent = mpu
+      ? [
+          `accel ax: ${fmt(mpu.ax)} g`,
+          `accel ay: ${fmt(mpu.ay)} g`,
+          `accel az: ${fmt(mpu.az)} g`,
+          `gyro  gx: ${fmt(mpu.gx)} deg/s`,
+          `gyro  gy: ${fmt(mpu.gy)} deg/s`,
+          `gyro  gz: ${fmt(mpu.gz)} deg/s`,
+          `vibration (|accel| - 1g): ${fmt(mpu.vibration)}`,
+        ].join("\n")
+      : "No MPU6050 reading yet.";
+
     const scan = s.last_scan;
     document.getElementById("last-scan").textContent = scan
       ? [
