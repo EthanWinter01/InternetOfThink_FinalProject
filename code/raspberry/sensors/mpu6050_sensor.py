@@ -3,6 +3,10 @@ VL53L1X (0x29 — no conflict). Register map and init sequence are carried
 over verbatim from the team's own lab2_2.py, which is already proven
 working on this exact Pi.
 
+Mounted ON the rotating camera plane, so besides vibration it measures the
+plane's real tilt (tilt_deg), which the gateway compares against the angle
+the MG90S servo was told to go to.
+
 Wiring: VCC -> pin 17 (3.3V)   SDA -> pin 3   SCL -> pin 5   GND -> pin 6
 """
 from __future__ import annotations
@@ -54,6 +58,18 @@ class MPU6050Sensor:
             "ax": ax_raw / 16384.0, "ay": ay_raw / 16384.0, "az": az_raw / 16384.0,
             "gx": gx_raw / 16.4, "gy": gy_raw / 16.4, "gz": gz_raw / 16.4,
         }
+
+    def tilt_deg(self, reading: dict | None = None, axis: str = "x", offset_deg: float = 0.0,
+                 sign: float = 1.0) -> float:
+        """Pitch of the board about the runway axis, from gravity alone:
+        atan2(a_axis, sqrt(other two squared)). Static-accurate to about a
+        degree, which is all a 0-30 deg camera tilt needs; it's noisy while
+        the plane is still moving, which is exactly when we don't use it.
+        `axis` is whichever accelerometer axis points along the runway."""
+        r = reading or self.read()
+        a = r["ax"] if axis == "x" else r["ay"]
+        b = r["ay"] if axis == "x" else r["ax"]
+        return sign * math.degrees(math.atan2(a, math.sqrt(b ** 2 + r["az"] ** 2))) + offset_deg
 
     def vibration_magnitude(self, reading: dict | None = None) -> float:
         """abs(total accel vector - 1g) — 0 when at rest, rising with any

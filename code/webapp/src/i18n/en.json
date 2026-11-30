@@ -4,7 +4,7 @@
     "tagline": "Islamic collection · Chulalongkorn University",
     "demo": "Demo data — no database connected"
   },
-  "nav": { "kiosk": "Kiosk", "dashboard": "Dashboard", "catalog": "Catalog", "about": "System", "check": "Check" },
+  "nav": { "kiosk": "Kiosk", "dashboard": "Dashboard", "catalog": "Catalog", "about": "System", "check": "Check", "admin": "Admin" },
   "theme": { "toggle": "Switch light / dark theme" },
   "lang": { "label": "Language" },
   "common": { "cancel": "Cancel", "close": "Close", "none": "—", "thb": "THB", "mm": "mm", "lux": "lux" },
@@ -58,7 +58,7 @@
       "dueOn": "Due",
       "wrongCard": "If that isn't this book, press Cancel — the card may be on the wrong copy.",
       "button": "Return",
-      "done": "Returned. The bin is open."
+      "done": "Returned. Thank you."
     },
     "e": {
       "title": "This book is overdue",
@@ -67,22 +67,17 @@
       "late": "{{count}} days late",
       "librarian": "A librarian confirms payment before the book can be returned.",
       "button": "Payment received — return",
-      "done": "Paid and returned. The bin is open."
+      "done": "Paid and returned. Thank you."
     }
   },
   "book": {
     "noTitle": "No title on file",
     "measured": "measured {{mm}} mm",
     "code": "Code",
-    "category": "Category",
-    "subcategory": "Subject",
-    "year": "Registered (BE)",
-    "serial": "Copy serial",
     "copyLabel": "Copy",
     "status": "Status",
     "thickness": "Thickness",
-    "registered": "Registered",
-    "unparsed": "Not a collection code"
+    "registered": "Registered"
   },
   "status": {
     "available": "Available",
@@ -139,27 +134,25 @@
     "title": "The shelf",
     "lead": "Every physical copy has its own code. Copies of the same work share a title and differ in their code.",
     "search": "Search title or code…",
-    "all": "All",
     "count": "{{count}} copies",
     "empty": "No copies match.",
     "loanBy": "On loan to",
-    "loanDue": "Due back",
-    "decodeNote": "Category and subject are read from the code itself."
+    "loanDue": "Due back"
   },
   "about": {
     "eyebrow": "How it works",
     "title": "One scan, one row, one human decision",
     "lead": "The Pi only reports what it saw. Nothing about a loan changes until a person presses a button on the kiosk.",
-    "flowTitle": "From the plate to the gate",
+    "flowTitle": "From the runway to the screen",
     "flow": {
       "pir": "PIR sees someone at the desk",
       "esp": "ESP32 publishes presence over MQTT",
-      "pi": "Pi captures a frame and decodes the QR",
+      "tilt": "Servo tilts the camera between −30° and +30° until the book is in view, checked against the MPU6050",
+      "pi":"Pi captures a frame and decodes the QR",
       "db": "One scan_event row in Supabase",
       "web": "Kiosk picks one of five screens",
       "human": "A person confirms",
-      "rpc": "Database function borrows or returns",
-      "gate": "Return bin opens"
+      "rpc": "Database function borrows or returns"
     },
     "whyTitle": "Why a QR card, not the cover title",
     "qr": "QR code",
@@ -180,9 +173,10 @@
       "light": "ESP32 → ambient light (LDR)",
       "presence": "ESP32 → PIR presence",
       "thickness": "Pi → HC-SR04 distance and book thickness",
-      "vibration": "Pi → MPU6050 motion",
+      "vibration": "Pi → MPU6050 motion and camera-plane tilt",
       "vision": "Pi → scan result and timing",
-      "actuator": "Website → gate open · Pi → status LED"
+      "actuator": "Pi / Admin → camera tilt servo, light ring, status LED",
+      "actuatorState": "ESP32 → what the servo and lights are actually set to"
     }
   },
   "check": {
@@ -198,7 +192,38 @@
     "overdue": "Scan an overdue copy",
     "unknown": "Scan a new code",
     "none": "Scan with no code",
-    "two": "Scan with two codes",
-    "gate": "Gate opened (demo — no MQTT)"
+    "two": "Scan with two codes"
+  },
+  "admin": {
+    "eyebrow": "Staff only",
+    "title": "Camera plane controls",
+    "lead": "Move the camera servo and switch the lights by hand. For bench testing and staff use — this page has no login, so don't expose it publicly.",
+    "mqttOn": "Connected to the broker",
+    "mqttOff": "MQTT disconnected — controls need the Pi's broker",
+    "tiltTitle": "Camera tilt (MG90S)",
+    "tiltHint": "Rotates the plane holding the camera, light ring and MPU6050 along the runway. 0° is level; tilt it either way (−30° to +30°) when the book isn't in view.",
+    "commanded": "Commanded",
+    "reported": "ESP32 reports",
+    "measured": "MPU6050 measures",
+    "tiltOff": "Measured tilt is more than {{tol}}° from the servo angle — check the horn screw or the MPU6050 mounting.",
+    "presets": "Preset angles",
+    "lightTitle": "Light ring (WS2812B)",
+    "lightHint": "The white LED ring on the camera plane that lights the cover.",
+    "on": "On",
+    "off": "Off",
+    "brightness": "Brightness",
+    "brightnessCap": "The ESP32 caps brightness to protect the 5 V rail (32 LEDs at full white draw ~1.9 A).",
+    "ledTitle": "Status LED",
+    "ledHint": "The red/green light on top of the box. A colour set here stays until changed — the next scan takes it back over.",
+    "ledNow": "Board reports",
+    "led": { "red": "Red", "green": "Green", "off": "Off" },
+    "scanTitle": "Auto-sweep scan",
+    "scanHint": "Asks the Pi to run a real scan: it steps the camera 0 → ±10 → ±20 → ±30° until a QR code is found.",
+    "scanButton": "Run a scan now",
+    "scanSending": "Sending…",
+    "scanStarted": "Scan started — watch the preview and the Kiosk.",
+    "scanBusy": "A scan is already running.",
+    "scanUnreachable": "Couldn't reach the Pi — check VITE_GATEWAY_URL.",
+    "preview": "Camera preview"
   }
 }

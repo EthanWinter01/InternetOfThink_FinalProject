@@ -82,17 +82,23 @@ code/
 ### How a scan works, start to finish
 
 ```
-book on plate
+book on the runway
   → PIR wakes the Pi
-  → camera grabs a frame
+  → light ring on; MG90S tilts the camera 0° → ±10° → ±20° → ±30°
+    (MPU6050 on the camera plane confirms each angle) until a QR decodes
   → QR decoded  (fast, local, free)
   → Pi writes ONE ROW into the `scan_event` table   ← the Pi stops here
   → website is subscribed, sees the row instantly
   → website shows one of five screens
   → A PERSON PRESSES A BUTTON
   → website calls a database function (borrow / return / register)
-  → only then, for a return, the gate opens
 ```
+
+There is **one servo (MG90S) and no gate**. It rotates the plane that holds
+the camera, the MPU6050 and the WS2812B light ring, so a book placed low on
+the runway still comes into view. The red/green LED on top of the box is
+only a status light. The website's **Admin** tab drives the servo and both
+lights by hand.
 
 **The Pi decides nothing.** It reports what it saw. Everything that changes
 a loan happens after a human confirms — which is why a misread is now
@@ -115,8 +121,10 @@ fix a few things — that's the job, not a sign something's wrong.
 | `decision_engine.py` | Gutted. Used to do borrow/return/fines; now just writes a `scan_event` |
 | `db/supabase_rest.py` | **New.** Talks to Supabase over plain HTTP |
 | `db/db.py`, `db/models.py` | **Deleted.** SQLite is gone |
-| `gateway_app.py` | No longer opens the gate — the website does that now |
-| `sensors/`, `mqtt_client.py`, ESP32 firmware | **Unchanged.** Pin map is the same |
+| `gateway_app.py` | Each scan sweeps the camera tilt across −30…+30° until a QR decodes, checking the angle with the MPU6050 |
+| `sensors/mpu6050_sensor.py` | Adds `tilt_deg()` — the camera plane's measured angle |
+| ESP32 firmware | SG90 gate removed. MG90S on GPIO7 = camera tilt; WS2812B ring on GPIO17; status LED unchanged |
+| `mqtt_client.py` | Unchanged |
 
 ### Setup
 
@@ -127,7 +135,8 @@ fix a few things — that's the job, not a sign something's wrong.
      Not the publishable one. Then `chmod 600 .env`.
 
 2. Mosquitto needs **two** listeners now. The second one is new — browsers
-   can't speak raw MQTT, and the website publishes the gate command itself:
+   can't speak raw MQTT, and the website's Admin tab publishes servo/light
+   commands itself:
    ```
    listener 1883 0.0.0.0
    allow_anonymous true
@@ -149,7 +158,11 @@ screen change the way that button does, you're done.
 
 - `db/supabase_rest.py` has never made a live request. Most likely place
   for a first-run error.
-- Camera, HC-SR04, MPU6050 and the gate servo are all untested on hardware.
+- Camera, HC-SR04, MPU6050, the MG90S tilt servo and the light ring are all
+  untested on hardware. Once the plane is mounted, level it at 0° on the
+  Admin tab and set `MPU_TILT_AXIS` / `MPU_TILT_OFFSET_DEG` (and
+  `MPU_TILT_SIGN=-1` if +20° reads as −20°) in `.env` so the
+  MPU6050 reads 0° too.
 - `ingest_worker.py` now writes to **both** InfluxDB (full rate, this is our
   rubric-12 time-series database) and a small Supabase `telemetry` table
   (one point per 10 s, so the website's charts have something to read —
@@ -230,6 +243,7 @@ npm run dev                    # http://localhost:5173
 | `src/Kiosk.jsx` | The five patron screens |
 | `src/Dashboard.jsx` | Librarian view: tiles, charts, tables |
 | `src/Diagnostics.jsx` | The Check tab (a dev tool — doesn't need to be pretty) |
+| `src/Admin.jsx` | The Admin tab: camera tilt slider, light ring, status LED, "run a scan" |
 | `src/useLatestScan.js` | Decides which screen to show. **Logic — leave alone** |
 | `src/supabase.js` | Database calls. **Logic — leave alone** |
 

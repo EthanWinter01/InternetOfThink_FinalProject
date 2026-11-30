@@ -10,17 +10,15 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { SCREEN, useLatestScan } from "./useLatestScan";
 import { registerCopy, borrowCopy, returnCopy } from "./supabase";
-import { publishGateOpen } from "./mqtt";
 import { BookTitle, Icon, IdBadge } from "./components/bits";
 import { fmtDate, fmtMoney } from "./lib/format";
-import { parseBookId, pick } from "./lib/bookid";
 
 const STREAM_URL = import.meta.env.VITE_GATEWAY_STREAM_URL || "http://127.0.0.1:8000/stream";
 // Must match IDLE_AFTER_MS in useLatestScan.js. Display only — the real
 // timer lives there.
 const IDLE_S = 60;
 
-function CameraFeed({ compact = false }) {
+export function CameraFeed({ compact = false }) {
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
   return (
@@ -119,14 +117,11 @@ export default function Kiosk() {
     setDone(null);
   }, [scan?.id]);
 
-  async function run(action, successMessage, { openGate = false } = {}) {
+  async function run(action, successMessage) {
     setBusy(true);
     setError(null);
     try {
       await action();
-      // Gate opens only after the write has COMMITTED. A failed return must
-      // never leave a patron with an open bin and no record.
-      if (openGate) publishGateOpen();
       setDone(successMessage);
       // dismiss, not just clear: a finished scan has to be marked handled
       // or the catch-up query would show it again on the next page load.
@@ -204,7 +199,6 @@ export default function Kiosk() {
                 <div className="catalog-card">
                   <span className="cc-label">{t("kiosk.b.code")}</span>
                   <IdBadge id={scan?.raw_qr} size="lg" />
-                  <CodeMeaning id={scan?.raw_qr} lang={lang} />
                 </div>
                 <label className="field">
                   <span>{t("kiosk.b.titleLabel")}</span>
@@ -276,7 +270,7 @@ export default function Kiosk() {
                     className="btn btn-primary"
                     disabled={busy}
                     onClick={() =>
-                      run(() => returnCopy({ bookid: book.bookid }), t("kiosk.d.done"), { openGate: true })
+                      run(() => returnCopy({ bookid: book.bookid }), t("kiosk.d.done"))
                     }
                   >
                     {busy ? working : t("kiosk.d.button")}
@@ -308,8 +302,7 @@ export default function Kiosk() {
                     onClick={() =>
                       run(
                         () => returnCopy({ bookid: book.bookid, finePaid: true }),
-                        t("kiosk.e.done"),
-                        { openGate: true }
+                        t("kiosk.e.done")
                       )
                     }
                   >
@@ -323,16 +316,6 @@ export default function Kiosk() {
         )}
       </AnimatePresence>
     </main>
-  );
-}
-
-function CodeMeaning({ id, lang }) {
-  const p = parseBookId(id);
-  if (!p) return null;
-  return (
-    <span className="cc-meaning">
-      {pick(p.category, lang)} · {pick(p.subcategory, lang)} · {p.yearBE}
-    </span>
   );
 }
 
@@ -350,7 +333,7 @@ function DueStamp({ due, lang, overdue = false }) {
 }
 
 function BookFacts({ book, scan, stamp = null }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   return (
     <div className="catalog-card facts">
       <BookTitle title={book?.title} className="facts-title" />
@@ -359,7 +342,6 @@ function BookFacts({ book, scan, stamp = null }) {
         {book?.copy_label ? <span dir="auto">· {book.copy_label}</span> : null}
         {typeof scan?.thickness_mm === "number" ? <span>· {t("book.measured", { mm: scan.thickness_mm.toFixed(0) })}</span> : null}
       </div>
-      <CodeMeaning id={book?.bookid} lang={i18n.language} />
       {stamp}
     </div>
   );

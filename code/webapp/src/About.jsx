@@ -7,12 +7,12 @@ import { Icon, Reveal } from "./components/bits";
 const FLOW = [
   ["pir", "person", "node"],
   ["esp", "wave", "node"],
+  ["tilt", "tilt", "node"],
   ["pi", "scan", "pi"],
   ["db", "book", "db"],
   ["web", "light", "web"],
   ["human", "check", "human"],
   ["rpc", "book", "db"],
-  ["gate", "gate", "node"],
 ];
 
 const TOPIC_ROWS = [
@@ -22,6 +22,7 @@ const TOPIC_ROWS = [
   ["bookcheckin/gateway/vibration", "vibration"],
   ["bookcheckin/vision/result", "vision"],
   ["bookcheckin/actuator/cmd", "actuator"],
+  ["bookcheckin/node/actuator_state", "actuatorState"],
 ];
 
 export default function About() {

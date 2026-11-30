@@ -1,48 +1,58 @@
 /*
  * ESP32-S3 Sensor Node — Book Check-In
  *
- * Reads LDR (ambient light) + PIR (presence), publishes both over WiFi
- * MQTT, drives the SG90 return gate on command from the Pi's decision
- * engine, and drives a two-colour status LED (red while a scan is in
- * progress, green once it finishes) on the same command channel.
- * MG90S is wired to GPIO7 as a spare — see driveServo() to swap it in.
+ * Reads LDR (ambient light) + PIR (presence) and publishes both over WiFi
+ * MQTT. Drives the ROTATING CAMERA PLANE and the box's status LED on
+ * command:
  *
- * Pin map (confirmed against the ESP32-S3-DevKitC-1 official pinout —
- * see the design artifact's Pin map section):
- *   LDR divider midpoint -> GPIO4  (ADC1_CH3 — ADC1 stays usable with WiFi on)
+ *   - MG90S servo (the only servo in the build) tilts the camera plane
+ *     -30..+30 deg along the runway (0 = level), so a book placed low on the runway still
+ *     comes into view. The plane carries the camera, the MPU6050 (the Pi
+ *     reads it to confirm the angle actually reached) and the light ring.
+ *   - WCMCU-2812B-32 (32x WS2812B, white) on the plane lights the cover.
+ *   - Two-colour status LED on top of the box: red while a scan is in
+ *     progress, green once it finishes.
+ *
+ * Commands arrive on bookcheckin/actuator/cmd from the Pi's auto-sweep and
+ * from the website's Admin tab. The board reports what it actually set on
+ * bookcheckin/node/actuator_state.
+ *
+ * Pin map (ESP32-S3-DevKitC-1):
+ *   LDR divider midpoint  -> GPIO4   (ADC1_CH3 — ADC1 stays usable with WiFi on)
  *   PIR OUT               -> GPIO6
- *   SG90 signal            -> GPIO5  (LEDC PWM, routes to any GPIO)
- *   MG90S signal (spare)    -> GPIO7
- *   Status LED, red anode   -> GPIO15
- *   Status LED, green anode -> GPIO16
- *   Both servos' power     -> external 5V rail, common GND with the board
- *     (NOT the devkit's own regulator — two servos can brown it out)
+ *   MG90S signal          -> GPIO7   (LEDC PWM via ESP32Servo)
+ *   WS2812B DIN           -> GPIO17  (330 ohm series resistor recommended)
+ *   Status LED, red       -> GPIO15
+ *   Status LED, green     -> GPIO16
+ *   Servo + light ring power -> external 5V rail, common GND with the board
+ *     (NOT the devkit's own regulator — the ring alone can pull >1 A)
  *
- * The status LED is a patron-facing convenience, not the graded
- * actuator (req. #5 excludes LEDs) — that's still the servo gate.
+ * Avoid GPIO0/3/45/46 (strapping), GPIO19/20 (native USB) and GPIO35-37
+ * (octal PSRAM on the N16R8) for anything else you add later.
  *
- * Avoid GPIO0/3/45/46 (strapping pins) and GPIO19/20 (native USB) for
- * anything else you add later.
- *
- * Libraries (Arduino Library Manager): PubSubClient, ArduinoJson, ESP32Servo
+ * Libraries (platformio.ini): PubSubClient, ArduinoJson v6, ESP32Servo,
+ * Adafruit NeoPixel
  */
 #include <Arduino.h>
 #include <WiFi.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 #include <ESP32Servo.h>
+#include <Adafruit_NeoPixel.h>
 #include "secrets.h"
 
 // Forward declarations — a .cpp (unlike an .ino) doesn't auto-generate
 // prototypes, and onMqttMessage() calls these before they're defined.
-void driveServo(int angle);
-void setLed(bool red, bool green);
+void setTilt(int angle);
+void setLight(bool on, int brightness);
+void setLed(const char* state, bool manual);
+void publishActuatorState();
 
 // ---- Pins ----
 constexpr int PIN_LDR = 4;
 constexpr int PIN_PIR = 6;
-constexpr int PIN_SERVO_GATE = 5;    // SG90
-constexpr int PIN_SERVO_SPARE = 7;   // MG90S, unwired to logic by default
+constexpr int PIN_SERVO_TILT = 7;    // MG90S
+constexpr int PIN_LIGHT_RING = 17;   // WCMCU-2812B-32 DIN
 constexpr int PIN_LED_RED = 15;
 constexpr int PIN_LED_GREEN = 16;
 
@@ -50,15 +60,29 @@ constexpr int PIN_LED_GREEN = 16;
 constexpr char TOPIC_LIGHT[] = "bookcheckin/node/light";
 constexpr char TOPIC_PRESENCE[] = "bookcheckin/node/presence";
 constexpr char TOPIC_ACTUATOR_CMD[] = "bookcheckin/actuator/cmd";
+constexpr char TOPIC_ACTUATOR_STATE[] = "bookcheckin/node/actuator_state";
 
-// ---- Gate servo angles + timed auto-close ----
-constexpr int GATE_CLOSED_ANGLE = 0;
-constexpr int GATE_OPEN_ANGLE = 90;
-constexpr unsigned long GATE_OPEN_DURATION_MS = 2000;
+// ---- Camera tilt ----
+// Mechanical range of the plane. Commands outside it are clamped, never
+// obeyed — past ~30 deg the plane hits the box wall.
+constexpr int TILT_MIN = -30;
+constexpr int TILT_MAX = 30;
+// Servo angle that holds the plane level (tilt 0). A servo only takes
+// 0-180, so tilt -30..+30 is written as TILT_SERVO_CENTER-30..+30. Adjust
+// this if the horn isn't mounted so that 90 is level.
+constexpr int TILT_SERVO_CENTER = 90;
+
+// ---- Light ring ----
+constexpr int LIGHT_NUM_PIXELS = 32;
+// 32 pixels at full white is ~1.9 A on the 5V rail. Commands above this
+// are clamped. Raise it only if the supply is rated for it.
+constexpr int LIGHT_MAX_BRIGHTNESS = 120;
+constexpr int LIGHT_DEFAULT_BRIGHTNESS = 120;
 
 // How long the LED stays green after a scan finishes before going dark
 // again, ready to show red on the next one. Red has no timeout — it's
 // bounded by the scan itself and a "green" command always follows it.
+// A colour set from the Admin tab ("manual": true) never times out.
 constexpr unsigned long LED_GREEN_DURATION_MS = 3000;
 
 // ---- Timing ----
@@ -74,6 +98,7 @@ constexpr unsigned long PIR_IGNORE_BOOT_MS = 60000;
 // whether it changed, so a state change that happened while MQTT was
 // briefly disconnected isn't lost forever once it reconnects.
 constexpr unsigned long PIR_HEARTBEAT_MS = 10000;
+constexpr unsigned long ACTUATOR_STATE_HEARTBEAT_MS = 10000;
 constexpr unsigned long WIFI_RETRY_INTERVAL_MS = 5000;
 constexpr unsigned long MQTT_RETRY_INTERVAL_MS = 3000;
 
@@ -90,13 +115,15 @@ constexpr float LDR_CAL_GAMMA = 1.4f;
 
 WiFiClient wifiClient;
 PubSubClient mqtt(wifiClient);
-Servo gateServo;
+Servo tiltServo;
+Adafruit_NeoPixel ring(LIGHT_NUM_PIXELS, PIN_LIGHT_RING, NEO_GRB + NEO_KHZ800);
 
 bool lastPirState = false;
 bool pirCandidateState = false;
 unsigned long pirCandidateSinceMs = 0;
 unsigned long lastPirHeartbeatMs = 0;
 unsigned long lastLightPublishMs = 0;
+unsigned long lastActuatorStateMs = 0;
 // Initialized to "now - interval" (via unsigned wraparound) rather than 0,
 // so the very first connectWiFi()/connectMqtt() call in loop() isn't
 // blocked by the retry-interval gate for a full interval after boot.
@@ -104,10 +131,12 @@ unsigned long lastWifiAttemptMs = 0 - WIFI_RETRY_INTERVAL_MS;
 bool wifiBeginIssued = false;
 unsigned long lastMqttAttemptMs = 0 - MQTT_RETRY_INTERVAL_MS;
 
-bool gateIsOpen = false;
-unsigned long gateOpenedAtMs = 0;
-
-bool ledGreenOn = false;
+// What the actuators are actually set to — reported on actuator_state.
+int tiltAngle = 0;
+bool lightOn = false;
+int lightBrightness = LIGHT_DEFAULT_BRIGHTNESS;
+const char* ledState = "off";   // always points at a string literal
+bool ledManual = false;
 unsigned long ledGreenOnAtMs = 0;
 
 float estimateLux(int raw) {
@@ -141,46 +170,94 @@ void connectWiFi() {
   }
 }
 
+/*
+ * actuator/cmd payload — every field optional, any combination allowed:
+ *   {"tilt": -30..30}                             camera plane angle, degrees (0 = level)
+ *   {"light": {"on": true, "brightness": 0-255}}  light ring (brightness optional)
+ *   {"led": "red"|"green"|"off", "manual": bool}   status LED
+ */
 void onMqttMessage(char* topic, byte* payload, unsigned int length) {
-  StaticJsonDocument<128> doc;
+  if (strcmp(topic, TOPIC_ACTUATOR_CMD) != 0) return;
+
+  StaticJsonDocument<256> doc;
   DeserializationError err = deserializeJson(doc, payload, length);
   if (err) {
     Serial.println("[mqtt] bad JSON payload, dropped");
     return;
   }
 
-  if (strcmp(topic, TOPIC_ACTUATOR_CMD) == 0) {
-    const char* gate = doc["gate"] | "";
-    if (strcmp(gate, "open") == 0) {
-      driveServo(GATE_OPEN_ANGLE);
-      gateIsOpen = true;
-      gateOpenedAtMs = millis();
-      Serial.println("[gate] opening");
-    } else if (strcmp(gate, "closed") == 0) {
-      driveServo(GATE_CLOSED_ANGLE);
-      gateIsOpen = false;
-      Serial.println("[gate] closing (explicit)");
-    }
+  bool changed = false;
 
-    const char* led = doc["led"] | "";
-    if (strcmp(led, "red") == 0) {
-      setLed(true, false);
-      ledGreenOn = false;
-    } else if (strcmp(led, "green") == 0) {
-      setLed(false, true);
-      ledGreenOn = true;
-      ledGreenOnAtMs = millis();
-    }
+  if (doc["tilt"].is<float>()) {  // true for integer JSON numbers too
+    setTilt((int)lroundf(doc["tilt"].as<float>()));
+    changed = true;
   }
+
+  JsonVariant light = doc["light"];
+  if (!light.isNull()) {
+    bool on = light["on"] | lightOn;
+    int brightness = light["brightness"] | lightBrightness;
+    setLight(on, brightness);
+    changed = true;
+  }
+
+  const char* led = doc["led"] | "";
+  if (*led) {
+    setLed(led, doc["manual"] | false);
+    changed = true;
+  }
+
+  if (changed) publishActuatorState();
 }
 
-void driveServo(int angle) {
-  gateServo.write(angle);
+void setTilt(int angle) {
+  tiltAngle = constrain(angle, TILT_MIN, TILT_MAX);
+  tiltServo.write(TILT_SERVO_CENTER + tiltAngle);
+  Serial.printf("[tilt] -> %d deg\n", tiltAngle);
 }
 
-void setLed(bool red, bool green) {
+void setLight(bool on, int brightness) {
+  lightOn = on;
+  lightBrightness = constrain(brightness, 0, LIGHT_MAX_BRIGHTNESS);
+  if (lightOn) {
+    ring.setBrightness(lightBrightness);
+    ring.fill(ring.Color(255, 255, 255));
+  } else {
+    ring.clear();
+  }
+  ring.show();
+  Serial.printf("[light] %s, brightness %d\n", lightOn ? "on" : "off", lightBrightness);
+}
+
+void setLed(const char* state, bool manual) {
+  bool red = strcmp(state, "red") == 0;
+  bool green = strcmp(state, "green") == 0;
+  if (!red && !green && strcmp(state, "off") != 0) {
+    Serial.printf("[led] unknown state '%s', ignored\n", state);
+    return;
+  }
   digitalWrite(PIN_LED_RED, red ? HIGH : LOW);
   digitalWrite(PIN_LED_GREEN, green ? HIGH : LOW);
+  ledState = red ? "red" : green ? "green" : "off";
+  // A scan's own red/green clears a manual override, so the Admin tab
+  // can't leave the patron-facing light stuck on the wrong colour.
+  ledManual = manual;
+  if (green) ledGreenOnAtMs = millis();
+}
+
+void publishActuatorState() {
+  if (!mqtt.connected()) return;
+  StaticJsonDocument<160> doc;
+  doc["tilt"] = tiltAngle;
+  doc["light_on"] = lightOn;
+  doc["brightness"] = lightBrightness;
+  doc["led"] = ledState;
+  doc["led_manual"] = ledManual;
+  char buf[160];
+  size_t n = serializeJson(doc, buf);
+  // Retained, so a page that opens later still sees the current state.
+  mqtt.publish(TOPIC_ACTUATOR_STATE, (const uint8_t*)buf, n, true);
+  lastActuatorStateMs = millis();
 }
 
 void connectMqtt() {
@@ -192,11 +269,12 @@ void connectMqtt() {
   Serial.print("[mqtt] connecting to ");
   Serial.println(MQTT_BROKER_IP);
   // cleanSession=false: the broker remembers this client's subscription
-  // (and queues QoS>=1 messages) across a reconnect, so a gate command
+  // (and queues QoS>=1 messages) across a reconnect, so a tilt command
   // published while this board is mid-reconnect isn't simply lost.
   if (mqtt.connect("esp32-book-checkin-node", nullptr, nullptr, nullptr, 0, false, nullptr, false)) {
     Serial.println("[mqtt] connected");
-    mqtt.subscribe(TOPIC_ACTUATOR_CMD, 1);  // QoS 1: at-least-once for the gate command
+    mqtt.subscribe(TOPIC_ACTUATOR_CMD, 1);
+    publishActuatorState();
   } else {
     Serial.print("[mqtt] failed, rc=");
     Serial.println(mqtt.state());
@@ -230,13 +308,17 @@ void setup() {
   pinMode(PIN_PIR, INPUT);
   pinMode(PIN_LED_RED, OUTPUT);
   pinMode(PIN_LED_GREEN, OUTPUT);
-  setLed(false, false);  // dark until the first scan starts
+  setLed("off", false);  // dark until the first scan starts
   analogReadResolution(12);  // 0-4095, matches the design doc's ADC assumption
 
+  ring.begin();
+  setLight(false, LIGHT_DEFAULT_BRIGHTNESS);
+
   // LEDC-based PWM via ESP32Servo — works on any GPIO, no fixed servo pin.
-  gateServo.setPeriodHertz(50);
-  gateServo.attach(PIN_SERVO_GATE, 500, 2400);
-  gateServo.write(GATE_CLOSED_ANGLE);
+  // MG90S pulse range is ~500-2400 us for 0-180 deg.
+  tiltServo.setPeriodHertz(50);
+  tiltServo.attach(PIN_SERVO_TILT, 500, 2400);
+  setTilt(0);  // start level
 
   connectWiFi();
   mqtt.setServer(MQTT_BROKER_IP, MQTT_BROKER_PORT);
@@ -289,24 +371,25 @@ void loop() {
   if (now - lastLightPublishMs > LIGHT_PUBLISH_INTERVAL_MS) {
     lastLightPublishMs = now;
     if (DEBUG_SERIAL) {
-      Serial.printf("[debug] t=%lus pir_pin=%d%s ldr_raw=%d wifi=%d mqtt=%d\n",
+      Serial.printf("[debug] t=%lus pir_pin=%d%s ldr_raw=%d tilt=%d light=%d wifi=%d mqtt=%d\n",
                     now / 1000, digitalRead(PIN_PIR),
                     now > PIR_IGNORE_BOOT_MS ? "" : " (PIR warming up, ignored)",
-                    analogRead(PIN_LDR), WiFi.status() == WL_CONNECTED, mqtt.connected());
+                    analogRead(PIN_LDR), tiltAngle, lightOn,
+                    WiFi.status() == WL_CONNECTED, mqtt.connected());
     }
     if (mqtt.connected()) publishLight();
   }
 
-  // Gate auto-close — SG90 is a latch, not a held-open door
-  if (gateIsOpen && (now - gateOpenedAtMs > GATE_OPEN_DURATION_MS)) {
-    driveServo(GATE_CLOSED_ANGLE);
-    gateIsOpen = false;
-    Serial.println("[gate] auto-closed");
+  // Actuator state heartbeat, so the Admin tab recovers after a reconnect.
+  if (now - lastActuatorStateMs > ACTUATOR_STATE_HEARTBEAT_MS) {
+    publishActuatorState();
+    lastActuatorStateMs = now;
   }
 
-  // LED auto-off — green means "just finished", not "stay lit forever"
-  if (ledGreenOn && (now - ledGreenOnAtMs > LED_GREEN_DURATION_MS)) {
-    setLed(false, false);
-    ledGreenOn = false;
+  // LED auto-off — green means "just finished", not "stay lit forever".
+  // Skipped when an admin set the colour on purpose.
+  if (!ledManual && strcmp(ledState, "green") == 0 && (now - ledGreenOnAtMs > LED_GREEN_DURATION_MS)) {
+    setLed("off", false);
+    publishActuatorState();
   }
 }

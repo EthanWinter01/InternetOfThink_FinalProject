@@ -1,24 +1,14 @@
-/* Small shared pieces: the colour-coded ID, status pills, icons, the
+/* Small shared pieces: the copy ID, status pills, icons, the
  * scroll-reveal wrapper and the client-side QR thumbnail. */
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import QRCode from "qrcode";
-import { parseBookId } from "../lib/bookid";
 
-/** Same colour coding as the printed cards, so screen and label read as one system. */
+/** A copy's code, shown exactly as printed. It's an opaque ID — nothing is
+ *  read out of its digits (the old CU-YY CC S NNN scheme is retired). */
 export function IdBadge({ id, size = "md" }) {
-  const p = parseBookId(id);
-  if (!p) return <code className={`id id-${size}`} dir="ltr">{id || "—"}</code>;
-  return (
-    <code className={`id id-${size}`} dir="ltr" aria-label={id}>
-      <span className="id-cu">CU-</span>
-      <span className="id-yy">{p.yy}</span>{" "}
-      <span className="id-cc">{p.cc}</span>{" "}
-      <span className="id-s">{p.s}</span>{" "}
-      <span className="id-nnn">{p.nnn}</span>
-    </code>
-  );
+  return <code className={`id id-${size}`} dir="ltr">{id || "—"}</code>;
 }
 
 const TONE = {
@@ -56,7 +46,8 @@ const PATHS = {
   axes: "M4 20V4m0 16h16M4 20l9-9",
   search: "M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zm9 16l-4-4",
   x: "M6 6l12 12M18 6L6 18",
-  gate: "M4 20V9l8-5 8 5v11M9 20v-6h6v6",
+  tilt: "M4 20h16M6 20a10 10 0 0 1 4.5-8.4M12 20L6.5 8.5M14.5 6.5l3-3 3 3",
+  sliders: "M4 6h10m4 0h2M4 12h4m4 0h8M4 18h12m4 0h0M14 4v4M8 10v4M16 16v4",
 };
 
 export function Icon({ name, size = 18, className = "" }) {
