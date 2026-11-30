@@ -1,0 +1,666 @@
+{
+  "model": "claude-sonnet-5-5",
+  "seed": 20261130,
+  "results": [
+    {
+      "photo": "20260917_113454.jpg",
+      "record": {
+        "title": {
+          "value": "مواهب الجليل لشرح مختصر خليل (Mawahib al-Jalil li-sharh Mukhtasar Khalil) — الجزء الأول / Volume 1",
+          "confidence": 0.93,
+          "source": "cover+web",
+          "evidence_url": "https://ablibrary.net/book_content/b/4475/1",
+          "note": "Title read from the large calligraphic lines on the cover (photo is rotated 90°). The web catalogue entries match it. The cover says 'الجزء الأول' (Volume 1) of a multi-volume set. The edition has 6 or 8 volumes depending on the printing. Check the spine or title page for the volume number."
+        },
+        "author": {
+          "value": "الحطاب — Abu Abdullah Muhammad ibn Muhammad ibn Abd al-Rahman al-Ru'ayni al-Maghribi, known as al-Hattab (d. 954 AH / 1547 CE). Editor/annotator: Sheikh Zakariya Umayrat (زكريا عميرات)",
+          "confidence": 0.85,
+          "source": "cover+web",
+          "evidence_url": "https://books.google.com/books/about/%D9%85%D9%88%D8%A7%D9%87%D8%A8_%D8%A7%D9%84%D8%AC%D9%84%D9%8A%D9%84_%D9%84%D8%B4",
+          "note": "The cover's smaller text names the author with the nisba 'المغربي' and 'المعروف بالحطاب'. Only part of it is legible in the photo. The ablibrary.net page for this edition gives the same author and lists Zakariya Umayrat as contributor. Catalogues credit al-Hattab as the author and Umayrat as the editor who corrected the text and gave the sources for Qur'an verses and hadiths. Normal romanization: al-Hattab (Hattab, Muhammad ibn Muhammad, 1497-1547)."
+        },
+        "publisher": {
+          "value": "دار الكتب العلمية (Dar al-Kutub al-Ilmiyya), Beirut, Lebanon",
+          "confidence": 0.93,
+          "source": "cover+web",
+          "evidence_url": "https://ablibrary.net/book_content/b/4475/1",
+          "note": "The cover has the DKI logo and the Arabic name 'دار الكتب العلمية' with 'Beirut' and the founding year 1971. The ablibrary.net page and other citations list the same publisher and the Umayrat edition. The cover does not show a printing year. Citations give 1995 or 2003 (3rd ed.) for this edition, so confirm the year on the title page or imprint page."
+        },
+        "overall_confidence": 0.9,
+        "readable": true,
+        "summary_for_librarian": "This is a Maliki fiqh commentary, Mawahib al-Jalil li-sharh Mukhtasar Khalil, Volume 1 (الجزء الأول). It was written by al-Hattab (Muhammad ibn Muhammad al-Ru'ayni al-Maghribi, d. 1547) and edited by Sheikh Zakariya Umayrat. The publisher is Dar al-Kutub al-Ilmiyya, Beirut. The photo is rotated 90°. I read the title and publisher off the cover. The author's full name is only partly legible, so I confirmed it against catalogue records for the Umayrat edition. Please check three things: (1) the volume number on the spine or title page, (2) the publication year, which is not on the cover (sources give 1995 or 2003), and (3) whether the set has 6 or 8 volumes, which matters for holdings. Other editions exist, such as Dar al-Fikr, so don't merge this record with those."
+      },
+      "searches": 5,
+      "latency_s": 29.2,
+      "input_tokens": 44569,
+      "output_tokens": 2171
+    },
+    {
+      "photo": "20260917_113515.jpg",
+      "record": {
+        "title": {
+          "value": "صحيح مسلم (Sahih Muslim) — الجزء الخامس (Volume 5)",
+          "confidence": 0.85,
+          "source": "cover+web",
+          "note": "The large calligraphic title reads 'صحيح مسلم'. I read 'الجزء الخامس' (Part 5) on a smaller line, but that line is less clear. Check the volume number against the spine or title page. There may also be a commentary or editor line that I could not make out. I did not confirm which edition this is.",
+          "evidence_url": "https://waqfeya.net/book.php?bid=12206"
+        },
+        "author": {
+          "value": "مسلم بن الحجاج القشيري النيسابوري (Muslim ibn al-Hajjaj al-Qushayri al-Naysaburi)",
+          "confidence": 0.88,
+          "source": "cover+web",
+          "note": "The cover names him as 'الإمام أبو الحسين مسلم بن الحجاج القشيري النيسابوري', with dates that look like 206–261 AH. He is the compiler of the work. A smaller line below the author's name appears to credit an editor or numberer. It may be Muhammad Fu'ad 'Abd al-Baqi, but I could not read it with confidence, so it is not recorded as a field.",
+          "evidence_url": "https://waqfeya.net/book.php?bid=12206"
+        },
+        "publisher": {
+          "value": "دار الحديث، القاهرة (Dar al-Hadith, Cairo)",
+          "confidence": 0.6,
+          "source": "cover+web",
+          "note": "The gold logo at the top left reads 'دار الحديث' with 'القاهرة' beneath it. Dar al-Hadith in Cairo is a known publisher of Sahih Muslim, but I found no catalogue record that matches this exact volume. A separate line on the cover, partly legible, mentions the Saudi Ministry of Islamic Affairs, Endowments, Da'wah and Guidance (وزارة الشؤون الإسلامية والأوقاف والدعوة والإرشاد). That looks like a sponsoring or distributing body, not the publisher. Please check the title page and imprint.",
+          "evidence_url": "https://www.jarir.com/arabic-books-200537.html"
+        },
+        "overall_confidence": 0.75,
+        "readable": true,
+        "summary_for_librarian": "This is Sahih Muslim, volume 5, a hardcover in black with gold and red decoration. The photo is rotated 90°. The title and the author's full name (Muslim ibn al-Hajjaj al-Qushayri al-Naysaburi) are clear on the cover, and the web confirms the work and author. The publisher logo reads Dar al-Hadith, Cairo. Please confirm it on the title page. A line on the cover mentions the Saudi Ministry of Islamic Affairs, which is probably a sponsor and not the publisher. I did not record an editor, year, or ISBN because I could not read them or find a matching record. Check the volume number (5) and the imprint page."
+      },
+      "searches": 8,
+      "latency_s": 43.5,
+      "input_tokens": 68623,
+      "output_tokens": 2330
+    },
+    {
+      "photo": "20260917_113524.jpg",
+      "record": {
+        "title": {
+          "value": "صحيح البخاري (Sahih al-Bukhari) — المجلد الأول (Volume 1)",
+          "confidence": 0.9,
+          "source": "cover+web",
+          "evidence_url": "http://www.al-ilmiyah.com/files/bookpage/9782745128546.html",
+          "note": "Title is in large calligraphy; the vol. 1 label and the subtitle (new edition, fully vocalized, books/chapters/hadiths numbered) were read from the cover. The publisher's catalogue lists a matching DKI edition, but I did not match this exact printing by ISBN or year."
+        },
+        "author": {
+          "value": "الإمام أبو عبد الله محمد بن إسماعيل بن إبراهيم بن المغيرة البخاري (Muhammad ibn Isma'il al-Bukhari, d. 256 AH)",
+          "confidence": 0.95,
+          "source": "cover+web",
+          "evidence_url": "https://waqfeya.com/books/%D8%B5%D8%AD%D9%8A%D8%AD-%D8%A7%D9%84%D8%A8%D8%AE%D8%A7%D8%B1%D9%8A-%D8%B7-%D8%A7%D9%84%D8%A3%D9%88%D9%82%D8%A7%D9%81-%D8%A7%D9%84%D8%B3%D8%B9%D9%88%D8%AF%D9%8A%D8%A9-6741e411b4124528b44ba63ae3c6e91d",
+          "note": "The full nasab and death year (256 AH) printed on the cover match the standard catalogue entry for al-Bukhari. No editor or verifier is named on the front cover."
+        },
+        "publisher": {
+          "value": "دار الكتب العلمية (Dar al-Kutub al-Ilmiyya), Beirut, Lebanon",
+          "confidence": 0.85,
+          "source": "cover+web",
+          "evidence_url": "http://www.al-ilmiyah.com/files/bookpage/9782745128546.html",
+          "note": "The DKI logo and the name 'دار الكتب العلمية' are printed on the cover, with Beirut and a founding date that looks like 1971 (the digits are hard to read). The cover also names وزارة الشؤون الإسلامية والأوقاف والدعوة والإرشاد (the Saudi Ministry of Islamic Affairs, Endowments, Da'wah and Guidance). That looks like a sponsor or distributor credit, not the publisher. Check the title page for the exact imprint, because the Ministry also issued its own Awqaf edition of Bukhari."
+        },
+        "overall_confidence": 0.88,
+        "readable": true,
+        "summary_for_librarian": "The book is Sahih al-Bukhari, Volume 1 (المجلد الأول), by Imam Muhammad ibn Isma'il al-Bukhari, who died in 256 AH. The cover says it is a new edition, fully vocalized, with books, chapters and hadiths numbered. The publisher is Dar al-Kutub al-Ilmiyya (DKI logo, Beirut). The cover also carries the name of the Saudi Ministry of Islamic Affairs, which is probably a sponsor credit and not the publisher. The photo is rotated 90°. Please check the title page for the imprint, the year, the editor and the ISBN, since none are on the front cover. I did not match this printing to a specific catalogue record."
+      },
+      "searches": 5,
+      "latency_s": 28.5,
+      "input_tokens": 42022,
+      "output_tokens": 2107
+    },
+    {
+      "photo": "20260917_113544.jpg",
+      "record": {
+        "title": {
+          "value": "جامع العلوم والحكم في شرح خمسين حديثا من جوامع الكلم (Jāmiʿ al-ʿulūm wa-l-ḥikam fī sharḥ khamsīn ḥadīthan min jawāmiʿ al-kalim)",
+          "confidence": 0.95,
+          "source": "cover+web",
+          "evidence_url": "https://waqfeya.net/books/%D8%AC%D8%A7%D9%85%D8%B9-%D8%A7%D9%84%D8%B9%D9%84%D9%88%D9%85-%D9%88%D8%A7%D9%84%D8%AD%D9%83%D9%85-%D9%81%D9%8A-%D8%B4%D8%B1%D8%AD-%D8%AE%D9%85%D8%B3%D9%8A%D9%86-%D8%AD%D8%AF%D9%8A%D8%AB%D8%A7-%D9%85%D9%86-%D8%AC%D9%88%D8%A7%D9%85%D8%B9-%D8%A7%D9%84%D9%83%D9%84%D9%85-%D8%AA-%D8%B9%D9%88%D8%B6-%D8%A7%D9%84%D9%84%D9%87-4e58e40f5978481ba0e525f98a232ace",
+          "note": "Cover shows the main title in large gold script, with the subtitle 'fī sharḥ khamsīn ḥadīthan min jawāmiʿ al-kalim' beneath. The English gloss is: Collection of Knowledge and Wisdom, a commentary on fifty hadiths. The transliteration is mine."
+        },
+        "author": {
+          "value": "ابن رجب الحنبلي (Ibn Rajab al-Ḥanbalī), زين الدين أبو الفرج عبد الرحمن بن شهاب الدين البغدادي ثم الدمشقي, 736–795 AH",
+          "confidence": 0.95,
+          "source": "cover+web",
+          "evidence_url": "https://dar-us-salam.com/languages/arabic/a62-arabic-jameul-uloom-wal-hekam.html",
+          "note": "The cover credits the author as 'taṣnīf' (composed by) al-Imām al-Ḥāfiẓ Zayn al-Dīn Abū al-Faraj ʿAbd al-Raḥmān ibn Shihāb al-Dīn al-Baghdādī then al-Dimashqī, known as Ibn Rajab al-Ḥanbalī, 736–795 AH. The dates match the web sources. The editor is a separate person: Ṭāriq ibn ʿAwaḍ Allāh ibn Muḥammad (طارق بن عوض الله بن محمد), who did the taḥqīq (critical edition) and notes. Catalogs list him as 'Tariq Awadallah'. If the registration screen has a contributor field, enter him there."
+        },
+        "publisher": {
+          "value": "دار ابن الجوزي (Dār Ibn al-Jawzī)",
+          "confidence": 0.93,
+          "source": "cover+web",
+          "evidence_url": "https://www.goodreads.com/work/editions/7174013",
+          "note": "Printed at the bottom of the cover. Web catalogs list the Tariq Awadallah edition under this publisher (896 pages). The cover also names the Saudi Ministry of Islamic Affairs, Endowments, Da'wah and Guidance (وزارة الشؤون الإسلامية والأوقاف والدعوة والإرشاد). I read that as a sponsoring body, not the publisher. The place and year of publication are not visible on the cover. Catalogs list several printings (e.g. 1423 and 1439 AH), so check the title page for the exact edition."
+        },
+        "overall_confidence": 0.93,
+        "readable": true,
+        "summary_for_librarian": "This is Ibn Rajab al-Hanbali's classic commentary on fifty hadiths (Jami' al-'Ulum wa-l-Hikam). The cover is clearly legible. Web catalogs (Goodreads, Waqfeya, Dar Ibn al-Jawzi's own site and others) confirm the title, author, editor and publisher. The editor, Tariq ibn 'Awad Allah ibn Muhammad, appears on the cover but is not the author. The cover also names the Saudi Ministry of Islamic Affairs as a sponsor. Edition year and place are not on the front cover, so check the title page or copyright page for those."
+      },
+      "searches": 6,
+      "latency_s": 31.1,
+      "input_tokens": 46843,
+      "output_tokens": 2482
+    },
+    {
+      "photo": "20260917_113555.jpg",
+      "record": {
+        "title": {
+          "value": "الفروق أو أنوار البروق في أنواء الفروق (al-Furūq, aw, Anwār al-burūq fī anwāʾ al-furūq), vol. 1 — with Ibn al-Shāṭṭ's Idrār al-shurūq ʿalā anwāʾ al-furūq and al-Makkī's Tahdhīb al-furūq",
+          "confidence": 0.93,
+          "source": "cover+web",
+          "evidence_url": "https://search.worldcat.org/title/furuq-aw-anwar-al-buruq-fi-anwa-al-furuq/oclc/40459236",
+          "note": "Large gold calligraphy on the cover reads al-Furūq, with the longer title beneath it. The cover's printed volume line appears to say 'al-Mujallad al-Awwal' (Volume 1). The cover title spells 'anwāʾ' (أنواء); some catalogs spell it 'anwāʿ'. The cover also names the two companion works, which matches the catalog descriptions of this edition."
+        },
+        "author": {
+          "value": "Shihāb al-Dīn Abū al-ʿAbbās Aḥmad ibn Idrīs al-Qarāfī (القرافي), d. 684 AH / 1285 CE",
+          "confidence": 0.9,
+          "source": "cover+web",
+          "evidence_url": "https://ketabonline.com/ar/books/10732",
+          "note": "The cover shows the author's name in small gold text inside the oval panel, and it is hard to read. The identification rests mainly on the title, which catalogs attribute to al-Qarāfī. Secondary authors on the cover and in WorldCat are Qāsim ibn ʿAbd Allāh Ibn al-Shāṭṭ (the Idrār al-shurūq commentary), Muḥammad ʿAlī ibn Ḥusayn al-Mālikī al-Makkī (Tahdhīb al-furūq), and the editor Khalīl al-Manṣūr. Catalogs credit the editing to Khalīl al-Manṣūr. I could not read that name on the cover."
+        },
+        "publisher": {
+          "value": "دار الكتب العلمية (Dār al-Kutub al-ʿIlmiyya), Beirut",
+          "confidence": 0.88,
+          "source": "cover+web",
+          "evidence_url": "https://search.worldcat.org/title/furuq-aw-anwar-al-buruq-fi-anwa-al-furuq/oclc/40459236",
+          "note": "The cover's bottom right appears to show the Dār al-Kutub al-ʿIlmiyya name and logo, with 'Beirut' beneath it. The cover also prints the Saudi Ministry of Islamic Affairs, Endowments, Da'wah and Guidance (وزارة الشؤون الإسلامية والأوقاف والدعوة والإرشاد). That is probably the body that distributed or sponsored this copy, and it is not the publisher. Catalogs list the 1418 AH / 1998 CE first edition from Dār al-Kutub al-ʿIlmiyya. The cover shows no year, so I can't confirm this copy's printing date. Please check the title page."
+        },
+        "overall_confidence": 0.88,
+        "readable": true,
+        "summary_for_librarian": "This is al-Furūq (full title: Anwār al-burūq fī anwāʾ al-furūq) by the Mālikī jurist al-Qarāfī (d. 684 AH), Volume 1. Dār al-Kutub al-ʿIlmiyya, Beirut, published it, and the cover says it is edited with two companion works printed alongside the main text. The title was easy to read, and it matched catalog entries (WorldCat, Ketabonline, Neelwafurat) for the 1998 Dār al-Kutub al-ʿIlmiyya edition, which is a 4-volume set. The author's name is small and hard to read on the cover, so I relied on the title match. The Saudi Ministry of Islamic Affairs line on the cover is a distributor or sponsor credit, not the publisher. Please check three things on the title page: the publication year (1998 is the catalog date), the volume number, and the editor's name (catalogs say Khalīl al-Manṣūr)."
+      },
+      "searches": 5,
+      "latency_s": 29.8,
+      "input_tokens": 44203,
+      "output_tokens": 2391
+    },
+    {
+      "photo": "20260917_113720.jpg",
+      "record": {
+        "title": {
+          "value": "مجموع فتاوى شيخ الإسلام أحمد بن تيمية — كتاب توحيد الألوهية (Majmūʿ Fatāwā Shaykh al-Islām Aḥmad ibn Taymiyyah — Volume 1: Tawḥīd al-Ulūhiyya)",
+          "confidence": 0.9,
+          "source": "cover+web",
+          "evidence_url": "https://waqfeya.net/book.php?bid=1747",
+          "note": "Main title and the sub-title 'Kitāb Tawḥīd al-Ulūhiyya' are clearly printed. Web sources (Goodreads) list Tawḥīd al-Ulūhiyya as vol. 1 of the set, but no volume number is visible on this cover. Check the spine or title page to confirm it is vol. 1."
+        },
+        "author": {
+          "value": "أحمد بن تيمية (Ibn Taymiyyah); compiled by عبد الرحمن بن محمد بن قاسم العاصمي النجدي الحنبلي (ʿAbd al-Raḥmān ibn Muḥammad ibn Qāsim), assisted by his son Muhammad",
+          "confidence": 0.85,
+          "source": "cover+web",
+          "evidence_url": "https://ketabonline.com/ar/books/5564",
+          "note": "Ibn Taymiyyah (d. 728 AH) is the author of the fatwas. Ibn Qasim is named on the cover as the compiler and arranger (جمع وترتيب). Catalogues often list him as muhaqqiq or editor. Decide which name goes in the author field under your cataloguing rules."
+        },
+        "publisher": {
+          "value": "وزارة الشؤون الإسلامية والأوقاف والدعوة والإرشاد (Saudi Ministry of Islamic Affairs, Endowments, Da'wah and Guidance); printed by مجمع الملك فهد لطباعة المصحف الشريف (King Fahd Complex for the Printing of the Holy Quran), Medina",
+          "confidence": 0.7,
+          "source": "cover+web",
+          "evidence_url": "https://waqfeya.net/book.php?bid=1747",
+          "note": "The Ministry's name is printed on the front cover. The King Fahd Complex is named as printer/publisher only by web catalogues (Waqfeya, Ketabonline) for this edition, and I did not see it on the cover. Check the title page or colophon for the exact publisher, place and year. Neither is visible here."
+        },
+        "overall_confidence": 0.82,
+        "readable": true,
+        "summary_for_librarian": "This is a hardcover from the Saudi Ministry of Islamic Affairs edition of Ibn Taymiyyah's collected fatwas (Majmūʿ al-Fatāwā), compiled by ʿAbd al-Raḥmān ibn Qāsim. The cover sub-title reads 'Kitāb Tawḥīd al-Ulūhiyya' ('Book of the Oneness of Divinity'). Web catalogues list that as volume 1 of a roughly 35–37 volume set. Please check three things against the title page: the volume number (none is printed on the front cover), the publisher (King Fahd Complex, Medina, per the catalogues), and the year of publication (not visible). The shelf behind the book holds green-bound volumes with numbers on the spine, which may be other volumes of the same set."
+      },
+      "searches": 5,
+      "latency_s": 31.1,
+      "input_tokens": 44442,
+      "output_tokens": 2151
+    },
+    {
+      "photo": "20260917_113837.jpg",
+      "record": {
+        "title": {
+          "value": "البداية والنهاية (al-Bidāya wa-l-Nihāya) — الجزء الأول (Volume 1)",
+          "confidence": 0.97,
+          "source": "cover+web",
+          "evidence_url": "https://shamela.ws/book/4445",
+          "note": "Title read clearly from cover; matches the known work. Cover shows Volume 1 (الجزء الأول); this is a multi-volume set (about 21 vols with index), so register the volume number."
+        },
+        "author": {
+          "value": "ابن كثير — عماد الدين أبو الفداء إسماعيل بن عمر بن كثير القرشي الدمشقي (Ibn Kathir, d. 774 AH); tahqiq (editor): د. عبد الله بن عبد المحسن التركي (Abdullah ibn Abd al-Muhsin al-Turki)",
+          "confidence": 0.95,
+          "source": "cover+web",
+          "evidence_url": "https://app.turath.io/book/4445",
+          "note": "Author's full name and dates (701–774 AH) are printed on the cover. The editor is named after the word تحقيق. Catalog the editor as editor/verifier, not as author."
+        },
+        "publisher": {
+          "value": "دار عالم الكتب للطباعة والنشر والتوزيع (Dar Alam al-Kutub, Riyadh); edition issued under وزارة الشؤون الإسلامية والأوقاف والدعوة والإرشاد (Saudi Ministry of Islamic Affairs, Endowments, Da'wah and Guidance)",
+          "confidence": 0.85,
+          "source": "cover+web",
+          "evidence_url": "https://shamela.ws/book/4445",
+          "note": "The publisher logo and name at the bottom of the cover read Dar Alam al-Kutub. The Ministry is named above it. Shamela says al-Turki's edition was first published by Dar Hajr (Cairo, 1997–2000) and that Dar Alam al-Kutub in Riyadh reprinted it several times. So this is a reprint, not the original Hajr edition. No year or place is visible on the cover, so check the title page for them."
+        },
+        "overall_confidence": 0.9,
+        "readable": true,
+        "summary_for_librarian": "The cover is clearly legible. Title: al-Bidaya wa-l-Nihaya (\"The Beginning and the End\"), Volume 1. Author: Ibn Kathir (701–774 AH). Editor: Dr. Abdullah ibn Abd al-Muhsin al-Turki. Publisher: Dar Alam al-Kutub, with the Saudi Ministry of Islamic Affairs named on the cover. Web sources (Shamela, Turath) confirm the Turki edition and say Dar Alam al-Kutub reprinted it. The first edition was Dar Hajr, so this copy is a reprint. Check the title page for the year and place of publication, which aren't on the cover. Also confirm the volume number and whether the library holds the other volumes."
+      },
+      "searches": 5,
+      "latency_s": 28.7,
+      "input_tokens": 43936,
+      "output_tokens": 1980
+    },
+    {
+      "photo": "20260917_114011.jpg",
+      "record": {
+        "title": {
+          "value": "الذخيرة في فروع المالكية (al-Dhakhira fi furu' al-Malikiyya) — Volume 1 (المجلد الأول), contents: Book of Purification and Book of Prayer",
+          "confidence": 0.92,
+          "source": "cover+web",
+          "evidence_url": "https://shamela.ws/book/1717",
+          "note": "Title read off the cover calligraphy; web search found the same title for al-Qarafi's work. Cover says Volume 1 (al-mujallad al-awwal). Volume contents line is only partly legible, so check it against the title page."
+        },
+        "author": {
+          "value": "شهاب الدين أحمد بن إدريس القرافي (Shihab al-Din Ahmad ibn Idris al-Qarafi), d. 684 AH",
+          "confidence": 0.9,
+          "source": "cover+web",
+          "evidence_url": "https://shamela.ws/book/1717",
+          "note": "The cover's author block gives a name ending in al-Sanhaji/al-Qarafi and a death year that looks like 684 AH. This matches the reference sources for the work. The editor line (tahqiq) looks like 'Abu Ishaq Ahmad Abd al-Rahman' on the cover. That fits the Dar al-Kutub al-Ilmiyya edition listed at asfar.io and neelwafurat.com, but I could not confirm it against this exact copy."
+        },
+        "publisher": {
+          "value": "وزارة الشؤون الإسلامية والأوقاف والدعوة والإرشاد (Saudi Ministry of Islamic Affairs, Endowments, Da'wah and Guidance)",
+          "confidence": 0.35,
+          "source": "cover",
+          "evidence_url": null,
+          "note": "This name is printed at the top right of the cover. I can't tell whether it is the publisher or only the sponsor/distributor of a copy printed by someone else. A line at the lower right looks like a funding or endowment note ('بتمويل ...'), but I could not read the name. Web results list Dar al-Kutub al-Ilmiyya (Beirut) for the edition edited by Ahmad Abd al-Rahman, and Dar al-Gharb al-Islami (Beirut, 1994) for the Hajji/A'rab/Bu Khubza edition. Neither could be confirmed for this copy. Check the title page and verso for the publisher, place and year."
+        },
+        "overall_confidence": 0.72,
+        "readable": true,
+        "summary_for_librarian": "The photo is rotated about 90 degrees. The book is al-Dhakhira fi furu' al-Malikiyya (\"The Treasury on the Branches of Maliki Law\") by Shihab al-Din al-Qarafi (d. 684 AH), Volume 1. Title and author are fairly solid and match web records. The publisher is the weak point. The cover prints the name of the Saudi Ministry of Islamic Affairs, Endowments, Da'wah and Guidance, but that may be a sponsor rather than the publisher. The editor looks like Abu Ishaq Ahmad Abd al-Rahman, which suggests the Dar al-Kutub al-Ilmiyya edition, but I couldn't confirm that for this copy. Please check the title page for publisher, place, year and editor before saving. A second search round hit the search limit, so the ministry edition itself was never found online."
+      },
+      "searches": 8,
+      "latency_s": 43.3,
+      "input_tokens": 63943,
+      "output_tokens": 3427
+    },
+    {
+      "photo": "20260917_114057.jpg",
+      "record": {
+        "title": {
+          "value": "لسان العرب (Lisan al-Arab)",
+          "confidence": 0.85,
+          "source": "cover+web",
+          "evidence_url": "https://shamela.ws/book/1687",
+          "note": "Large gold calligraphy on the cover reads as لسان العرب. The cover photo is rotated 90°. The volume number near the bottom edge is too small to read, so the volume is unrecorded. Check the spine or title page for it. Some editions are titled 'لسان العرب المحيط'. Confirm which one this is."
+        },
+        "author": {
+          "value": "ابن منظور (Ibn Manzur, Muhammad ibn Mukarram, d. 711 AH)",
+          "confidence": 0.8,
+          "source": "cover+web",
+          "evidence_url": "https://shamela.ws/book/1687",
+          "note": "The subtitle lines appear to give the full name (جمال الدين محمد بن مكرم بن منظور), but the small script is only partly legible. The identification rests mainly on the title, since Lisan al-Arab is a very well-known work by Ibn Manzur. The cover also seems to name editors or correctors (possibly أمين محمد عبد الوهاب and محمد الصادق العبيدي), but I could not read the names with confidence."
+        },
+        "publisher": {
+          "value": "دار إحياء التراث العربي / مؤسسة التاريخ العربي, Beirut (tentative)",
+          "confidence": 0.35,
+          "source": "cover+web",
+          "evidence_url": "https://catalogue.mbzuh.ac.ae/cgi-bin/koha/opac-detail.pl?biblionumber=2019&shelfbrowse_itemnumber=5296",
+          "note": "UNVERIFIED. The publisher block at the bottom of the cover is in small, stylised, rotated calligraphy and I could not read it reliably. The layout and the apparent editor line are consistent with the Dar Ihya al-Turath al-Arabi edition, which is corrected by Amin Abd al-Wahhab and Muhammad al-Sadiq al-Ubaydi. However, Dar Sader (Beirut) is the other common publisher of this work, and I can't rule it out. Please check the title page or spine for the publisher name."
+        },
+        "overall_confidence": 0.6,
+        "readable": true,
+        "summary_for_librarian": "This is a volume of Lisan al-Arab (لسان العرب), the classical Arabic dictionary by Ibn Manzur. The title is in large gold calligraphy on a black cover with green and red borders. The photo is rotated 90°. The title and author are fairly secure. The publisher is NOT confirmed. I could not read the small print at the bottom of the cover. The candidates are Dar Ihya al-Turath al-Arabi (with Mu'assasat al-Tarikh al-Arabi), which fits the editor line, or Dar Sader. Please check the title page or spine for the publisher, the volume number (الجزء/المجلد) and the year. This is a multi-volume set (15 or 20 volumes depending on the edition), so each volume needs its own record."
+      },
+      "searches": 7,
+      "latency_s": 34.6,
+      "input_tokens": 45988,
+      "output_tokens": 2511
+    },
+    {
+      "photo": "20260917_114109.jpg",
+      "record": {
+        "title": {
+          "value": "تيسير الكريم الرحمن في تفسير كلام المنان (Taysir al-Karim al-Rahman fi Tafsir Kalam al-Mannan; also called Tafsir al-Sa'di)",
+          "confidence": 0.93,
+          "source": "cover+web",
+          "evidence_url": "https://quranpedia.net/book/14762",
+          "note": "The title is in ornate calligraphy in two cartouches, with the word 'في' ('in') between them. It matches the known title of this tafsir. The cover also shows 'المجلد الأول' (Volume 1) and a '1' badge, so this is volume 1 of a multi-volume set."
+        },
+        "author": {
+          "value": "عبد الرحمن بن ناصر السعدي (Abd al-Rahman ibn Nasir al-Sa'di, 1307–1376 AH)",
+          "confidence": 0.93,
+          "source": "cover+web",
+          "evidence_url": "https://quranpedia.net/book/14762",
+          "note": "The cover reads 'تأليف الشيخ العلامة عبدالرحمن بن ناصر السعدي' with the dates 1307–1376. The cover also credits two other people. One is a foreword writer, Sheikh Abdullah bin Abdulaziz al-Aqeel, who I read as 'العقيل'. The other is the editor, Saad bin Fawwaz al-Sumayl, whom I read as 'اعتنى به', which means 'prepared by'. Those two are not the author."
+        },
+        "publisher": {
+          "value": "دار ابن الجوزي (Dar Ibn al-Jawzi)",
+          "confidence": 0.88,
+          "source": "cover+web",
+          "evidence_url": "https://quranpedia.net/book/14762",
+          "note": "The lower-left cover text reads 'دار ابن الجوزي'. Web catalogues list Dar Ibn al-Jawzi as publisher of the Saad al-Sumayl edition. The series line at the top right of the cover is small and I could not read it with confidence. The edition number and year are not visible on the front cover. Check the title page."
+        },
+        "overall_confidence": 0.9,
+        "readable": true,
+        "summary_for_librarian": "This is Tafsir al-Sa'di, a Qur'an commentary titled \"Taysir al-Karim al-Rahman fi Tafsir Kalam al-Mannan\". The author is Sheikh Abd al-Rahman ibn Nasir al-Sa'di (died 1376 AH). The edition was prepared by Saad bin Fawwaz al-Sumayl and published by Dar Ibn al-Jawzi (Saudi Arabia). The cover's foreword credit reads as Abdullah al-Aqeel, and web catalogues also list a foreword by Ibn Uthaymeen. This copy is volume 1 ('المجلد الأول') of a multi-volume set. Catalogues show a 4-volume edition of this publisher's text. Please check the volume count and the edition and year on the title page. The photo is rotated 90°, and I read the text from the rotated image. Web sources match the publisher, editor and title."
+      },
+      "searches": 6,
+      "latency_s": 32.5,
+      "input_tokens": 48080,
+      "output_tokens": 2088
+    },
+    {
+      "photo": "20260917_114205.jpg",
+      "record": {
+        "title": {
+          "value": "الأم (al-Umm) — المجلد/الجزء الأول: الرسالة (Vol. 1: al-Risala)",
+          "confidence": 0.85,
+          "source": "cover+web",
+          "evidence_url": "https://ketabonline.com/ar/books/102696",
+          "note": "The title is in stylised calligraphy, so I read it as الأم. The Dar al-Wafa' edition is 11 volumes, and volume 1 is the Risala, which matches the small panel on the cover. The panel reads الجزء الأول / الرسالة, but the print is small, so I am less sure of it than of the main title."
+        },
+        "author": {
+          "value": "الإمام محمد بن إدريس الشافعي (Imam Muhammad ibn Idris al-Shafi'i, 150–204 AH); editor and hadith-referencer: Dr. Rif'at Fawzi 'Abd al-Muttalib",
+          "confidence": 0.9,
+          "source": "cover+web",
+          "evidence_url": "https://waqfeya.net/books/%D8%A7%D9%84%D8%A3%D9%85-%D8%B7-%D8%A7%D9%84%D9%88%D9%81%D8%A7%D8%A1/600ea104307f43a1b06ccf360823dcff",
+          "note": "The cover names al-Shafi'i and gives the dates 150–204 (hijri), and the web record agrees. Rif'at Fawzi is the editor (تحقيق وتخريج), not the author, so catalogue him as editor or contributor."
+        },
+        "publisher": {
+          "value": "دار الوفاء (Dar al-Wafa'), al-Mansura, Egypt",
+          "confidence": 0.7,
+          "source": "cover+web",
+          "evidence_url": "https://ketabonline.com/ar/books/102696",
+          "note": "I read دار الوفاء in the upper-right panel of the cover. Catalogues list this edition (editor Rif'at Fawzi, 11 vols, 2001) as Dar al-Wafa', al-Mansura. A second line at the bottom of the cover ends in 'العالمية' and I could not read it with confidence. It may be a distributor or imprint line, so please check the title page for the exact publisher wording. The cover shows no year, so the 1st edition of 2001 is inferred from the catalogues and is not confirmed for this copy."
+        },
+        "overall_confidence": 0.8,
+        "readable": true,
+        "summary_for_librarian": "This is Kitab al-Umm by Imam al-Shafi'i, Volume 1 (containing the Risala). It is the Dar al-Wafa' edition of al-Mansura, edited and hadith-referenced by Dr. Rif'at Fawzi 'Abd al-Muttalib, an 11-volume set first published in 2001 (1422 AH). The photo is rotated 90°. The title, author and dates (150–204 AH) are clear on the cover, and web catalogues match them. The publisher panel is at top right and I read it as دار الوفاء. The bottom line ending 'العالمية' is uncertain. Please confirm the publisher and the edition year on the title page. The cover itself shows no year, and this copy may be a later printing."
+      },
+      "searches": 7,
+      "latency_s": 28.2,
+      "input_tokens": 44572,
+      "output_tokens": 2316
+    },
+    {
+      "photo": "20260917_114233.jpg",
+      "record": {
+        "title": {
+          "value": "فتح الباري بشرح صحيح البخاري (Fath al-Bari bi-Sharh Sahih al-Bukhari) — المجلد الأول (Vol. 1, hadiths 1–333)",
+          "confidence": 0.95,
+          "source": "cover+web",
+          "evidence_url": "https://waqfeya.com/book.php?bid=53",
+          "note": "Title read from cover; web catalogue entries for the Tayba edition match. Volume 1 covers Revelation, Faith, Knowledge, Wudu, Ghusl and Hayd, per the cover."
+        },
+        "author": {
+          "value": "أحمد بن علي بن حجر العسقلاني (Ibn Hajar al-Asqalani, 773–852 AH)",
+          "confidence": 0.93,
+          "source": "cover+web",
+          "evidence_url": "https://ar.islamway.net/book/29461/%D8%A7%D9%84%D9%88%D8%A7%D8%AC%D9%87%D8%A9",
+          "note": "Classical author. This edition also credits annotations by Abd al-Aziz ibn Baz and Abd al-Rahman ibn Nasir al-Barrak, with Abu Qutaybah Nazar Muhammad al-Faryabi as editor. Enter these as secondary contributors if the system has fields for them."
+        },
+        "publisher": {
+          "value": "دار طيبة (Dar Tayba, Riyadh)",
+          "confidence": 0.9,
+          "source": "cover+web",
+          "evidence_url": "https://waqfeya.com/book.php?bid=53",
+          "note": "Publisher name is printed at the bottom of the cover. Catalogues list Tayba, 1426 AH / 2005, 19 volumes. The Riyadh location comes from my background knowledge, not from the cover or the pages I searched. Check it on the title page. This copy could be a later printing."
+        },
+        "overall_confidence": 0.92,
+        "readable": true,
+        "summary_for_librarian": "This is volume 1 of Fath al-Bari, Ibn Hajar al-Asqalani's commentary on Sahih al-Bukhari. The cover says the edition includes annotations by Shaykh Ibn Baz and Shaykh al-Barrak. It says Abu Qutaybah Nazar Muhammad al-Faryabi edited it, and it was published by Dar Tayba. Cover text and web catalogues agree on all of this. The cover says this volume covers hadiths 1–333. Other volumes in the set may need their own records. Please check the printing year and place on the title page, because I could not read them from the cover."
+      },
+      "searches": 4,
+      "latency_s": 24.7,
+      "input_tokens": 43735,
+      "output_tokens": 1567
+    },
+    {
+      "photo": "20260917_114253.jpg",
+      "record": {
+        "title": {
+          "value": "هدي الساري مقدمة فتح الباري (Hady al-Sari, Muqaddimat Fath al-Bari) — Volume 1 (المجلد الأول)",
+          "confidence": 0.93,
+          "source": "cover+web",
+          "evidence_url": "https://ddl.ae/book/113197",
+          "note": "Title read from cover: 'Hady al-Sari – introduction to Fath al-Bari'. Cover also says 'with comments by al-Barrak', 'new edition collated against four manuscripts', and 'Volume 1'. Volume numbering within the Tayyibah set may need confirming from the spine or title page."
+        },
+        "author": {
+          "value": "أحمد بن علي بن حجر العسقلاني (Ibn Hajar al-'Asqalani, 773–852 AH)",
+          "confidence": 0.95,
+          "source": "cover+web",
+          "evidence_url": "https://waqfeya.com/book.php?bid=53",
+          "note": "Cover reads 'al-Hafiz Ahmad ibn 'Ali ibn Hajar al-'Asqalani (773–852 AH)'. Editor and commentator are separate contributors: Nazar Muhammad al-Faryabi (Abu Qutaybah) edited the text, and 'Abd al-Rahman ibn Nasir al-Barrak wrote the comments. Add them as editor/annotator if the form has fields for them."
+        },
+        "publisher": {
+          "value": "دار طيبة (Dar Tayyibah / Dar Taybah, Riyadh)",
+          "confidence": 0.9,
+          "source": "cover+web",
+          "evidence_url": "https://ar.islamway.net/collection/15494/%D9%81%D8%AA%D8%AD-%D8%A7%D9%84%D8%A8%D8%A7%D8%B1%D9%8A-%D8%A8%D8%B4%D8%B1%D8%AD-%D8%B5%D8%AD%D9%8A%D8%AD-%D8%A7%D9%84%D8%A8%D8%AE%D8%A7%D8%B1%D9%8A-%D8%B7-%D8%B7%D9%8A%D8%A8%D8%A9",
+          "note": "Publisher name is printed at the bottom of the cover. Web sources list the Tayyibah edition of Fath al-Bari as 19 volumes, edited by Nazar al-Faryabi, published 1426 AH / 2005 CE. The city (Riyadh) is not on the cover and comes from my own knowledge, not from a source I checked. The year of this particular printing is not visible on the cover, so check the title page."
+        },
+        "overall_confidence": 0.92,
+        "readable": true,
+        "summary_for_librarian": "This is Hady al-Sari, the introduction to Fath al-Bari (Ibn Hajar's commentary on Sahih al-Bukhari). It is Volume 1 of the Dar Tayyibah edition. The author is Ibn Hajar al-'Asqalani (d. 852 AH). Nazar Muhammad al-Faryabi (Abu Qutaybah) edited it, and Sheikh 'Abd al-Rahman al-Barrak added the comments. The publisher is Dar Tayyibah. Searches matched the editor, commentator and publisher to the Tayyibah edition, which is described as 19 volumes, 2005 CE. The cover shows no publication year or ISBN, so take those from the title page. A cover phrase says this is a new edition collated against four manuscripts. If the catalogue treats the introduction and the main commentary as separate works, this volume is the introduction."
+      },
+      "searches": 6,
+      "latency_s": 29.0,
+      "input_tokens": 46501,
+      "output_tokens": 2123
+    },
+    {
+      "photo": "20260917_114331.jpg",
+      "record": {
+        "title": {
+          "value": "فتح المجيد لشرح كتاب التوحيد (Fath al-Majid li-Sharh Kitab al-Tawhid) — المجلد الأول (Vol. 1)",
+          "confidence": 0.97,
+          "source": "cover+web",
+          "evidence_url": "https://www.nli.org.il/en/books/NNL_ALEPH990000286120205171/NLI",
+          "note": "Cover title is in large gilt calligraphy and reads clearly. Cover says 'المجلد الأول' (Volume 1). The NLI record lists the set as 2 volumes. Other editions use the variant title 'فتح المجيد شرح كتاب التوحيد'."
+        },
+        "author": {
+          "value": "عبد الرحمن بن حسن بن محمد بن عبد الوهاب (1193–1285 هـ) — Abd al-Rahman ibn Hasan ibn Muhammad ibn Abd al-Wahhab (Al al-Shaykh)",
+          "confidence": 0.95,
+          "source": "cover+web",
+          "evidence_url": "https://www.nli.org.il/en/books/NNL_ALEPH990000286120205171/NLI",
+          "note": "The cover credits him as author (تأليف) with dates 1193–1285 AH, and the NLI catalogue record gives the same name and dates. He is the grandson of Muhammad ibn Abd al-Wahhab, whose Kitab al-Tawhid is the text being explained. The cover also credits the editor (بتحقيق) Dr. al-Walid ibn Abd al-Rahman ibn Muhammad Al Furayyan (Imam Muhammad bin Saud Islamic University, College of Sharia, Riyadh). Catalogue and retailer pages confirm the same editor."
+        },
+        "publisher": {
+          "value": "دار عالم الفوائد للنشر والتوزيع (Dar Alam al-Fawaid)",
+          "confidence": 0.9,
+          "source": "cover+web",
+          "evidence_url": "https://alkutubiyeen.net/%D9%81%D8%AA%D8%AD-%D8%A7%D9%84%D9%85%D8%AC%D9%8A%D8%AF-%D9%84%D8%B4%D8%B1%D8%AD-%D9%83%D8%AA%D8%A7%D8%A8-%D8%A7%D9%84%D8%AA%D9%88%D8%AD%D9%8A%D8%AF/p1046559748",
+          "note": "The publisher's logo and name are printed at the bottom of the cover. A retailer listing (alkutubiyeen.net) names Dar Alam al-Fawaid for the Al Furayyan edition, 2 volumes, 1424 AH. That is one retail source, not a library catalogue. The cover also names the Saudi Ministry of Islamic Affairs, Endowments, Da'wah and Guidance (وزارة الشؤون الإسلامية والأوقاف والدعوة والإرشاد). It appears as a sponsoring body and is not the publisher. Other Al Furayyan editions were published by Dar al-Sumay'i."
+        },
+        "overall_confidence": 0.93,
+        "readable": true,
+        "summary_for_librarian": "Title: فتح المجيد لشرح كتاب التوحيد (Fath al-Majid li-Sharh Kitab al-Tawhid), Volume 1 (المجلد الأول). Author: Abd al-Rahman ibn Hasan ibn Muhammad ibn Abd al-Wahhab (1193–1285 AH). Editor: Dr. al-Walid ibn Abd al-Rahman Al Furayyan. Publisher: Dar Alam al-Fawaid (دار عالم الفوائد). The cover is a clear photo and I read every field from it. Search confirmed the title, author and editor in the NLI catalogue. Dar Alam al-Fawaid as publisher is confirmed by one retailer listing only. No publication year is visible on the cover. The retailer gives 1424 AH, but I have not recorded it as a field. The set is 2 volumes, so check that this copy is Vol. 1 and whether Vol. 2 is held."
+      },
+      "searches": 7,
+      "latency_s": 33.5,
+      "input_tokens": 60482,
+      "output_tokens": 2577
+    },
+    {
+      "photo": "20260917_114350.jpg",
+      "record": {
+        "title": {
+          "value": "شرح العقيدة الطحاوية (Sharh al-ʿAqīdah al-Ṭaḥāwiyyah) — الجزء الأول (Vol. 1)",
+          "confidence": 0.88,
+          "source": "cover+web",
+          "evidence_url": "https://library.ecssr.ae/cgi-bin/koha/opac-detail.pl?biblionumber=142185&shelfbrowse_itemnumber=202784",
+          "note": "The title is in ornate gold calligraphy and the photo is rotated. My reading is شرح العقيدة الطحاوية. The catalogue records for the Turki–Arnaut edition match it. The cover also says 'الجزء الأول' (Part/Vol. 1), so this is volume 1 of a 2-volume set."
+        },
+        "author": {
+          "value": "ابن أبي العز الحنفي (Ibn Abi al-ʿIzz al-Ḥanafī, ʿAlī ibn ʿAlī ibn Muḥammad al-Dimashqī). Edited, annotated and hadith-referenced by ʿAbd Allāh ibn ʿAbd al-Muḥsin al-Turkī and Shuʿayb al-Arnaʾūṭ",
+          "confidence": 0.8,
+          "source": "cover+web",
+          "evidence_url": "https://ddl.ae/book/151541",
+          "note": "The small cover text names the author (الإمام القاضي علي بن علي بن محمد بن أبي العز الحنفي …) and the editors (الدكتور عبد الله … التركي and شعيب الأرنؤوط). I could only partly make out the small script. Catalogue records for this edition list the same author and editors. The ornate text was read at an angle, so the librarian may want to check the editor names against the title page. The matn (base text) is by al-Ṭaḥāwī, and this is Ibn Abi al-Izz's commentary on it."
+        },
+        "publisher": {
+          "value": "مؤسسة الرسالة (Mu'assasat al-Risala / Al-Resalah Publishers), Beirut",
+          "confidence": 0.95,
+          "source": "cover+web",
+          "evidence_url": "https://ar.islamway.net/book/23921/%D8%B4%D8%B1%D8%AD-%D8%A7%D9%84%D8%B9%D9%82%D9%8A%D8%AF%D8%A9-%D8%A7%D9%84%D8%B7%D8%AD%D8%A7%D9%88%D9%8A%D8%A9-%D8%AA-%D8%A7%D9%84%D8%AA%D8%B1%D9%83%D9%8A-%D8%A7%D9%84%D8%A3%D8%B1%D9%86%D8%A7%D8%A4%D9%88%D8%B7",
+          "note": "The publisher name is clearly printed in the red panel on the spine side of the cover. Beirut comes from web sources, not from the cover. The edition year and printing number are not visible on the cover. Web sources give the 3rd edition as 1412 AH, and another source gives 1411 AH / 1990. Check the title page for the exact edition."
+        },
+        "overall_confidence": 0.85,
+        "readable": true,
+        "summary_for_librarian": "This is probably Ibn Abi al-Izz's \"Sharh al-Aqida al-Tahawiyya\" (Commentary on the Tahawi Creed), Volume 1. It is the Mu'assasat al-Risala edition, edited by Abdullah al-Turki and Shu'ayb al-Arna'ut. The publisher name is clear on the cover. The title and author are in ornate calligraphy on a rotated photo, so I matched them against catalogue records for this edition. Confirm the edition year on the title page, since sources disagree (1411 AH / 1990 and 1412 AH). It is a 2-volume set, and this copy is Volume 1."
+      },
+      "searches": 2,
+      "latency_s": 25.9,
+      "input_tokens": 42740,
+      "output_tokens": 2133
+    },
+    {
+      "photo": "20260917_114719.jpg",
+      "record": {
+        "title": {
+          "value": "شرح المنظومة البيقونية في مصطلح الحديث (Sharh al-Manzuma al-Bayquniyya fi Mustalah al-Hadith)",
+          "confidence": 0.85,
+          "source": "cover+web",
+          "evidence_url": "https://shamela.ws/book/11254",
+          "note": "Cover is photographed rotated 90° and the calligraphic title is stylised. I read the main title and the subtitle 'fi Mustalah al-Hadith' on the cover. Shamela and several booksellers list a book with this exact title by this author and publisher. The small badge above the title and the smaller lines of text were not legible."
+        },
+        "author": {
+          "value": "محمد بن صالح العثيمين (Muhammad ibn Salih al-Uthaymin)",
+          "confidence": 0.85,
+          "source": "cover+web",
+          "evidence_url": "https://shamela.ws/book/11254",
+          "note": "The name appears on the cover under the title, and I could make out 'Muhammad ... al-Uthaymin'. Shamela lists him as the author (d. 1421 AH). Shamela also names Fahd ibn Nasir al-Sulayman as editor (muhaqqiq). The smaller cover text may name him, but I could not read it."
+        },
+        "publisher": {
+          "value": "دار الثريا للنشر (Dar al-Thuraya li-l-Nashr)",
+          "confidence": 0.9,
+          "source": "cover+web",
+          "evidence_url": "https://shamela.ws/book/11254",
+          "note": "The publisher name is printed at the bottom of the text panel on the cover. Shamela lists the 2nd edition, 1423 AH / 2003 CE. Kitaabun lists a hardback of about 128 pages from the same publisher. The edition of this physical copy is not confirmed, so check the imprint page."
+        },
+        "overall_confidence": 0.85,
+        "readable": true,
+        "summary_for_librarian": "The record is: Sharh al-Manzuma al-Bayquniyya fi Mustalah al-Hadith, by Muhammad ibn Salih al-Uthaymin, published by Dar al-Thuraya li-l-Nashr. Search results agree with the title, author and publisher I read off the cover. The photo is rotated and the title is in decorative calligraphy, so please compare the title and author with the cover or title page. The book is a commentary on al-Bayquni's poem on hadith terminology. Shamela also names Fahd ibn Nasir al-Sulayman as editor (muhaqqiq). The edition and year are not confirmed, so check the imprint page if you need them."
+      },
+      "searches": 4,
+      "latency_s": 23.5,
+      "input_tokens": 43128,
+      "output_tokens": 1863
+    },
+    {
+      "photo": "20260917_114747.jpg",
+      "record": {
+        "title": {
+          "value": "قصص الأنبياء (قصص الصفوة الممتازة: أنبياء الله ورسله)",
+          "confidence": 0.8,
+          "source": "cover+web",
+          "evidence_url": "https://ketabonline.com/ar/books/67425",
+          "note": "Main title in the yellow cartouche reads 'Qasas al-Anbiya' (Stories of the Prophets). The subtitle is read from a rotated photo and is less certain. The Ketabonline listing shows the same subtitle wording, so it matches a real edition. I could not confirm that this is the same printing."
+        },
+        "author": {
+          "value": "ابن كثير (Ibn Kathir); edition edited/verified (تحقيق) by Hasan … (probably Hasan Muhammad Ayyub)",
+          "confidence": 0.7,
+          "source": "cover+web",
+          "evidence_url": "https://ketabonline.com/ar/books/67425",
+          "note": "The cover says 'li-Ibn Kathir' (by Ibn Kathir), which I read clearly. A line 'tahqiq Hasan …' sits under the subtitle, and I could not read the surname. The Ketabonline page for a book with the same subtitle names Hasan Muhammad Ayyub (d. 1429 AH). That suggests he is the editor, but I did not confirm it. Ask the librarian to check the title page for the editor's full name."
+        },
+        "publisher": {
+          "value": null,
+          "confidence": 0,
+          "source": "unknown",
+          "evidence_url": null,
+          "note": "No publisher name or logo can be read on the front cover. The small stylised lines at the bottom are too blurry and rotated to read. The Ketabonline page lists a publisher starting with 'Dar …', but my search result was cut off before the name. I tried a follow-up search and it failed, so I cannot name the publisher. Check the spine, title page or back cover."
+        },
+        "overall_confidence": 0.55,
+        "readable": true,
+        "summary_for_librarian": "The cover title is \"Qasas al-Anbiya\" (Stories of the Prophets), by Ibn Kathir. The photo is rotated 90°. The subtitle reads roughly \"Qasas al-Safwa al-Mumtaza: Anbiya' Allah wa-Rusuluh\". An editor line follows, \"tahqiq Hasan …\", and I could not read the surname. A Ketabonline listing with the same subtitle names Hasan Muhammad Ayyub, so he may be the editor. That match is unconfirmed. The publisher is not established: nothing on the front cover is legible as a publisher name, so I left that field empty. Please check the title page or spine for the publisher, the editor's full name, the year and the ISBN."
+      },
+      "searches": 9,
+      "latency_s": 45.0,
+      "input_tokens": 83835,
+      "output_tokens": 2427
+    },
+    {
+      "photo": "20260917_114808.jpg",
+      "record": {
+        "title": {
+          "value": "شرح قطر الندى وبل الصدى ومعه كتاب سبيل الهدى بتحقيق شرح قطر الندى (Sharh Qatr al-Nada wa Ball al-Sada, with Subul al-Huda)",
+          "confidence": 0.85,
+          "source": "cover+web",
+          "evidence_url": "https://waqfeya.com/book.php?bid=9500",
+          "note": "The cover is photographed sideways, and the title is in ornate display calligraphy that is hard to read. The wording matches the smaller subtitle lines on the cover and the catalogue entries for this edition. The title could be recorded in short form as 'Sharh Qatr al-Nada wa Ball al-Sada'."
+        },
+        "author": {
+          "value": "ابن هشام الأنصاري (Jamal al-Din Abu Muhammad ʿAbd Allah ibn Yusuf Ibn Hisham al-Ansari), with the commentary Subul al-Huda by محمد محيي الدين عبد الحميد (Muhammad Muhyi al-Din ʿAbd al-Hamid)",
+          "confidence": 0.88,
+          "source": "cover+web",
+          "evidence_url": "https://waqfeya.com/book.php?bid=9500",
+          "note": "The small text on the cover reads as the work of Abu Muhammad ʿAbd Allah Jamal al-Din ibn Hisham al-Ansari. A second line credits Muhammad Muhyi al-Din ʿAbd al-Hamid for Subul al-Huda. Waqfeya and Islamway list the same pair as author and editor/annotator. Catalogue the primary author as Ibn Hisham, with ʿAbd al-Hamid as editor or commentator."
+        },
+        "publisher": {
+          "value": null,
+          "confidence": 0.0,
+          "source": "unknown",
+          "evidence_url": "https://waqfeya.com/book.php?bid=9500",
+          "note": "I could not establish the publisher from this cover. The bottom of the cover has a calligraphic logo that I could not read. Next to it is a line of small gold text that looks like it names a ministry of Islamic affairs, endowments, dawah and guidance, which may be Saudi. That is probably a sponsor or distributor, not the publisher, and I am not confident of that reading. The web catalogues (Waqfeya, Islamway) list the Dar al-Khair edition (1410 AH / 1990, 352 pages) of this title. I could not confirm that this copy is that edition. The librarian should check the title page and the back of the title page for the publisher, place and year."
+        },
+        "overall_confidence": 0.6,
+        "readable": true,
+        "summary_for_librarian": "The book is Ibn Hisham al-Ansari's classic Arabic grammar text, Sharh Qatr al-Nada wa Ball al-Sada. It includes the companion commentary Subul al-Huda by Muhammad Muhyi al-Din ʿAbd al-Hamid. Title and author are well supported: they match the smaller printed lines on the cover and several catalogue entries (Waqfeya, Islamway, Internet Archive). The publisher is not established, so that field is left blank. The cover logo is unreadable, and the ministry line looks like a sponsor or distributor, not a publisher. Dar al-Khair (1990) is the closest catalogue match, but I could not confirm it for this copy. Please check the title page for publisher, place and year. The photo was taken sideways, so please also confirm the title wording against the spine or title page."
+      },
+      "searches": 5,
+      "latency_s": 30.9,
+      "input_tokens": 49216,
+      "output_tokens": 2605
+    },
+    {
+      "photo": "20260917_114825.jpg",
+      "record": {
+        "title": {
+          "value": "مقدمة ابن الصلاح في علوم الحديث (Muqaddimat Ibn al-Salah fi ulum al-hadith)",
+          "confidence": 0.93,
+          "source": "cover+web",
+          "evidence_url": "https://books.google.com/books/about/%D9%85%D9%82%D8%AF%D9%85%D8%A9_%D8%A7%D8%A8%D9%86_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%AD_%D9%81%D9%8A_%D8%B9%D9%84.html?id=C_1sDwAAQBAJ",
+          "note": "Cover is photographed sideways and blurred. Large title and the subtitle 'في علوم الحديث' are readable. The work is also called 'Ma'rifat anwa' ulum al-hadith'. Several editions exist with different editors."
+        },
+        "author": {
+          "value": "ابن الصلاح (Ibn al-Salah, Abu 'Amr 'Uthman ibn 'Abd al-Rahman al-Shahrazuri, d. 643 AH / 1245 CE)",
+          "confidence": 0.92,
+          "source": "cover+web",
+          "evidence_url": "https://ketabonline.com/ar/books/3129",
+          "note": "The author name 'ابن الصلاح' is printed on the cover. The full name comes from catalogue records. The cover also has small text, probably naming the editor, that I could not read. Do not record an editor from this photo. The Dar al-Kotob al-Ilmiyah edition lists the editor as Salah Muhammad 'Uwayda."
+        },
+        "publisher": {
+          "value": "Dar al-Kotob al-Ilmiyah (دار الكتب العلمية), Beirut, Lebanon",
+          "confidence": 0.6,
+          "source": "cover+web",
+          "evidence_url": "http://www.al-ilmiyah.com/details?id=978-2-7451-3146-1",
+          "note": "Inferred, not clearly read. The green spine strip has blurred Arabic and Latin text, which appears to say 'Printers · Publishers · Distributors, Beirut Lebanon'. There is also a small logo (a bird and a diamond) that I could not identify. Dar al-Kotob al-Ilmiyah does publish this title (ISBN 978-2-7451-3146-1), but other publishers also issue it, including Dar al-Fikr, Dar al-Ma'arif and al-Maktaba al-'Asriyya. Please check the publisher name and logo on the title page or back cover."
+        },
+        "overall_confidence": 0.8,
+        "readable": true,
+        "summary_for_librarian": "The title and author are solid: \"مقدمة ابن الصلاح في علوم الحديث\" by Ibn al-Salah (d. 643 AH). Both are printed large on the cover and match catalogue records. The publisher is a probable match only. The photo is sideways and blurred, and the spine imprint is only partly legible. It looks like \"Printers · Publishers · Distributors, Beirut Lebanon\", which fits Dar al-Kotob al-Ilmiyah (ISBN 978-2-7451-3146-1, 376 pages, editor Salah Muhammad 'Uwayda). Please confirm the publisher on the title page. I did not record an editor, edition or year, because the small cover text was unreadable."
+      },
+      "searches": 6,
+      "latency_s": 38.2,
+      "input_tokens": 65001,
+      "output_tokens": 2528
+    },
+    {
+      "photo": "20260917_114936.jpg",
+      "record": {
+        "title": {
+          "value": "أصول التخريج ودراسة الأسانيد (Uṣūl al-takhrīj wa-dirāsat al-asānīd)",
+          "confidence": 0.9,
+          "source": "cover+web",
+          "evidence_url": "https://waqfeya.net/book.php?bid=2987",
+          "note": "Cover is photographed sideways with a stylised calligraphic script and glare; the reading was matched against catalogue listings, which agree. Librarian can compare the Arabic title text with the listing."
+        },
+        "author": {
+          "value": "محمود الطحان (Mahmud al-Tahhan)",
+          "confidence": 0.92,
+          "source": "cover+web",
+          "evidence_url": "https://www.jarir.com/arabic-books-47261.html",
+          "note": "The cover reads 'الدكتور محمود الطحان, أستاذ الحديث, كلية التربية والدراسات الإسلامية, جامعة الكويت'. Catalogues give the full name as محمود أحمد الطحان, b. 1935."
+        },
+        "publisher": {
+          "value": "مكتبة المعارف للنشر والتوزيع، الرياض (Maktabat al-Ma'arif, Riyadh)",
+          "confidence": 0.9,
+          "source": "cover+web",
+          "evidence_url": "https://www.alalbany.org/library/book/9483",
+          "note": "The cover's gold text names Maktabat al-Ma'arif for publishing and distribution, Riyadh. The line above it appears to name the Saudi Ministry of Islamic Affairs, Endowments, Da'wah and Guidance, but I could not verify that it is a publisher credit. Catalogues list 1996 as the edition year (3rd ed. per Waqfeya). The year is not visible on this cover, so it is not recorded."
+        },
+        "overall_confidence": 0.9,
+        "readable": true,
+        "summary_for_librarian": "The cover reads \"أصول التخريج ودراسة الأسانيد\" by Dr. Mahmud al-Tahhan, published by Maktabat al-Ma'arif, Riyadh. It is a hadith-science text. The photo is rotated and has glare, and the title is in decorative calligraphy. Several catalogues (Jarir, Waqfeya, Albany Center) give the same title, author and publisher. Please check the author and publisher lines against the printed Arabic. The cover shows no edition or year; catalogues list a 1996 edition, 220 pages."
+      },
+      "searches": 4,
+      "latency_s": 21.6,
+      "input_tokens": 43098,
+      "output_tokens": 1520
+    }
+  ]
+}
