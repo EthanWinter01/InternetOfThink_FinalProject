@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { SCREEN, useLatestScan } from "./useLatestScan";
 import { registerCopy, borrowCopy, returnCopy } from "./supabase";
 import { BookTitle, Icon, IdBadge } from "./components/bits";
+import ResearchedRecord from "./components/ResearchedRecord";
 import { fmtDate, fmtMoney } from "./lib/format";
 
 const STREAM_URL = import.meta.env.VITE_GATEWAY_STREAM_URL || "http://127.0.0.1:8000/stream";
@@ -109,14 +110,34 @@ export default function Kiosk() {
   const [borrower, setBorrower] = useState("");
   const [title, setTitle] = useState("");
   const [done, setDone] = useState(null);
+  // Rich mode's two extra fields. Held separately from `title` so basic mode
+  // behaves exactly as before and submits them as null.
+  const [extra, setExtra] = useState({ title: "", author: "", publisher: "" });
+
+  // A scan carries a research record only when the Pi was in rich mode at
+  // the moment it ran. So the screen follows the SCAN, not the current
+  // setting -- flipping the toggle must not change how an already-captured
+  // scan is displayed.
+  const research = scan?.research ?? null;
 
   // Re-seed the editable fields whenever a new scan arrives.
   useEffect(() => {
     setBorrower("");
-    setTitle(scan?.ocr_title ?? "");
+    const seed = scan?.research ?? null;
+    setTitle(seed?.title?.value ?? scan?.ocr_title ?? "");
+    setExtra({
+      title: seed?.title?.value ?? scan?.ocr_title ?? "",
+      author: seed?.author?.value ?? "",
+      publisher: seed?.publisher?.value ?? "",
+    });
     setDone(null);
   }, [scan?.id]);
 
+  // One name for "the title that will be saved", whichever mode drew it.
+  const pendingTitle = research ? extra.title : title;
+
+  // No openGate option any more: the servo tilts the camera instead of
+  // opening a bin, so a successful return has nothing to actuate.
   async function run(action, successMessage) {
     setBusy(true);
     setError(null);
@@ -200,23 +221,39 @@ export default function Kiosk() {
                   <span className="cc-label">{t("kiosk.b.code")}</span>
                   <IdBadge id={scan?.raw_qr} size="lg" />
                 </div>
-                <label className="field">
-                  <span>{t("kiosk.b.titleLabel")}</span>
-                  <input dir="auto" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("kiosk.b.placeholder")} />
-                </label>
-                {scan?.ocr_title && (
-                  <p className="muted hint">
-                    <Icon name="scan" size={14} /> {t("kiosk.b.suggested")}
-                    {typeof scan.ocr_confidence === "number" && ` (${t("kiosk.b.confidence", { c: scan.ocr_confidence.toFixed(2) })})`}
-                  </p>
+                {/* Rich mode: the sourced record, every field editable.
+                    Basic mode: the single title field it has always been. */}
+                {research ? (
+                  <ResearchedRecord research={research} values={extra} onChange={setExtra} />
+                ) : (
+                  <>
+                    <label className="field">
+                      <span>{t("kiosk.b.titleLabel")}</span>
+                      <input dir="auto" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("kiosk.b.placeholder")} />
+                    </label>
+                    {scan?.ocr_title && (
+                      <p className="muted hint">
+                        <Icon name="scan" size={14} /> {t("kiosk.b.suggested")}
+                        {typeof scan.ocr_confidence === "number" && ` (${t("kiosk.b.confidence", { c: scan.ocr_confidence.toFixed(2) })})`}
+                      </p>
+                    )}
+                  </>
                 )}
                 <div className="actions">
                   <button
                     className="btn btn-primary"
-                    disabled={busy || !title.trim()}
+                    disabled={busy || !pendingTitle.trim()}
                     onClick={() =>
                       run(
-                        () => registerCopy({ bookid: scan.raw_qr, title: title.trim(), thickness: scan.thickness_mm }),
+                        () => registerCopy({
+                          bookid: scan.raw_qr,
+                          title: pendingTitle.trim(),
+                          thickness: scan.thickness_mm,
+                          // Null in basic mode, so the RPC call is unchanged.
+                          author: research ? extra.author : null,
+                          publisher: research ? extra.publisher : null,
+                          research,
+                        }),
                         t("kiosk.b.done")
                       )
                     }

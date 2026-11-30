@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { supabase, configured } from "./supabase";
+import { DEMO_RESEARCH } from "./lib/demoResearch";
 
 const DEMO = [
   { bookid: "DEMO-0001", title: "Sahih al-Bukhari", thickness: 42.0, label: "Copy 1" },
@@ -73,7 +74,10 @@ export default function Diagnostics() {
         .join(", ");
     });
 
-    for (const table of ["book", "borrow", "scan_event", "telemetry", "v_open_loan"]) {
+    // app_setting is last because it is the newest: if migration_rich_mode.sql
+    // hasn't been run, this is the check that says so, instead of a mode
+    // toggle that appears to work and silently stays on basic.
+    for (const table of ["book", "borrow", "scan_event", "telemetry", "v_open_loan", "app_setting"]) {
       await check(`Read "${table}"`, async () => {
         const { count, error } = await supabase.from(table).select("*", { count: "exact", head: true });
         if (error) throw error;
@@ -139,6 +143,13 @@ export default function Diagnostics() {
       : kind === "two_codes" ? { note: "multiple_qr_in_frame" }
       : kind === "unknown"  ? { raw_qr: `NEW-${Date.now().toString().slice(-5)}`, note: "unknown_qr",
                                 ocr_title: "A Book The Camera Just Read", ocr_confidence: 0.82, thickness_mm: 25 }
+      // Rich mode, without needing the Pi or spending an API call. ocr_title
+      // is filled from the record's own title so this row looks exactly like
+      // one the gateway would write, not like a special case.
+      : kind === "researched" ? { raw_qr: `NEW-${Date.now().toString().slice(-5)}`, note: "unknown_qr",
+                                ocr_title: DEMO_RESEARCH.title.value,
+                                ocr_confidence: DEMO_RESEARCH.title.confidence,
+                                research: DEMO_RESEARCH, thickness_mm: 25 }
       : { bookid, raw_qr: bookid, thickness_mm: 38 };
 
     const { error } = await supabase.from("scan_event").insert(row);
@@ -218,6 +229,18 @@ export default function Diagnostics() {
           <button onClick={() => simulate("unreadable")}>Scan with no code</button>
           <button onClick={() => simulate("two_codes")}>Scan with two codes</button>
         </div>
+
+        <div className="actions">
+          <button onClick={() => simulate("researched")}>Scan an unregistered code (rich mode)</button>
+        </div>
+        <p className="muted" style={{ marginTop: ".5rem" }}>
+          Rich mode's registration screen, using a real measured record (photo
+          <code>114808</code>). Worth noticing: the title is 85% and sourced, the
+          author 88% and sourced, and the publisher is left <strong>blank at 0%</strong>{" "}
+          because the bottom of that cover genuinely couldn't be read. Basic mode
+          returned <em>nothing at all</em> for this book — search recovered it from the
+          one legible line. No API call is made; this row is a fixture.
+        </p>
 
         <p className="muted" style={{ marginTop: "1rem" }}>
           The sequence worth seeing: create the demo copies, scan <code>DEMO-0001</code> and

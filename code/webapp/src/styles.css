@@ -558,3 +558,104 @@ tr.row-err td:first-child { box-shadow: inset 3px 0 0 var(--err); }
 @media (forced-colors: active) {
   .btn-primary, .chip-btn.on, .seg button.on { border: 2px solid ButtonText; }
 }
+
+/* ===========================================================================
+   Cover-reading mode: the operator's toggle, and rich mode's sourced record.
+   Every colour here comes from a token defined on :root, so light and dark
+   both follow without a second set of rules.
+   =========================================================================== */
+
+/* ---- the toggle (Dashboard) ---- */
+.mode-options { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.mode-card {
+  display: flex; flex-direction: column; gap: .5rem; text-align: start;
+  padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--surface); color: var(--ink); cursor: pointer;
+  transition: border-color .18s, box-shadow .18s, transform .18s;
+}
+.mode-card:hover:not(:disabled) { border-color: var(--line-2); transform: translateY(-2px); }
+.mode-card:disabled { opacity: .6; cursor: default; }
+.mode-card.is-on { border-color: var(--pink); box-shadow: 0 0 0 1px var(--pink), var(--shadow); }
+.mode-top { display: flex; align-items: center; gap: .55rem; font-size: 1.05rem; }
+.mode-dot {
+  width: .8rem; height: .8rem; border-radius: 50%; flex: none;
+  border: 2px solid var(--line-2); background: transparent;
+}
+.mode-card.is-on .mode-dot { border-color: var(--pink); background: var(--pink); box-shadow: 0 0 0 3px var(--pink-soft); }
+.mode-desc { color: var(--ink-2); font-size: .93rem; line-height: 1.45; }
+.mode-cost {
+  display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-block-start: .15rem;
+  color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums;
+}
+.mode-cost > span { display: flex; align-items: center; gap: .3rem; }
+.mode-foot { margin-block-start: .9rem; }
+
+/* ---- rich mode's record (kiosk screen B) ---- */
+.researched { display: flex; flex-direction: column; gap: .9rem; }
+.rr-summary {
+  display: flex; gap: .5rem; align-items: flex-start;
+  padding: .75rem .9rem; border-radius: var(--radius-sm);
+  background: var(--surface-2); border: 1px solid var(--line);
+  color: var(--ink-2); font-size: .93rem; line-height: 1.5;
+}
+.rr-summary svg { flex: none; margin-block-start: .15rem; color: var(--gold); }
+
+.rr-field {
+  display: flex; flex-direction: column; gap: .45rem;
+  padding: .85rem .95rem; border-radius: var(--radius-sm);
+  background: var(--surface); border: 1px solid var(--line);
+  /* The stripe is the at-a-glance signal: which fields need a second look. */
+  border-inline-start: 3px solid var(--line-2);
+}
+.rr-high { border-inline-start-color: var(--ok); }
+.rr-mid  { border-inline-start-color: var(--warn); }
+.rr-low  { border-inline-start-color: var(--err); }
+
+.rr-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.rr-label { font-weight: 600; font-size: .95rem; }
+.rr-req { color: var(--pink-ink); margin-inline-start: .15rem; }
+.rr-badges { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.rr-field input {
+  width: 100%; padding: .6rem .7rem; font: inherit; color: var(--ink);
+  background: var(--surface-2); border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+}
+.rr-field input:focus-visible { outline: 2px solid var(--pink); outline-offset: 1px; }
+
+.rr-note {
+  display: flex; gap: .4rem; align-items: flex-start;
+  color: var(--warn); font-size: .86rem; line-height: 1.45;
+}
+.rr-note svg { flex: none; margin-block-start: .15rem; }
+
+.rr-src {
+  display: inline-flex; align-items: center; gap: .4rem; align-self: flex-start;
+  font-size: .86rem; color: var(--info); text-decoration: none;
+  border-block-end: 1px solid transparent;
+}
+.rr-src:hover { border-block-end-color: currentColor; }
+.rr-host { color: var(--muted); font-family: var(--font-mono); font-size: .8rem; }
+.rr-foot { font-size: .85rem; }
+
+/* ---- per-field confidence ---- */
+.conf { display: inline-flex; align-items: center; gap: .4rem; font-size: .82rem; font-variant-numeric: tabular-nums; }
+.conf-bar { width: 3.2rem; height: .4rem; border-radius: 999px; background: var(--line); overflow: hidden; }
+.conf-fill { display: block; height: 100%; border-radius: 999px; background: currentColor; }
+.conf-num { min-width: 2.4rem; text-align: end; }
+.conf-high { color: var(--ok); }
+.conf-mid  { color: var(--warn); }
+.conf-low  { color: var(--err); }
+
+/* ---- where a field came from ---- */
+.prov {
+  display: inline-flex; align-items: center; gap: .3rem;
+  padding: .15rem .5rem; border-radius: 999px;
+  font-size: .78rem; white-space: nowrap;
+  background: var(--bg-2); color: var(--ink-2);
+}
+.prov-cover { background: var(--gold-soft); color: var(--gold); }
+.prov-web { background: var(--info-soft); color: var(--info); }
+/* cover+web -- the cover and an independent source agreeing, which is the
+   strongest thing a field can say about itself. */
+.prov-cover-web { background: var(--ok-soft); color: var(--ok); }
+.prov-unknown { background: var(--bg-2); color: var(--muted); }

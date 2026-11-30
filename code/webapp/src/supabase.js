@@ -42,12 +42,54 @@ export async function markScanHandled(id) {
 // ---- state changes: all of them go through the SQL functions, which are
 // atomic and enforce the "no closing an unpaid overdue loan" rule ----
 
-export async function registerCopy({ bookid, title, thickness }) {
+/** Register a copy. author/publisher/research are rich mode only and stay
+ *  null in basic mode -- the SQL function defaults them, so a basic-mode
+ *  call is byte-for-byte the call it always made.
+ *
+ *  `research` is the whole record as the Pi returned it, stored verbatim so
+ *  a librarian can later see WHY a field was accepted, not just what. The
+ *  values saved are the ones the human confirmed on screen, which may differ
+ *  from what the record proposed -- that is the point of the screen. */
+export async function registerCopy({
+  bookid, title, thickness, author = null, publisher = null, research = null,
+}) {
   const { data, error } = await supabase.rpc("register_copy", {
     p_bookid: bookid,
     p_title: title,
     p_thickness: thickness ?? null,
+    p_author: author?.trim() || null,
+    p_publisher: publisher?.trim() || null,
+    p_research: research ?? null,
   });
+  if (error) throw error;
+  return data;
+}
+
+// ---- cover-reading mode ----
+//
+//   basic  Claude reads the title off the cover.             ~3s,  ~$0.01
+//   rich   ...and corroborates it online, returning author,
+//          publisher, a confidence per field and a source.   ~31s, ~$0.19
+//
+// The setting lives in the database rather than in the browser because the
+// Pi is the thing that acts on it, and the two never talk directly. Reading
+// it is a plain select; writing goes through an RPC, because anon has no
+// UPDATE on app_setting.
+
+/** Current mode. Falls back to "basic" -- the cheap side -- on any error, so
+ *  a failed read can never silently opt the kiosk into paid research. */
+export async function fetchResearchMode() {
+  const { data, error } = await supabase
+    .from("app_setting")
+    .select("value")
+    .eq("key", "research_mode")
+    .maybeSingle();
+  if (error || !data) return "basic";
+  return data.value === "rich" ? "rich" : "basic";
+}
+
+export async function setResearchMode(mode) {
+  const { data, error } = await supabase.rpc("set_research_mode", { p_mode: mode });
   if (error) throw error;
   return data;
 }

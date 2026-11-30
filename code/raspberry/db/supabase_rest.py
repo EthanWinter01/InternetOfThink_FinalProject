@@ -67,6 +67,40 @@ def get_book(bookid: str) -> dict | None:
     return rows[0] if rows else None
 
 
+def get_research_mode() -> str:
+    """Which cover-reading path registration should use: "basic" or "rich".
+
+    The operator flips this from the website, so it is read fresh rather
+    than cached — a toggle that takes effect "in a minute or two" would read
+    as broken. That costs one small request, and only on registration of an
+    unknown copy.
+
+    Anything unexpected — unset, unreachable, a value we don't recognise —
+    falls back to "basic". That is the fail-safe direction: rich mode spends
+    ~$0.19 and ~30s per call, so an outage must not silently opt into it.
+    """
+    if not enabled():
+        return "basic"
+    try:
+        response = requests.get(
+            _url("app_setting"),
+            headers=_headers(),
+            params={"key": "eq.research_mode", "select": "value", "limit": "1"},
+            timeout=TIMEOUT_S,
+        )
+        response.raise_for_status()
+        rows = response.json()
+        value = rows[0]["value"] if rows else None
+    except Exception as exc:
+        log.warning("could not read research_mode (%s) — using basic", exc)
+        return "basic"
+    if value not in ("basic", "rich"):
+        if value is not None:
+            log.warning("unknown research_mode %r — using basic", value)
+        return "basic"
+    return value
+
+
 def insert_scan_event(**fields) -> int | None:
     """Records one camera trigger. Returns the new row's id so a background
     title check can PATCH it later. Nulls are dropped so the table's own

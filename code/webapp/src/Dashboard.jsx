@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { useLiveTelemetry, TOPICS } from "./mqtt";
 import { supabase, fetchBooks, fetchRecentLoans, fetchRecentScans, fetchTelemetry } from "./supabase";
 import LineChart from "./components/LineChart";
+import ModeToggle from "./components/ModeToggle";
 import { BookTitle, Icon, IdBadge, Reveal, StatusPill } from "./components/bits";
 import { fmtDate, fmtMoney, fmtNum, fmtTime } from "./lib/format";
 
@@ -144,6 +145,12 @@ export default function Dashboard() {
           />
         </Reveal>
       </div>
+
+      <Reveal className="section">
+        <h2 className="spine">{t("mode.heading")}</h2>
+        <p className="muted small">{t("mode.intro")}</p>
+        <ModeToggle />
+      </Reveal>
 
       <Reveal className="section">
         <h2 className="spine">{t("dash.scans")}</h2>
