@@ -10,7 +10,8 @@
     "catalog": "Catalog",
     "about": "System",
     "check": "Check",
-    "admin": "Admin"
+    "admin": "Admin",
+    "wiring": "Wiring"
   },
   "theme": {
     "toggle": "Switch light / dark theme"
@@ -297,5 +298,67 @@
     "searches": "{{count}} web searches",
     "working": "Looking this book up…",
     "workingHint": "Reading the cover and checking it against library catalogues. About 30 seconds."
+  },
+  "wiring": {
+    "eyebrow": "Hardware",
+    "title": "Who connects to whom",
+    "lead": "Every wire to the ESP32 and the Raspberry Pi, and how the boards, the website and the databases talk. Taken from the pin map in the code — check it against the real box.",
+    "hwTitle": "Wiring diagram",
+    "netTitle": "Network and data flow",
+    "tablesTitle": "Pin tables",
+    "notesTitle": "Before you power it on",
+    "rail": "external 5 V rail",
+    "railShort": "external 5 V rail",
+    "netSub": "sensors up · commands down",
+    "onPi": "Software running on the Pi",
+    "tagPlane": "on the tilting camera plane",
+    "tagMoves": "tilts the plane −30°…+30°",
+    "c": {
+      "ldr": "light sensor",
+      "pir": "motion (HC-SR501)",
+      "hw480": "red/green status LED",
+      "servo": "camera tilt servo",
+      "ring": "white light ring (32 LEDs)",
+      "psu": "external supply",
+      "cam": "IMX708 camera",
+      "mpu": "accelerometer / gyro (I2C)",
+      "sonar": "ultrasonic, book thickness"
+    },
+    "k": {
+      "sig": "signal",
+      "p5": "5 V",
+      "p33": "3.3 V",
+      "gnd": "ground",
+      "i2c": "I2C",
+      "csi": "camera ribbon (CSI)"
+    },
+    "n": {
+      "esp": "LDR · PIR · servo · lights",
+      "pi": "broker · camera · sensors",
+      "webTitle": "Website",
+      "web": "kiosk · dashboard · admin",
+      "supa": "books · loans · scans",
+      "influx": "sensor history"
+    },
+    "e": {
+      "espPi": "readings ↔ servo / light / LED commands",
+      "piWeb": "live tiles, admin, camera, scan button",
+      "piSupa": "scan_event · telemetry",
+      "webSupa": "borrow · return · register · realtime",
+      "piInflux": "all readings (ingest_worker)"
+    },
+    "col": {
+      "part": "Part",
+      "partPin": "Part pin",
+      "goesTo": "Goes to"
+    },
+    "notes": {
+      "echo": "HC-SR04 ECHO outputs 5 V. It must reach GPIO24 through the 1 kΩ / 2 kΩ divider, or it can permanently damage the Pi's pin.",
+      "power": "Power the MG90S and the light ring from the external 5 V supply, not the ESP32's regulator, and join that supply's GND to the ESP32's GND.",
+      "hw480": "HW-480 boards often have no on-board resistors — add about 220 Ω per colour. If red and green come out swapped, swap PIN_LED_RED / PIN_LED_GREEN in the firmware.",
+      "ring": "Put a ~330 Ω resistor in series with the light ring's DIN line, close to the ring.",
+      "slack": "The camera and the MPU6050 ride on the plane the servo tilts. Leave slack in the ribbon cable and the I2C wires for the full ±30° swing.",
+      "verify": "This page is drawn from the code's pin map (main.cpp, config.py). If anything on the real box differs, change the code and this page together."
+    }
   }
 }

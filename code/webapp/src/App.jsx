@@ -8,6 +8,7 @@ import Catalog from "./Catalog";
 import About from "./About";
 import Diagnostics from "./Diagnostics";
 import Admin from "./Admin";
+import Wiring from "./Wiring";
 import { configured } from "./supabase";
 import { LANGS } from "./i18n";
 import { Icon } from "./components/bits";
@@ -20,6 +21,7 @@ const TABS = [
   ["/dashboard", "nav.dashboard"],
   ["/catalog", "nav.catalog"],
   ["/about", "nav.about"],
+  ["/wiring", "nav.wiring"],
   ["/check", "nav.check"],
   ["/admin", "nav.admin"],
 ];
@@ -129,6 +131,7 @@ export default function App() {
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/catalog" element={<Catalog />} />
               <Route path="/about" element={<About />} />
+              <Route path="/wiring" element={<Wiring />} />
               <Route path="/check" element={<Diagnostics />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="*" element={<Navigate to="/kiosk" replace />} />

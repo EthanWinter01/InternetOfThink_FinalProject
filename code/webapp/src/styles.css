@@ -670,3 +670,50 @@ tr.row-err td:first-child { box-shadow: inset 3px 0 0 var(--err); }
 .rs-bar { height: .45rem; border-radius: 999px; background: var(--line); overflow: hidden; }
 .rs-fill { display: block; height: 100%; border-radius: 999px; background: var(--pink); }
 .rs-title { font-size: 1.05rem; font-weight: 600; margin-block-start: .3rem; }
+
+/* ------------------------------------------------------------- wiring --- */
+/* The diagrams are wide by nature: they scroll inside their card on a
+   phone instead of shrinking to unreadable text or widening the page. */
+.wiring-scroll {
+  overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--line);
+  background: var(--surface); box-shadow: var(--shadow); padding: .75rem;
+}
+.wiring-svg { display: block; width: 100%; min-width: 980px; height: auto; font-family: var(--font-ui); }
+.wiring-svg.net { min-width: 820px; }
+.wr-board { fill: var(--surface-2); stroke: var(--line-2); stroke-width: 1.5; }
+.wr-hub { stroke: var(--pink); stroke-width: 2; }
+.wr-board-title { fill: var(--ink); font-size: 15px; font-weight: 700; }
+.wr-comp { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.5; }
+.wr-plane { stroke: var(--pink); stroke-dasharray: 6 4; stroke-width: 2; }
+.wr-name { fill: var(--ink); font-size: 13px; font-weight: 600; }
+.wr-sub { fill: var(--muted); font-size: 11px; }
+.wr-tag { fill: var(--pink-ink); font-size: 10.5px; font-weight: 600; }
+.wr-pin, .wr-bpin, .wr-mono { fill: var(--ink-2); font-family: var(--font-mono); font-size: 11px; }
+.wr-bpin { fill: var(--ink); font-weight: 600; }
+.wr-note { fill: var(--muted); font-size: 11px; }
+.wr-info { fill: var(--bg-2); stroke: var(--line); }
+.wr-wire { stroke-width: 2.5; fill: none; stroke-linecap: round; }
+.wr-rail { stroke-width: 4; }
+.wr-net { stroke: var(--ink-2); stroke-width: 1.8; stroke-dasharray: 6 5; fill: none; }
+.wr-net-label { fill: var(--ink); font-family: var(--font-mono); font-size: 12px; font-weight: 600; }
+.wr-arrowhead { fill: var(--ink-2); }
+.wr-res-bg { fill: var(--surface); }
+.wr-res path { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.wr-res text { fill: var(--ink-2); font-family: var(--font-mono); font-size: 10px; }
+/* Wire colours by kind — shared by lines, dots and legend swatches. */
+.wr-sig { stroke: var(--pink); --wr: var(--pink); }
+.wr-p5 { stroke: var(--err); --wr: var(--err); }
+.wr-p33 { stroke: var(--gold); --wr: var(--gold); }
+.wr-gnd { stroke: var(--ink-2); --wr: var(--ink-2); }
+.wr-i2c { stroke: var(--blue); --wr: var(--blue); }
+.wr-csi { stroke: var(--gold); stroke-width: 7; stroke-opacity: .55; --wr: var(--gold); }
+.wr-dot { fill: var(--err); stroke: none; }
+.wr-swatch {
+  display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle;
+  margin-inline-end: .4rem; background: var(--wr, var(--ink-2));
+}
+.wr-swatch.wr-csi { height: 7px; opacity: .6; }
+.wr-plane-swatch { height: 12px; width: 18px; background: none; border: 2px dashed var(--pink); }
+.wiring-legend { list-style: none; padding: 0; margin: .9rem 0 0; display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; font-size: .88rem; color: var(--ink-2); }
+.wiring-table-title { font-size: 1rem; margin: 0 0 .6rem; }
+.wiring-notes { margin: 0; padding-inline-start: 1.2rem; display: grid; gap: .6rem; color: var(--ink-2); line-height: 1.65; max-width: 80ch; }
