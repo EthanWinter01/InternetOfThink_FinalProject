@@ -11,17 +11,18 @@ flask==3.0.3
 opencv-python-headless==4.10.0.84
 numpy==1.26.4
 pillow==10.4.0
-anthropic==0.34.2
-# anthropic 0.34.2 passes a `proxies` kwarg that modern httpx removed in
-# 0.28 — pip would otherwise resolve the newest httpx and the very first
-# Anthropic() call would raise TypeError. Pin below that line.
-httpx<0.28
+# Was ==0.34.2 (2024). Rich mode (vision/cover_research.py) uses the
+# web_search_20260209 tool and reads server_tool_use blocks, which that SDK
+# knows nothing about; the code was developed and measured on 2.14. 2.x
+# brings its own HTTP client (httpx2), so the old `httpx<0.28` workaround
+# is gone with it.
+anthropic>=2.14,<3
 paho-mqtt==1.6.1
 python-dotenv==1.0.1
 # Supabase is reached over plain PostgREST HTTP (db/supabase_rest.py), not
 # the `supabase` SDK: the SDK would drag in realtime/auth/storage plus its
-# own httpx floor, which fights the httpx<0.28 pin above. Three REST calls
-# need no SDK. The website uses supabase-js, which has no such conflict.
+# own httpx pin, for three REST calls that need no SDK. The website uses
+# supabase-js, which has no such conflict.
 requests==2.32.3
 influxdb-client==1.45.0
 smbus2==0.4.3

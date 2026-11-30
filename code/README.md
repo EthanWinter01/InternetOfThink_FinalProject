@@ -84,13 +84,44 @@ bringing a backend back:
 ## Dev now, deploy later
 
 - **webapp/**: runs anywhere. `cd webapp && python -m venv .venv && .venv\Scripts\pip install -r requirements.txt && copy .env.example .env && .venv\Scripts\python app.py` then open http://127.0.0.1:5000 — it'll show empty states until a broker/DB exist, which is expected on Windows.
-- **raspberry/**: write/edit here, but don't expect it to *run* here — `picamera2`, `board`/`busio` (I2C) all need real hardware. The hardware-touching imports are all lazy (inside functions, not at module top), so the code still imports and syntax-checks cleanly on Windows; `gateway_app.py` itself only runs on the Pi. Copy the whole `raspberry/` folder over once you're ready to test on the bench:
-  ```
-  scp -r raspberry internetofthink@pi-6633103221.local:~/book-checkin/
-  ```
+- **raspberry/**: write/edit here, but don't expect it to *run* here — `picamera2`, `board`/`busio` (I2C) all need real hardware. The hardware-touching imports are all lazy (inside functions, not at module top), so the code still imports and syntax-checks cleanly on Windows; `gateway_app.py` itself only runs on the Pi. The Pi runs from a **git checkout**, not a copied folder — see [Running and updating the Pi](#running-and-updating-the-pi) below.
 - **esp32/**: open the `code/esp32` folder in VS Code with the PlatformIO extension (config in `esp32/platformio.ini`, source is `esp32/book_checkin_node/main.cpp`), then Upload. Copy `secrets.h.example` to `secrets.h` and fill in your WiFi + the Pi's LAN IP. Libraries are pulled in by `platformio.ini` (`PubSubClient`, `ArduinoJson` v6, `ESP32Servo`, `Adafruit NeoPixel`). Power the servo and the light ring from an external 5 V rail with a common GND — 32 pixels at full white is ~1.9 A, so the firmware caps brightness at 120/255 (`LIGHT_MAX_BRIGHTNESS`). The source is a `.cpp`, so Arduino IDE can't open it directly — use PlatformIO.
 
+## Running and updating the Pi
+
+The Pi runs straight out of a clone of this repo, with the gateway and the
+ingest worker as systemd services (start on boot, restart on crash). Scripts
+live in `deploy/` at the repo root.
+
+**First time**, on the Pi (`ssh internetofthink@pi-6633103221.local`; the repo
+is public, so no GitHub login is needed):
+
+```bash
+git clone https://github.com/EthanWinter01/InternetOfThink_FinalProject.git ~/InternetOfThink_FinalProject
+bash ~/InternetOfThink_FinalProject/deploy/pi-setup.sh
+```
+
+`pi-setup.sh` is safe to re-run and deletes nothing. It reuses the `.env` from
+an older `~/book-checkin/raspberry/` copy if there is one, builds the venv,
+installs `requirements.txt`, smoke-tests the imports, and starts the services.
+
+**Every update after that** — push from your PC, then on the Pi:
+
+```bash
+bash ~/InternetOfThink_FinalProject/deploy/pi-update.sh
+```
+
+It does a `git pull --ff-only`, reinstalls requirements only if they changed,
+and restarts the services. `.env` and `.venv` are gitignored, so a pull never
+touches them. Handy commands: `journalctl -u book-checkin-gateway -f`,
+`sudo systemctl restart book-checkin-gateway book-checkin-ingest`.
+
+If you start `gateway_app.py` by hand for debugging, stop the service first
+(`sudo systemctl stop book-checkin-gateway`) — both want port 8000 and the camera.
+
 ## Before first run on the Pi
+
+(`deploy/pi-setup.sh` above does steps 4–7 for you; this list is what it automates.)
 
 1. Install Mosquitto: `sudo apt install mosquitto mosquitto-clients`. **By default it only listens on localhost and refuses anonymous network clients** — fine for the Pi's own processes, but the ESP32 connecting over Wi-Fi will get refused forever (`rc=-2`) until you add a listener. You also need a **second, WebSocket listener**: the dashboard is a browser app and browsers cannot open a raw TCP socket, so port 1883 is unreachable from the page. Create `/etc/mosquitto/conf.d/lan.conf`:
    ```
