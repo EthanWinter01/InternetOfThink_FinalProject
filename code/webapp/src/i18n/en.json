@@ -175,11 +175,6 @@
     "ocrFail": "Fails open — a plausible wrong book",
     "aiTitle": "Where the AI still helps",
     "aiBody": "Claude reads the cover to suggest a title when a new copy is registered, and to warn when a card seems to be resting on the wrong book.",
-    "idTitle": "Reading a code",
-    "idYY": "Registration year (BE 25YY)",
-    "idCC": "Main category",
-    "idS": "Subject",
-    "idNNN": "Copy serial, unique in the collection",
     "topicsTitle": "MQTT topics",
     "topic": {
       "light": "ESP32 → ambient light (LDR)",

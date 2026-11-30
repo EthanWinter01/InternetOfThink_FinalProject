@@ -86,22 +86,6 @@ export default function About() {
       </Reveal>
 
       <div className="two-col">
-        <Reveal className="section">
-          <h2 className="spine">{t("about.idTitle")}</h2>
-          <div className="id-legend">
-            <code className="id id-xl" dir="ltr">
-              <span className="id-cu">CU-</span><span className="id-yy">69</span>{" "}
-              <span className="id-cc">01</span> <span className="id-s">5</span> <span className="id-nnn">002</span>
-            </code>
-            <ul>
-              <li><span className="swatch id-yy">YY</span> {t("about.idYY")}</li>
-              <li><span className="swatch id-cc">CC</span> {t("about.idCC")}</li>
-              <li><span className="swatch id-s">S</span> {t("about.idS")}</li>
-              <li><span className="swatch id-nnn">NNN</span> {t("about.idNNN")}</li>
-            </ul>
-          </div>
-        </Reveal>
-
         <Reveal className="section" delay={0.05}>
           <h2 className="spine">{t("about.topicsTitle")}</h2>
           <ul className="topics">
