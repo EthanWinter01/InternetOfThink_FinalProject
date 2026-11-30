@@ -1,0 +1,197 @@
+/* Staff / bench tool: drive the rotating camera plane by hand.
+ *
+ *   Camera tilt  MG90S on the ESP32 (GPIO7), -30..+30 deg along the runway
+ *   Light ring   WCMCU-2812B-32 (WS2812B) on the same plane
+ *   Status LED   red/green on top of the box
+ *
+ * Every control publishes on bookcheckin/actuator/cmd, the same channel the
+ * Pi's auto-sweep uses. What the ESP32 says it did comes back on
+ * node/actuator_state, and the MPU6050 on the plane reports the tilt it
+ * actually measured (gateway/vibration -> tilt_deg) — the two are shown side
+ * by side so a slipping horn or a stalled servo is visible at a glance.
+ *
+ * No login, same as the Check tab. Don't expose this page publicly.
+ */
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { TILT_MAX, TILT_MIN, TOPICS, publishActuator, useLiveTelemetry } from "./mqtt";
+import { Icon, Reveal } from "./components/bits";
+import { CameraFeed } from "./Kiosk";
+
+// Commanded vs MPU-measured tilt further apart than this gets flagged.
+// Keep in step with TILT_TOLERANCE_DEG in raspberry/config.py.
+const TILT_TOLERANCE_DEG = 3;
+const PRESETS = [-30, -20, -10, 0, 10, 20, 30];
+const LEDS = ["red", "green", "off"];
+
+const STREAM_URL = import.meta.env.VITE_GATEWAY_STREAM_URL || "http://127.0.0.1:8000/stream";
+const GATEWAY_URL = import.meta.env.VITE_GATEWAY_URL || new URL(STREAM_URL).origin;
+
+export default function Admin() {
+  const { t } = useTranslation();
+  const { state, connected } = useLiveTelemetry();
+  const node = state[TOPICS.actuatorState];
+  const measured = state[TOPICS.vibration]?.tilt_deg;
+
+  const [tilt, setTilt] = useState(0);
+  const [lightOn, setLightOn] = useState(false);
+  const [brightness, setBrightness] = useState(120);
+  const [led, setLed] = useState("off");
+  const [trigger, setTrigger] = useState(null);
+  const [synced, setSynced] = useState(false);
+
+  // Seed the controls from the board's own report the first time it arrives,
+  // so opening the page doesn't show 0 deg while the plane sits at 20.
+  useEffect(() => {
+    if (!node || synced) return;
+    if (typeof node.tilt === "number") setTilt(node.tilt);
+    if (typeof node.light_on === "boolean") setLightOn(node.light_on);
+    if (typeof node.brightness === "number") setBrightness(node.brightness);
+    if (node.led) setLed(node.led);
+    setSynced(true);
+  }, [node, synced]);
+
+  const sendTilt = (deg) => { setTilt(deg); publishActuator({ tilt: deg }); };
+  const sendLight = (on, b = brightness) => { setLightOn(on); publishActuator({ light: { on, brightness: b } }); };
+  const sendLed = (v) => { setLed(v); publishActuator({ led: v, manual: true }); };
+
+  async function runSweep() {
+    setTrigger({ tone: "muted", msg: t("admin.scanSending") });
+    try {
+      const res = await fetch(`${GATEWAY_URL}/api/trigger`, { method: "POST" });
+      setTrigger(res.ok
+        ? { tone: "ok", msg: t("admin.scanStarted") }
+        : { tone: "warn", msg: t("admin.scanBusy") });
+    } catch {
+      setTrigger({ tone: "err", msg: t("admin.scanUnreachable") });
+    }
+  }
+
+  const reported = typeof node?.tilt === "number" ? node.tilt : null;
+  const gap = typeof measured === "number" && reported != null ? measured - reported : null;
+  const off = gap != null && Math.abs(gap) > TILT_TOLERANCE_DEG;
+
+  return (
+    <main className="page admin">
+      <Reveal className="page-head">
+        <div>
+          <span className="eyebrow">{t("admin.eyebrow")}</span>
+          <h1 className="display">{t("admin.title")}</h1>
+          <p className="lead">{t("admin.lead")}</p>
+        </div>
+        <span className={`chip ${connected ? "chip-live" : "chip-muted"}`}>
+          <span className="chip-dot" /> {connected ? t("admin.mqttOn") : t("admin.mqttOff")}
+        </span>
+      </Reveal>
+
+      <div className="admin-grid">
+        {/* ---------- camera tilt ---------- */}
+        <Reveal className="panel">
+          <h2 className="panel-title"><Icon name="tilt" /> {t("admin.tiltTitle")}</h2>
+          <p className="muted small">{t("admin.tiltHint")}</p>
+
+          <div className="tilt-row">
+            <TiltDial cmd={tilt} measured={measured} />
+            <dl className="tilt-read">
+              <dt>{t("admin.commanded")}</dt><dd className="num">{tilt}°</dd>
+              <dt>{t("admin.reported")}</dt><dd className="num">{reported != null ? `${reported}°` : "—"}</dd>
+              <dt>{t("admin.measured")}</dt>
+              <dd className={`num ${off ? "bad" : ""}`}>
+                {typeof measured === "number" ? `${measured.toFixed(1)}°` : "—"}
+                {gap != null && <small> ({gap >= 0 ? "+" : ""}{gap.toFixed(1)}°)</small>}
+              </dd>
+            </dl>
+          </div>
+          {off && <div className="banner banner-warn"><Icon name="alert" /> {t("admin.tiltOff", { tol: TILT_TOLERANCE_DEG })}</div>}
+
+          <label className="range">
+            <span className="sr-only">{t("admin.tiltTitle")}</span>
+            <input
+              type="range" min={TILT_MIN} max={TILT_MAX} step={1} value={tilt} disabled={!connected}
+              onChange={(e) => setTilt(Number(e.target.value))}
+              onPointerUp={(e) => sendTilt(Number(e.currentTarget.value))}
+              onKeyUp={(e) => sendTilt(Number(e.currentTarget.value))}
+            />
+            <span className="range-ends"><span>{TILT_MIN}°</span><span>{TILT_MAX}°</span></span>
+          </label>
+          <div className="chips" role="group" aria-label={t("admin.presets")}>
+            {PRESETS.map((d) => (
+              <button key={d} className={`chip-btn ${tilt === d ? "on" : ""}`} aria-pressed={tilt === d}
+                      disabled={!connected} onClick={() => sendTilt(d)}>{d}°</button>
+            ))}
+          </div>
+        </Reveal>
+
+        {/* ---------- light ring ---------- */}
+        <Reveal className="panel" delay={0.05}>
+          <h2 className="panel-title"><Icon name="light" /> {t("admin.lightTitle")}</h2>
+          <p className="muted small">{t("admin.lightHint")}</p>
+          <button className={`switch ${lightOn ? "on" : ""}`} role="switch" aria-checked={lightOn}
+                  disabled={!connected} onClick={() => sendLight(!lightOn)}>
+            <span className="switch-knob" />
+            <span>{lightOn ? t("admin.on") : t("admin.off")}</span>
+          </button>
+          <label className="range">
+            <span className="range-label">{t("admin.brightness")} <strong className="num">{brightness}</strong></span>
+            <input
+              type="range" min={0} max={255} step={5} value={brightness} disabled={!connected}
+              onChange={(e) => setBrightness(Number(e.target.value))}
+              onPointerUp={(e) => sendLight(lightOn, Number(e.currentTarget.value))}
+              onKeyUp={(e) => sendLight(lightOn, Number(e.currentTarget.value))}
+            />
+          </label>
+          <p className="muted small">{t("admin.brightnessCap")}</p>
+        </Reveal>
+
+        {/* ---------- status LED ---------- */}
+        <Reveal className="panel" delay={0.1}>
+          <h2 className="panel-title"><Icon name="dot" /> {t("admin.ledTitle")}</h2>
+          <p className="muted small">{t("admin.ledHint")}</p>
+          <div className="chips" role="group" aria-label={t("admin.ledTitle")}>
+            {LEDS.map((v) => (
+              <button key={v} className={`chip-btn led-${v} ${led === v ? "on" : ""}`} aria-pressed={led === v}
+                      disabled={!connected} onClick={() => sendLed(v)}>
+                <span className="led-dot" /> {t(`admin.led.${v}`)}
+              </button>
+            ))}
+          </div>
+          {node?.led && <p className="muted small">{t("admin.ledNow")}: {t(`admin.led.${node.led}`, { defaultValue: node.led })}</p>}
+        </Reveal>
+
+        {/* ---------- auto sweep ---------- */}
+        <Reveal className="panel" delay={0.15}>
+          <h2 className="panel-title"><Icon name="scan" /> {t("admin.scanTitle")}</h2>
+          <p className="muted small">{t("admin.scanHint")}</p>
+          <div className="actions">
+            <button className="btn" onClick={runSweep}>{t("admin.scanButton")}</button>
+          </div>
+          {trigger && <p className={`small tone-${trigger.tone}`}>{trigger.msg}</p>}
+        </Reveal>
+      </div>
+
+      <Reveal className="section">
+        <h2 className="spine">{t("admin.preview")}</h2>
+        <CameraFeed compact />
+      </Reveal>
+    </main>
+  );
+}
+
+/** Side view of the plane (0 deg = straight up = level): pink = where it was told to go, ink = where the MPU says it is. */
+function TiltDial({ cmd, measured }) {
+  const R = 70;
+  const arm = (deg) => {
+    const a = (deg * Math.PI) / 180;
+    return { x2: 50 + R * Math.sin(a), y2: 90 - R * Math.cos(a) };
+  };
+  const lo = arm(TILT_MIN), hi = arm(TILT_MAX);
+  return (
+    <svg className="tilt-dial" viewBox="0 12 100 84" aria-hidden="true">
+      <path d={`M ${lo.x2} ${lo.y2} A ${R} ${R} 0 0 1 ${hi.x2} ${hi.y2}`} className="dial-arc" />
+      <line x1="50" y1="90" x2="50" y2="16" className="dial-base" />
+      <line x1="50" y1="90" {...arm(cmd)} className="dial-cmd" />
+      {typeof measured === "number" && <line x1="50" y1="90" {...arm(measured)} className="dial-meas" />}
+      <circle cx="50" cy="90" r="3.5" className="dial-hub" />
+    </svg>
+  );
+}

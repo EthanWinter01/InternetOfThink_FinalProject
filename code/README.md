@@ -23,22 +23,56 @@ raspberry/   Gateway + backend — camera, HC-SR04, MPU6050, QR decode,
              Claude OCR, Supabase client, MQTT. Needs picamera2 + real
              GPIO/I2C — only really runs on the Pi 5.
 
-esp32/       Sensor node firmware (Arduino/PlatformIO) — LDR, PIR, SG90 gate,
-             red/green status LED.
+esp32/       Sensor node firmware (Arduino/PlatformIO) — LDR, PIR, MG90S
+             camera-tilt servo, WS2812B light ring, red/green status LED.
 
-webapp/      React + Vite. Two views: the patron KIOSK (five screens, driven
-             by Supabase Realtime) and the librarian DASHBOARD. No backend —
+webapp/      React + Vite. The patron KIOSK (five screens, driven by
+             Supabase Realtime), the librarian DASHBOARD, and an ADMIN tab
+             for driving the servo and lights by hand. No backend —
              it talks to Supabase and to the MQTT broker directly. Runs
              fully on Windows.
 ```
+
+## The rotating camera plane
+
+There is **one servo, an MG90S** (ESP32 GPIO7), and it is not a gate. It
+tilts a plane carrying the **camera**, the **MPU6050** and the
+**WCMCU-2812B-32 light ring** (ESP32 GPIO17) between −30° and +30° along the runway (0° = level). A book
+placed low on the runway can be out of view at 0°, so every scan sweeps:
+
+```
+light ring on, status LED red
+for angle in TILT_SWEEP (0, -10, 10, -20, 20, -30, 30):
+    tilt -> angle
+    wait until the MPU6050's measured tilt is within ±TILT_TOLERANCE_DEG
+    capture, decode QR locally            (no DB write)
+    stop at the first angle that decodes
+handle_scan() once on that frame        -> one scan_event, as before
+back to 0°, light off, status LED green
+```
+
+The MPU6050 rides on the plane, so its pitch is the angle the plane
+*actually* reached. Both numbers are published (`tilt_cmd`/`tilt_measured` on
+`vision/result`, `tilt_deg` on `gateway/vibration`) and stored in InfluxDB, and
+the Admin tab shows them side by side. Calibrate once the rig is built: set
+`MPU_TILT_AXIS` (`x` or `y`, whichever axis points along the runway) and
+`MPU_TILT_OFFSET_DEG` so a level plane reads 0°, then command +20° and set
+`MPU_TILT_SIGN=-1` if the MPU reads about −20°. The servo's level position is
+`TILT_SERVO_CENTER` (90) in the firmware. The red/green status LED is
+separate, on top of the box.
+
+The **Admin** tab (`/admin`) publishes the same `actuator/cmd` messages by
+hand: a tilt slider (−30…+30°), light ring on/off + brightness, status LED
+red/green/off, and a "Run a scan now" button (`POST /api/trigger`). Like the
+Check tab it has no login, so keep it on the LAN.
 
 ### Why the webapp has no server
 
 Dropping Flask left two jobs without a home, and both are solved without
 bringing a backend back:
 
-- **Opening the gate.** The page publishes the MQTT command itself over
-  Mosquitto's WebSocket listener, only after `return_copy()` has committed.
+- **Driving the actuators from the Admin tab.** The page publishes the MQTT
+  command itself over Mosquitto's WebSocket listener.
 - **History charts.** InfluxDB 2.x OSS serves no CORS headers, so a browser
   cannot query it. `ingest_worker.py` mirrors a downsampled copy into a
   Supabase `telemetry` table purely for the charts; InfluxDB is still the
@@ -51,7 +85,7 @@ bringing a backend back:
   ```
   scp -r raspberry internetofthink@pi-6633103221.local:~/book-checkin/
   ```
-- **esp32/**: open the `code/esp32` folder in VS Code with the PlatformIO extension (config in `esp32/platformio.ini`, source is `esp32/book_checkin_node/main.cpp`), then Upload. Copy `secrets.h.example` to `secrets.h` and fill in your WiFi + the Pi's LAN IP. Libraries are pulled in by `platformio.ini` (`PubSubClient`, `ArduinoJson` v6, `ESP32Servo`). The source is a `.cpp`, so Arduino IDE can't open it directly — use PlatformIO.
+- **esp32/**: open the `code/esp32` folder in VS Code with the PlatformIO extension (config in `esp32/platformio.ini`, source is `esp32/book_checkin_node/main.cpp`), then Upload. Copy `secrets.h.example` to `secrets.h` and fill in your WiFi + the Pi's LAN IP. Libraries are pulled in by `platformio.ini` (`PubSubClient`, `ArduinoJson` v6, `ESP32Servo`, `Adafruit NeoPixel`). Power the servo and the light ring from an external 5 V rail with a common GND — 32 pixels at full white is ~1.9 A, so the firmware caps brightness at 120/255 (`LIGHT_MAX_BRIGHTNESS`). The source is a `.cpp`, so Arduino IDE can't open it directly — use PlatformIO.
 
 ## Before first run on the Pi
 
@@ -61,7 +95,7 @@ bringing a backend back:
    allow_anonymous true
 
    # Browsers speak MQTT only over WebSockets — this is what the webapp uses
-   # to publish the gate command and to receive live sensor readings.
+   # to publish Admin-tab commands and to receive live sensor readings.
    listener 9001 0.0.0.0
    protocol websockets
    ```
@@ -123,8 +157,8 @@ A scan on its own never writes anything.
 | A | no code decoded | "try again" + live feed. No write |
 | B | code decoded, not registered | register — title pre-filled from Claude, editable |
 | C | `book_status = available` | borrow — name field → `borrow_copy()` |
-| D | `checkout`, not overdue | return — shows borrower + due date → `return_copy()` → gate |
-| E | `checkout`, overdue | fine shown → librarian confirms → `return_copy(p_fine_paid := true)` → gate |
+| D | `checkout`, not overdue | return — shows borrower + due date → `return_copy()` |
+| E | `checkout`, overdue | fine shown → librarian confirms → `return_copy(p_fine_paid := true)` |
 
 ### What changed, and why
 
@@ -159,7 +193,7 @@ any state by itself.**
 
 ### Not yet verified
 
-- Anything touching real hardware: the camera, HC-SR04, MPU6050, the gate servo.
+- Anything touching real hardware: the camera, HC-SR04, MPU6050, the MG90S tilt servo and its sweep, the WS2812B ring.
 - A live Supabase round trip — `db/supabase_rest.py` and the webapp's RPC calls
   are written against the PostgREST API but have not been run against the real
   project yet. **Expect the first end-to-end run to need a fix or two here.**

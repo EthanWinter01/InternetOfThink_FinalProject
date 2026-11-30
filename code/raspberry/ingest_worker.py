@@ -1,4 +1,4 @@
-"""Separate process: subscribes to all 6 topics and is the only thing that
+"""Separate process: subscribes to all 7 topics and is the only thing that
 writes telemetry into InfluxDB (requirement #12). Keeping this out of
 gateway_app.py means the gateway doesn't block on a slow/unreachable
 Influx instance.
@@ -67,10 +67,12 @@ def on_vibration(payload):
         {
             "vibration": payload.get("vibration"),
             "ax": payload.get("ax"), "ay": payload.get("ay"), "az": payload.get("az"),
+            "tilt_deg": payload.get("tilt_deg"),
         },
         tags={"source": "pi"},
     )
     _chart("vibration", payload.get("vibration"))
+    _chart("tilt_deg", payload.get("tilt_deg"))
 
 
 def on_vision_result(payload):
@@ -85,6 +87,10 @@ def on_vision_result(payload):
             "ocr_confidence": payload.get("ocr_confidence"),
             "thickness_mm": payload.get("thickness_mm"),
             "qr_decoded": int(payload.get("outcome") != "unreadable"),
+            # Which sweep angle found the code, and what the MPU6050 says
+            # the plane was really at — the commanded-vs-measured record.
+            "tilt_cmd": payload.get("tilt_cmd"),
+            "tilt_measured": payload.get("tilt_measured"),
         },
         tags={
             "outcome": payload.get("outcome") or "unknown",
@@ -94,7 +100,30 @@ def on_vision_result(payload):
 
 
 def on_actuator_cmd(payload):
-    write_point("actuator_cmd", {"gate_open": int(payload.get("gate") == "open")})
+    """Commands sent (by the Pi's sweep or the Admin tab)."""
+    fields = {}
+    if "tilt" in payload:
+        fields["tilt_cmd"] = payload.get("tilt")
+    if isinstance(payload.get("light"), dict) and "on" in payload["light"]:
+        fields["light_on"] = int(bool(payload["light"]["on"]))
+    if payload.get("led"):
+        fields["led_red"] = int(payload["led"] == "red")
+        fields["led_green"] = int(payload["led"] == "green")
+    if fields:
+        write_point("actuator_cmd", fields, tags={"manual": str(bool(payload.get("manual"))).lower()})
+
+
+def on_actuator_state(payload):
+    """What the ESP32 reports it actually set."""
+    write_point(
+        "actuator_state",
+        {
+            "tilt": payload.get("tilt"),
+            "light_on": int(bool(payload.get("light_on"))),
+            "brightness": payload.get("brightness"),
+        },
+        tags={"source": "esp32", "led": payload.get("led") or "off"},
+    )
 
 
 def main():
@@ -106,6 +135,7 @@ def main():
     mqttc.on(mqtt_topics.GATEWAY_VIBRATION, on_vibration)
     mqttc.on(mqtt_topics.VISION_RESULT, on_vision_result)
     mqttc.on(mqtt_topics.ACTUATOR_CMD, on_actuator_cmd, qos=1)
+    mqttc.on(mqtt_topics.NODE_ACTUATOR_STATE, on_actuator_state)
 
     log.info("ingest_worker subscribed, writing to InfluxDB...")
     while True:

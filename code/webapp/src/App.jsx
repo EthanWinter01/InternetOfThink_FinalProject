@@ -7,6 +7,7 @@ import Dashboard from "./Dashboard";
 import Catalog from "./Catalog";
 import About from "./About";
 import Diagnostics from "./Diagnostics";
+import Admin from "./Admin";
 import { configured } from "./supabase";
 import { LANGS } from "./i18n";
 import { Icon } from "./components/bits";
@@ -20,6 +21,7 @@ const TABS = [
   ["/catalog", "nav.catalog"],
   ["/about", "nav.about"],
   ["/check", "nav.check"],
+  ["/admin", "nav.admin"],
 ];
 
 const THEME_KEY = "bookcheckin.theme";
@@ -128,6 +130,7 @@ export default function App() {
               <Route path="/catalog" element={<Catalog />} />
               <Route path="/about" element={<About />} />
               <Route path="/check" element={<Diagnostics />} />
+              <Route path="/admin" element={<Admin />} />
               <Route path="*" element={<Navigate to="/kiosk" replace />} />
             </Routes>
           </motion.div>

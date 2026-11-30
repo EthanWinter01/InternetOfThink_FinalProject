@@ -5,8 +5,9 @@
  * mosquitto.conf (see code/README.md).
  *
  * Two jobs:
- *   publishGateOpen()  after a return is COMMITTED, never before
- *   useLiveTelemetry() live sensor tiles, straight off the broker
+ *   publishActuator()  Admin tab -> ESP32: camera tilt servo, light ring,
+ *                      status LED (see raspberry/mqtt_topics.py)
+ *   useLiveTelemetry() live sensor tiles + actuator state, off the broker
  */
 import mqtt from "mqtt";
 import { useEffect, useState } from "react";
@@ -20,7 +21,12 @@ export const TOPICS = {
   vibration: "bookcheckin/gateway/vibration",
   vision: "bookcheckin/vision/result",
   actuator: "bookcheckin/actuator/cmd",
+  actuatorState: "bookcheckin/node/actuator_state",
 };
+
+/** Mechanical range of the MG90S camera tilt — the ESP32 clamps to this too. */
+export const TILT_MIN = -30;
+export const TILT_MAX = 30;
 
 let client = null;
 
@@ -35,14 +41,15 @@ export function getClient() {
   return client;
 }
 
-/** The ESP32 self-closes the latch after 2s, so there is no "closed"
- *  command to send -- and no way for a stray close to slam a gate that is
- *  mid-open for a different return. QoS 1: losing this message would mean
- *  a patron standing at a locked bin holding a book the DB says is back. */
-export function publishGateOpen() {
+/** Any subset of:
+ *    { tilt: -30..30 }                            camera servo angle, degrees (0 = level)
+ *    { light: { on: bool, brightness: 0-255 } }   WS2812B ring on the camera plane
+ *    { led: "red"|"green"|"off", manual: true }   status LED on top of the box
+ *  QoS 1 so a click on the Admin tab isn't silently dropped. */
+export function publishActuator(cmd) {
   getClient().publish(
     TOPICS.actuator,
-    JSON.stringify({ gate: "open", ts: Date.now() / 1000 }),
+    JSON.stringify({ ...cmd, ts: Date.now() / 1000 }),
     { qos: 1 }
   );
 }
@@ -61,6 +68,7 @@ export function useLiveTelemetry() {
       TOPICS.thickness,
       TOPICS.vibration,
       TOPICS.vision,
+      TOPICS.actuatorState,
     ];
 
     const onConnect = () => {

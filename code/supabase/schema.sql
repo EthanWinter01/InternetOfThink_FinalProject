@@ -108,7 +108,7 @@ alter publication supabase_realtime add table scan_event;
 create table telemetry (
   id     bigint generated always as identity primary key,
   at     timestamptz      not null default now(),
-  metric text             not null,   -- 'lux' | 'vibration' | 'thickness_mm' | 'distance_mm'
+  metric text             not null,   -- 'lux' | 'vibration' | 'thickness_mm' | 'distance_mm' | 'tilt_deg'
   value  double precision not null
 );
 

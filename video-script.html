@@ -1,0 +1,499 @@
+<title>Book Check-In Infomercial</title>
+<style>
+  :root {
+    --ground:    #FBF7F9;
+    --surface:   #FFFFFF;
+    --surface-2: #F3EDF1;
+    --ink:       #1C1420;
+    --ink-2:     #44384A;
+    --muted:     #786A7C;
+    --rule:      #E0D6DE;
+    --rule-2:    #EFE7EC;
+    --pink:      #C91266;
+    --pink-bg:   #FDEBF3;
+    --gold:      #9A7209;
+    --gold-bg:   #FBF2DC;
+    --cam:       #2B5F7A;
+    --cam-bg:    #E8F1F6;
+
+    --thai: "Leelawadee UI", "Noto Sans Thai", "IBM Plex Sans Thai", Tahoma,
+            "Segoe UI", system-ui, sans-serif;
+    --mono: "Cascadia Mono", Consolas, "SF Mono", ui-monospace, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:    #15101A;
+      --surface:   #1E1824;
+      --surface-2: #28202F;
+      --ink:       #F0E8F0;
+      --ink-2:     #C8BACB;
+      --muted:     #9A8BA0;
+      --rule:      #3A2F42;
+      --rule-2:    #2C2334;
+      --pink:      #FF72AE;
+      --pink-bg:   #35152A;
+      --gold:      #E0B44A;
+      --gold-bg:   #2F2614;
+      --cam:       #7FB8D6;
+      --cam-bg:    #15262F;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground:    #15101A;
+    --surface:   #1E1824;
+    --surface-2: #28202F;
+    --ink:       #F0E8F0;
+    --ink-2:     #C8BACB;
+    --muted:     #9A8BA0;
+    --rule:      #3A2F42;
+    --rule-2:    #2C2334;
+    --pink:      #FF72AE;
+    --pink-bg:   #35152A;
+    --gold:      #E0B44A;
+    --gold-bg:   #2F2614;
+    --cam:       #7FB8D6;
+    --cam-bg:    #15262F;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--ground); color: var(--ink);
+    font-family: var(--thai); font-size: 16px; line-height: 1.7;
+    margin: 0; padding: 0 1.1rem 6rem;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 50rem; margin: 0 auto; }
+
+  /* ---------- masthead ---------- */
+  .masthead { padding: 3rem 0 1.6rem; margin-bottom: 2rem; border-bottom: 3px solid var(--pink); }
+  .kicker {
+    display: inline-block; font-family: var(--mono); font-size: 0.68rem;
+    letter-spacing: 0.18em; text-transform: uppercase; font-weight: 700;
+    color: #fff; background: var(--pink); padding: 0.3em 0.7em; border-radius: 2px;
+    transform: rotate(-1.5deg); margin-bottom: 1rem;
+  }
+  h1 {
+    font-size: clamp(2rem, 6vw, 3.1rem); line-height: 1.05; margin: 0 0 0.7rem;
+    font-weight: 900; letter-spacing: -0.02em; text-wrap: balance;
+  }
+  h1 em { font-style: normal; color: var(--pink); }
+  .standfirst { font-size: 1.05rem; color: var(--ink-2); margin: 0; max-width: 36rem; }
+
+  /* ---------- meta strip ---------- */
+  .meta {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 0.6rem; margin: 1.5rem 0 2.5rem;
+  }
+  .meta div {
+    background: var(--surface); border: 1px solid var(--rule);
+    border-radius: 3px; padding: 0.7rem 0.9rem;
+  }
+  .meta dt {
+    font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: 0.2rem;
+  }
+  .meta dd { margin: 0; font-weight: 700; font-size: 0.95rem; }
+
+  /* ---------- act band ---------- */
+  .act {
+    display: flex; align-items: baseline; gap: 0.9rem;
+    margin: 3.5rem 0 1.2rem; padding-bottom: 0.6rem;
+    border-bottom: 2px solid var(--ink);
+  }
+  .act-n {
+    font-family: var(--mono); font-size: 2.4rem; font-weight: 700;
+    color: var(--pink); line-height: 1;
+  }
+  .act h2 { margin: 0; font-size: 1.5rem; font-weight: 900; letter-spacing: -0.01em; }
+  .act .t { margin-left: auto; font-family: var(--mono); font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+
+  /* ---------- scene ---------- */
+  .scene {
+    background: var(--surface); border: 1px solid var(--rule);
+    border-radius: 4px; margin-bottom: 1rem; overflow: hidden;
+  }
+  .scene > header {
+    display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap;
+    padding: 0.6rem 1rem; background: var(--surface-2); border-bottom: 1px solid var(--rule);
+  }
+  .tc {
+    font-family: var(--mono); font-size: 0.76rem; font-weight: 700;
+    color: var(--pink); background: var(--pink-bg);
+    padding: 0.15em 0.5em; border-radius: 2px; white-space: nowrap;
+  }
+  .scene > header h3 { margin: 0; font-size: 1rem; font-weight: 800; }
+  .scene > header .en { font-size: 0.82rem; color: var(--muted); font-weight: 400; }
+  .scene-body { padding: 1rem 1.1rem; }
+
+  .blk { margin-bottom: 0.9rem; }
+  .blk:last-child { margin-bottom: 0; }
+  .blk-label {
+    display: inline-block; font-family: var(--mono); font-size: 0.62rem;
+    letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700;
+    padding: 0.18em 0.5em; border-radius: 2px; margin-bottom: 0.4rem;
+  }
+  .l-cam { color: var(--cam); background: var(--cam-bg); }
+  .l-act { color: var(--gold); background: var(--gold-bg); }
+  .l-note { color: var(--muted); background: var(--surface-2); }
+  .blk p { margin: 0 0 0.4rem; }
+  .blk p:last-child { margin-bottom: 0; }
+  .blk.cam p, .blk.note p { font-size: 0.93rem; color: var(--ink-2); }
+
+  /* ---------- dialogue ---------- */
+  .line { display: grid; grid-template-columns: 7.5rem 1fr; gap: 0.9rem; margin-bottom: 0.55rem; }
+  .line:last-child { margin-bottom: 0; }
+  .who {
+    font-size: 0.82rem; font-weight: 800; text-align: right;
+    color: var(--pink); padding-top: 0.15rem; line-height: 1.5;
+  }
+  .who.host { color: var(--gold); }
+  .who.sfx { color: var(--muted); font-weight: 600; font-style: italic; }
+  .say { margin: 0; }
+  .say .dir { color: var(--muted); font-size: 0.88em; }
+  .say.shout { font-weight: 800; font-size: 1.1rem; }
+  @media (max-width: 34rem) {
+    .line { grid-template-columns: 1fr; gap: 0.1rem; }
+    .who { text-align: left; }
+  }
+
+  /* ---------- misc ---------- */
+  .callout {
+    background: var(--pink-bg); border-left: 3px solid var(--pink);
+    border-radius: 3px; padding: 0.9rem 1.1rem; margin: 0 0 1rem;
+  }
+  .callout p { margin: 0; }
+  .callout p + p { margin-top: 0.5rem; }
+
+  h2.sec {
+    font-size: 1.4rem; font-weight: 900; margin: 3rem 0 1rem;
+    padding-bottom: 0.5rem; border-bottom: 2px solid var(--ink);
+  }
+  ul { margin: 0 0 1rem; padding-left: 1.3rem; }
+  li { margin-bottom: 0.4rem; }
+  li::marker { color: var(--pink); }
+
+  .tablewrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 4px; margin-bottom: 1rem; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.9rem; background: var(--surface); }
+  th, td { text-align: left; padding: 0.55rem 0.85rem; border-bottom: 1px solid var(--rule-2); vertical-align: top; }
+  thead th {
+    font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--muted); font-weight: 700; background: var(--surface-2);
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  code { font-family: var(--mono); font-size: 0.86em; background: var(--surface-2); padding: 0.1em 0.35em; border-radius: 2px; }
+  strong { font-weight: 800; }
+  .footnote { font-size: 0.86rem; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 1.2rem; margin-top: 3rem; }
+</style>
+
+<div class="wrap">
+
+<header class="masthead">
+  <span class="kicker">Shooting script · 5:00</span>
+  <h1>ซื้อเลย! <em>Book Check-In</em></h1>
+  <p class="standfirst">สคริปต์วิดีโอนำเสนอ สไตล์รายการขายของทีวี — บทพูดภาษาไทย พร้อมมุมกล้องและคำสั่งถ่ายทำรายฉาก</p>
+</header>
+
+<dl class="meta">
+  <div><dt>ความยาว</dt><dd>5:00 นาที</dd></div>
+  <div><dt>นักแสดง</dt><dd>3 คน</dd></div>
+  <div><dt>ฉาก</dt><dd>12 ฉาก</dd></div>
+  <div><dt>สถานที่</dt><dd>เคาน์เตอร์ห้องสมุด</dd></div>
+</dl>
+
+<div class="callout">
+  <p><strong>ตัวละคร</strong></p>
+  <p><strong>พี่นุ่น</strong> — บรรณารักษ์ อ่านภาษาอาหรับไม่ออกแม้แต่ตัวเดียว · <strong>ภูมิ</strong> — นิสิตที่อยากยืมหนังสือ · <strong>พิธีกร</strong> — คนขายของทีวี เสียงดังมาก พลังงานล้นเกินเหตุตลอดเวลา</p>
+</div>
+
+<div class="callout">
+  <p><strong>กฎเหล็กของการถ่าย</strong> — องก์ 1 ถ่าย <strong>ขาวดำ</strong> กล้องนิ่งสนิท ไม่มีดนตรี มีแต่เสียงนาฬิกากับเสียงคีย์บอร์ด พอพิธีกรตะโกน "หยุด!" ให้ตัดเป็น <strong>สีจัดจ้าน</strong> ทันทีในเฟรมเดียว พร้อมดนตรีและกล้องที่ขยับตลอดเวลา ความต่างนี้คือมุกหลักของเรื่อง</p>
+</div>
+
+
+<!-- ============================ ACT 1 ============================ -->
+<div class="act"><span class="act-n">1</span><h2>ปัญหา</h2><span class="t">00:00 – 01:20</span></div>
+
+<section class="scene">
+  <header><span class="tc">00:00–00:20</span><h3>หนังสือที่ไม่มีใครอ่านออก</h3><span class="en">The book nobody can read</span></header>
+  <div class="scene-body">
+    <div class="blk cam">
+      <span class="blk-label l-cam">กล้อง</span>
+      <p><strong>ช็อต A — Wide, กล้องนิ่งบนขาตั้ง</strong> ตั้งห่างเคาน์เตอร์ 3 เมตร ระดับสายตา เห็นทั้งพี่นุ่นหลังเคาน์เตอร์และภูมิเดินเข้ามาจากขวาเฟรม ปล่อยให้เฟรมว่างๆ ดูเหงา</p>
+      <p><strong>ช็อต B — Close-up หนังสือ</strong> กล้องมือถือ/ขาตั้งเตี้ย ถ่ายตอนภูมิวางหนังสือลงบนเคาน์เตอร์ ให้เห็นปกอาหรับลายทองชัดๆ</p>
+    </div>
+    <div class="blk">
+      <span class="blk-label l-act">การแสดง</span>
+      <p>ภูมิเดินเข้ามาถือหนังสือปกหนังสีเขียวลายทอง วางลงบนเคาน์เตอร์เบาๆ</p>
+    </div>
+    <div class="blk">
+      <div class="line"><span class="who">ภูมิ</span><p class="say">สวัสดีครับพี่ ผมขอยืมหนังสือเล่มนี้หน่อยครับ</p></div>
+      <div class="line"><span class="who">พี่นุ่น</span><p class="say">ได้ค่ะ เดี๋ยวพี่เช็กให้นะคะ <span class="dir">(รับหนังสือมา ยิ้มอย่างมั่นใจ)</span></p></div>
+    </div>
+  </div>
+</section>
+
+<section class="scene">
+  <header><span class="tc">00:20–00:50</span><h3>ไม่อยู่ในระบบ</h3><span class="en">Not in the system</span></header>
+  <div class="scene-body">
+    <div class="blk cam">
+      <span class="blk-label l-cam">กล้อง</span>
+      <p><strong>ช็อต A — Insert, Top-down</strong> กล้องมองลงตรงๆ จากเหนือเคาน์เตอร์ เห็นแต่มือพี่นุ่นพลิกหนังสือ หมุนซ้าย หมุนขวา แล้วหมุนกลับหัว <em>ถือกล้องนิ่งมาก ปล่อยให้ยาว 4–5 วินาที ความเงียบคือมุก</em></p>
+      <p><strong>ช็อต B — Close-up ใบหน้า</strong> เลนส์ยาว ถ่ายหน้าพี่นุ่นตรงๆ รอยยิ้มค่อยๆ หายไป</p>
+      <p><strong>ช็อต C — OTS จากหลังไหล่พี่นุ่น</strong> เห็นจอคอมพิวเตอร์ที่พิมพ์ค้นหาแล้วขึ้น "ไม่พบข้อมูล"</p>
+    </div>
+    <div class="blk">
+      <div class="line"><span class="who">พี่นุ่น</span><p class="say"><span class="dir">(พลิกหนังสือกลับหัว)</span> เอ่อ... น้องคะ... เล่มนี้ชื่ออะไรเหรอคะ</p></div>
+      <div class="line"><span class="who">ภูมิ</span><p class="say">ผมก็อ่านไม่ออกครับ... นึกว่าพี่อ่านออกซะอีก</p></div>
+      <div class="line"><span class="who">พี่นุ่น</span><p class="say"><span class="dir">(ยิ้มแห้ง)</span> พี่จบบรรณารักษศาสตร์ค่ะ... ไม่ได้จบอาหรับ</p></div>
+      <div class="line"><span class="who sfx">เสียง</span><p class="say">คีย์บอร์ดพิมพ์รัวๆ แล้วเงียบ</p></div>
+      <div class="line"><span class="who">พี่นุ่น</span><p class="say">หาในระบบแล้วนะคะ... ไม่เจอเลยค่ะ เล่มนี้ยังไม่ได้ลงทะเบียนไว้</p></div>
+      <div class="line"><span class="who">ภูมิ</span><p class="say">แล้วผมจะยืมยังไงครับ</p></div>
+      <div class="line"><span class="who">พี่นุ่น</span><p class="say"><span class="dir">(เงียบ 3 วินาที)</span> ...พี่ก็ไม่รู้เหมือนกันค่ะ</p></div>
+      <div class="line"><span class="who sfx">เสียง</span><p class="say">นาฬิกาแขวนเดินดัง ติ๊ก... ต่อก... ติ๊ก...</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="scene">
+  <header><span class="tc">00:50–01:10</span><h3>สามเล่มที่เหมือนกันเป๊ะ</h3><span class="en">Three identical copies</span></header>
+  <div class="scene-body">
+    <div class="blk cam">
+      <span class="blk-label l-cam">กล้อง</span>
+      <p><strong>ช็อต A — Top-down</strong> พี่นุ่นวางหนังสือหน้าตาเหมือนกัน 3 เล่มเรียงกันบนเคาน์เตอร์ กล้องมองลงตรงๆ ให้เห็นชัดว่า<em>เหมือนกันทุกประการ</em></p>
+      <p><strong>ช็อต B — Slow push in</strong> ค่อยๆ ดันกล้องเข้าหากองกระดาษโน้ตสีเหลืองที่แปะเต็มโต๊ะ (จบที่ Close-up)</p>
+    </div>
+    <div class="blk">
+      <div class="line"><span class="who">พี่นุ่น</span><p class="say">แล้วยังไม่หมดนะคะ <span class="dir">(วางเรียงทีละเล่ม)</span> สามเล่มนี้ ปกเหมือนกัน ชื่อเหมือนกัน หนาเท่ากันเป๊ะ</p></div>
+      <div class="line"><span class="who">พี่นุ่น</span><p class="say">สมมติมีคนยืมไปเล่มนึง แล้วอีกคนเอามาคืน... พี่จะรู้ได้ยังไงคะว่าเล่มไหนของใคร</p></div>
+      <div class="line"><span class="who">ภูมิ</span><p class="say">แล้วตอนนี้พี่ทำยังไงอ่ะครับ</p></div>
+      <div class="line"><span class="who">พี่นุ่น</span><p class="say"><span class="dir">(หยิบกระดาษโน้ตมาเขียน แปะลงบนปก)</span> ก็...จดใส่กระดาษเอาค่ะ</p></div>
+      <div class="line"><span class="who sfx">ภาพ</span><p class="say">กล้องดันเข้าไปเห็นกระดาษโน้ตแปะเต็มโต๊ะทั้งโต๊ะ หลายสิบแผ่น</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="scene">
+  <header><span class="tc">01:10–01:20</span><h3>หยุด!</h3><span class="en">The host bursts in</span></header>
+  <div class="scene-body">
+    <div class="blk cam">
+      <span class="blk-label l-cam">กล้อง</span>
+      <p><strong>ช็อต A — Low angle, มุมเงย</strong> ตั้งกล้องต่ำระดับเอว เงยขึ้นหาพิธีกรที่เดินเข้าเฟรม ทำให้ดูใหญ่โตเกินจริง</p>
+      <p><strong>การเปลี่ยนสี</strong> ตัดจากขาวดำเป็นสีจัดในเฟรมเดียวพอดีกับคำว่า "หยุด!" ห้ามค่อยๆ เฟด</p>
+      <p><strong>ช็อต B — Whip pan</strong> สะบัดกล้องจากพิธีกรไปที่เครื่อง Book Check-In ที่ตั้งอยู่ข้างๆ</p>
+    </div>
+    <div class="blk">
+      <div class="line"><span class="who host">พิธีกร</span><p class="say shout">หยุด!!!</p></div>
+      <div class="line"><span class="who host">พิธีกร</span><p class="say">พี่ครับ! ปัญหาแบบนี้เนี่ย... มันจบได้ตั้งนานแล้วครับ!</p></div>
+      <div class="line"><span class="who">พี่นุ่น</span><p class="say"><span class="dir">(ตกใจ)</span> คุณเป็นใครคะ</p></div>
+      <div class="line"><span class="who host">พิธีกร</span><p class="say"><span class="dir">(ไม่สนใจคำถาม หันเข้ากล้อง)</span> ขอแนะนำ... <strong>Book Check-In</strong> ครับ!</p></div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================ ACT 2 ============================ -->
+<div class="act"><span class="act-n">2</span><h2>นวัตกรรม</h2><span class="t">01:20 – 02:45</span></div>
+
+<section class="scene">
+  <header><span class="tc">01:20–01:35</span><h3>เปิดตัวสินค้า</h3><span class="en">Product reveal</span></header>
+  <div class="scene-body">
+    <div class="blk cam">
+      <span class="blk-label l-cam">กล้อง</span>
+      <p><strong>ช็อต A — Beauty shot, orbit ช้าๆ</strong> เดินกล้องวนรอบเครื่อง 180° ไฟส่องสองด้าน พื้นหลังสะอาด <em>ถ้าไม่มีสไลเดอร์ ใช้มือเดินช้าๆ แล้วทำ stabilize ตอนตัดต่อ</em></p>
+      <p><strong>ช็อต B — Medium</strong> พิธีกรยืนข้างเครื่อง มือแตะเครื่องแบบพรีเซนเตอร์ขายของ</p>
+    </div>
+    <div class="blk">
+      <div class="line"><span class="who host">พิธีกร</span><p class="say">Book Check-In คือระบบยืม-คืนหนังสืออัตโนมัติครับ!</p></div>
+      <div class="line"><span class="who host">พิธีกร</span><p class="say">ที่ทำให้ห้องสมุด <strong>ให้ยืมหนังสือภาษาอาหรับได้</strong> โดยที่ในห้องสมุด <strong>ไม่ต้องมีใครอ่านอาหรับออกเลยสักคน!</strong></p></div>
+      <div class="line"><span class="who">พี่นุ่น</span><p class="say"><span class="dir">(ไม่เชื่อ)</span> อุ๊ย เป็นไปไม่ได้หรอกค่ะ</p></div>
+      <div class="line"><span class="who host">พิธีกร</span><p class="say">เป็นไปได้สิครับ! ดูนะครับ ดูให้ดี!</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="scene">
+  <header><span class="tc">01:35–02:10</span><h3>ส่วนประกอบ</h3><span class="en">Component tour</span></header>
+  <div class="scene-body">
+    <div class="blk cam">
+      <span class="blk-label l-cam">กล้อง</span>
+      <p><strong>Macro close-up ทีละชิ้น</strong> ถ่ายใกล้มากทีละอุปกรณ์ ชิ้นละ 2–3 วินาที ตัดเร็วตามจังหวะเสียงพูด</p>
+      <p><strong>ใส่ข้อความบนจอตอนตัดต่อ</strong> ชื่ออุปกรณ์เด้งขึ้นมาพร้อมเส้นชี้ ตัวหนังสือใหญ่ สีชมพู/เหลือง แบบรายการขายของ</p>
+      <p><strong>เทคนิค</strong> ถ้ากล้องโฟกัสใกล้ไม่ได้ ให้ถ่ายห่างขึ้นแล้วครอปตอนตัดต่อ — อย่าปล่อยภาพเบลอ</p>
+    </div>
+    <div class="blk">
+      <div class="line"><span class="who host">พิธีกร</span><p class="say">หนึ่ง! <strong>กล้อง</strong> — ตาของระบบ มองหนังสือแทนคุณ</p></div>
+      <div class="line"><span class="who host">พิธีกร</span><p class="say">สอง! <strong>Raspberry Pi 5</strong> — สมองของระบบ สั่งงานทุกอย่าง</p></div>
+      <div class="line"><span class="who host">พิธีกร</span><p class="say">สาม! <strong>ESP32</strong> พร้อมเซ็นเซอร์ครบชุด — <span class="dir">(ชี้ทีละตัว)</span> เซ็นเซอร์ตรวจจับคน รู้ทันทีที่คุณวางหนังสือ! เซ็นเซอร์วัดแสง! เซ็นเซอร์วัดความหนาหนังสือ! และเซ็นเซอร์จับการสั่นสะเทือน — ใครมาเขย่าตู้ เรารู้หมดครับ!</p></div>
+      <div class="line"><span class="who host">พิธีกร</span><p class="say">สี่! <strong>ประตูรับคืนอัตโนมัติ</strong> — คืนเสร็จ ประตูเปิดเอง ไม่ต้องใช้มือ!</p></div>
+      <div class="line"><span class="who host">พิธีกร</span><p class="say">และห้า! <strong>AI อ่านปกหนังสือ</strong> กับ <strong>ฐานข้อมูลบนคลาวด์</strong> — ทุกเล่ม ทุกการยืม เก็บครบ ย้อนดูได้หมดครับ!</p></div>
+    </div>
+    <div class="blk note">
+      <span class="blk-label l-note">หมายเหตุ</span>
+      <p>ช่วงนี้คือส่วนที่เกณฑ์ให้คะแนนเรื่อง "แสดงฮาร์ดแวร์" — ต้องเห็นอุปกรณ์จริงทุกชิ้นชัดๆ อย่าใช้ภาพกราฟิกแทนของจริง</p>
+    </div>
+  </div>
+</section>
+
+<section class="scene">
+  <header><span class="tc">02:10–02:35</span><h3>แล้วสามเล่มที่เหมือนกันล่ะ?</h3><span class="en">The QR reveal</span></header>
+  <div class="scene-body">
+    <div class="blk cam">
+      <span class="blk-label l-cam">กล้อง</span>
+      <p><strong>ช็อต A — Top-down</strong> หนังสือ 3 เล่มเรียงกันเหมือนเดิม แต่คราวนี้พิธีกรวาง<strong>การ์ด QR</strong> ลงบนปกทีละใบ ช้าๆ ให้เห็นว่าแต่ละใบไม่เหมือนกัน</p>
+      <p><strong>ช็อต B — Extreme close-up</strong> ซูมเข้าที่ QR ใบเดียว เห็นรหัสตัวหนังสือใต้ QR ชัดเจน</p>
+      <p><strong>ช็อต C — Medium</strong> พิธีกรหยิบการ์ดขึ้นมาโบก แล้ววางกลับ (เน้นว่า "ไม่ได้ติดกาว")</p>
+    </div>
+    <div class="blk">
+      <div class="line"><span class="who">พี่นุ่น</span><p class="say">แล้วสามเล่มที่เหมือนกันล่ะคะ ระบบมันจะแยกออกได้ยังไง</p></div>
+      <div class="line"><span class="who host">พิธีกร</span><p class="say">โอ้โห คำถามดีมากครับพี่! คำตอบง่ายนิดเดียวครับ —</p></div>
+      <div class="line"><span class="who host">พิธีกร</span><p class="say">เราให้หนังสือ <strong>ทุกเล่ม</strong> มีรหัส QR เป็นของตัวเอง! ไม่ใช่ชื่อหนังสือนะครับ — <strong>ตัวเล่ม</strong>!</p></div>
+      <div class="line"><span class="who host">พิธีกร</span><p class="say">เล่มหนึ่ง เล่มสอง เล่มสาม — ปกเหมือนกันก็จริง แต่รหัสคนละตัว ระบบไม่มีทางสับสนครับ!</p></div>
+      <div class="line"><span class="who">พี่นุ่น</span><p class="say">แต่หนังสือห้องสมุดเอาสติกเกอร์ไปแปะไม่ได้นะคะ</p></div>
+      <div class="line"><span class="who host">พิธีกร</span><p class="say"><span class="dir">(ยิ้มกว้าง หยิบการ์ดขึ้นมาโบก)</span> ไม่ต้องแปะเลยครับ! <strong>แค่วางไว้บนปกเฉยๆ!</strong> ไม่ต้องทากาว ไม่ต้องติดเทป ไม่ทำหนังสือเสียหายแม้แต่นิดเดียว!</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="scene">
+  <header><span class="tc">02:35–02:45</span><h3>ทำงานยังไง</h3><span class="en">How the pieces talk</span></header>
+  <div class="scene-body">
+    <div class="blk cam">
+      <span class="blk-label l-cam">กล้อง</span>
+      <p><strong>ภาพกราฟิกเต็มจอ</strong> แอนิเมชันง่ายๆ: หนังสือ → กล้อง → Pi → คลาวด์ → หน้าจอ มีจุดวิ่งตามเส้น พร้อมเสียง "ปิ๊ง" ตามจังหวะ</p>
+      <p><strong>ยาวแค่ 10 วินาที</strong> อย่าอธิบายยาว คนดูแค่ต้องรู้ว่าทุกอย่างเชื่อมถึงกัน</p>
+    </div>
+    <div class="blk">
+      <div class="line"><span class="who host">พิธีกร</span><p class="say">วางหนังสือ! กล้องอ่าน! ส่งขึ้นคลาวด์! ขึ้นจอทันที! <strong>ไม่ถึงวินาที!</strong></p></div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================ ACT 3 ============================ -->
+<div class="act"><span class="act-n">3</span><h2>สาธิตของจริง</h2><span class="t">02:45 – 04:40</span></div>
+
+<div class="callout">
+  <p><strong>องก์นี้ถ่ายของจริงทั้งหมด ห้ามตัดต่อโกง</strong> — ให้เห็นว่ากดแล้วเกิดอะไรขึ้นจริงๆ ถ่ายแต่ละจังหวะเผื่อไว้หลายเทค แล้วค่อยเลือกเทคที่ระบบตอบเร็วที่สุดตอนตัดต่อ</p>
+  <p><strong>หน้าจอเว็บ</strong> ให้ <strong>อัดหน้าจอแยก</strong> (screen record) แล้วเอามาซ้อนตอนตัดต่อ อย่าถ่ายจอด้วยกล้อง เพราะจะเกิดลายมัวเร่และอ่านไม่ออก</p>
+</div>
+
+<section class="scene">
+  <header><span class="tc">02:45–03:35</span><h3>ลงทะเบียนหนังสือเล่มใหม่</h3><span class="en">Register — the main demo</span></header>
+  <div class="scene-body">
+    <div class="blk cam">
+      <span class="blk-label l-cam">กล้อง</span>
+      <p><strong>ช็อต A — Medium wide</strong> เห็นพี่นุ่น เครื่อง และจอในเฟรมเดียว เพื่อพิสูจน์ว่าไม่ได้ตัดต่อ</p>
+      <p><strong>ช็อต B — Close-up ไฟสถานะ</strong> ตอนไฟเปลี่ยนเป็น<strong>แดง</strong> (กำลังสแกน) แล้วเป็น<strong>เขียว</strong> (เสร็จ) — จังหวะนี้สำคัญ ถ่ายใกล้ๆ</p>
+      <p><strong>ช็อต C — Screen record</strong> หน้าจอขึ้น "หนังสือเล่มใหม่" พร้อมชื่อภาษาอาหรับที่ AI อ่านมาให้</p>
+      <p><strong>ช็อต D — Close-up ใบหน้าพี่นุ่น</strong> สีหน้าเปลี่ยนจากไม่เชื่อเป็นทึ่ง</p>
+    </div>
+    <div class="blk">
+      <div class="line"><span class="who host">พิธีกร</span><p class="say">พี่นุ่นครับ! ลองเองเลยครับ! เอาเล่มที่พี่อ่านไม่ออกเมื่อกี้มาวางเลย!</p></div>
+      <div class="line"><span class="who sfx">ภาพ</span><p class="say">พี่นุ่นวางหนังสือ (มีการ์ด QR วางบนปก) ลงบนแท่น — ไฟสถานะเปลี่ยนเป็นสีแดง</p></div>
+      <div class="line"><span class="who host">พิธีกร</span><p class="say">เซ็นเซอร์จับได้แล้วครับ! กล้องกำลังอ่าน!</p></div>
+      <div class="line"><span class="who sfx">ภาพ</span><p class="say">ไฟเปลี่ยนเป็นเขียว · หน้าจอขึ้น "หนังสือเล่มใหม่" พร้อมชื่อภาษาอาหรับ</p></div>
+      <div class="line"><span class="who">พี่นุ่น</span><p class="say"><span class="dir">(ตาโต)</span> เฮ้ย... มันขึ้นชื่อหนังสือมาให้เลยอ่ะ</p></div>
+      <div class="line"><span class="who host">พิธีกร</span><p class="say">ใช่ครับ! AI อ่านปกให้เรียบร้อย! พี่แค่ดูว่าถูกมั้ย แล้วกดบันทึกครับ!</p></div>
+      <div class="line"><span class="who">พี่นุ่น</span><p class="say"><span class="dir">(กดปุ่มบันทึก)</span> แค่นี้เองเหรอคะ</p></div>
+      <div class="line"><span class="who host">พิธีกร</span><p class="say">แค่นี้เองครับ! หนังสือที่ไม่เคยอยู่ในระบบมาเป็นสิบปี — <strong>ลงทะเบียนเสร็จใน 10 วินาที!</strong></p></div>
+    </div>
+  </div>
+</section>
+
+<section class="scene">
+  <header><span class="tc">03:35–04:10</span><h3>ยืม — และหมัดเด็ดเล่มที่สอง</h3><span class="en">Borrow, and the second-copy payoff</span></header>
+  <div class="scene-body">
+    <div class="blk cam">
+      <span class="blk-label l-cam">กล้อง</span>
+      <p><strong>ช็อต A — OTS จากหลังไหล่ภูมิ</strong> เห็นมือพิมพ์ชื่อบนจอ</p>
+      <p><strong>ช็อต B — Screen record</strong> หน้าจอ "ยืมหนังสือ" → กดยืม → ขึ้นข้อความสำเร็จ</p>
+      <p><strong>ช็อต C — Top-down</strong> <em>ช็อตสำคัญที่สุดของวิดีโอ</em> — วางเล่มที่ 1 กับเล่มที่ 2 ติดกันในเฟรมเดียว ให้คนดูเห็นชัดว่าปกเหมือนกันเป๊ะ แล้วตัดไปที่จอที่ขึ้นคนละสถานะ</p>
+      <p><strong>ช็อต D — Medium</strong> พี่นุ่นฉีกกระดาษโน้ตทิ้งลงถังขยะ (สโลว์โมชันนิดหน่อย)</p>
+    </div>
+    <div class="blk">
+      <div class="line"><span class="who sfx">ภาพ</span><p class="say">ภูมิวางหนังสือเล่มเดิม → จอขึ้นหน้า "ยืมหนังสือ" → พิมพ์ชื่อ → กดยืม → สำเร็จ</p></div>
+      <div class="line"><span class="who host">พิธีกร</span><p class="say">ยืมเรียบร้อยครับ! กำหนดคืน 7 วัน! <span class="dir">(หันเข้ากล้อง)</span> <strong>แต่เดี๋ยวก่อนครับ!</strong></p></div>
+      <div class="line"><span class="who host">พิธีกร</span><p class="say"><span class="dir">(หยิบเล่มที่ 2 ที่หน้าตาเหมือนกันเป๊ะ)</span> เล่มนี้! ปกเหมือนกัน! ชื่อเหมือนกัน! หนาเท่ากัน!</p></div>
+      <div class="line"><span class="who host">พิธีกร</span><p class="say">ถ้าเป็นระบบเดิมนะครับ มันจะนึกว่าเป็นเล่มเดียวกัน แล้วเด้งหน้า "คืนหนังสือ" ขึ้นมาทันที!</p></div>
+      <div class="line"><span class="who sfx">ภาพ</span><p class="say">วางเล่มที่ 2 ลงบนแท่น → จอขึ้น <strong>"ยืมหนังสือ"</strong> ไม่ใช่ "คืนหนังสือ"</p></div>
+      <div class="line"><span class="who host">พิธีกร</span><p class="say">แต่ดูสิครับ! ระบบรู้เลยว่าเป็น<strong>คนละเล่ม</strong>! ยืมได้ตามปกติ!</p></div>
+      <div class="line"><span class="who">พี่นุ่น</span><p class="say"><span class="dir">(ฉีกกระดาษโน้ตทิ้ง)</span> ไม่ต้องมานั่งจดกระดาษแล้วค่ะ</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="scene">
+  <header><span class="tc">04:10–04:40</span><h3>คืนเกินกำหนด</h3><span class="en">Overdue return</span></header>
+  <div class="scene-body">
+    <div class="blk cam">
+      <span class="blk-label l-cam">กล้อง</span>
+      <p><strong>ช็อต A — Screen record</strong> จอขึ้น "เกินกำหนด 3 วัน — ค่าปรับ 30 บาท" ตัวเลขใหญ่ชัด</p>
+      <p><strong>ช็อต B — Close-up ประตู servo</strong> ตั้งกล้องระดับเดียวกับประตู ถ่ายตอนประตูเปิด <em>ช็อตนี้ต้องคมและเห็นการเคลื่อนไหวชัด เพราะเป็นหลักฐานว่ามี actuator จริง</em></p>
+      <p><strong>ช็อต C — Medium</strong> ภูมิหย่อนหนังสือเข้าช่อง</p>
+      <p><strong>ช็อต D — Screen record แดชบอร์ด</strong> กวาดให้เห็นรายการหนังสือ รายการยืม และกราฟเซ็นเซอร์แบบเรียลไทม์ (3–4 วินาที)</p>
+    </div>
+    <div class="blk">
+      <div class="line"><span class="who">ภูมิ</span><p class="say"><span class="dir">(ทำหน้าผิด)</span> พี่ครับ... ผมคืนเลยกำหนดมาสามวันอ่ะครับ</p></div>
+      <div class="line"><span class="who sfx">ภาพ</span><p class="say">วางหนังสือ → จอขึ้น "เกินกำหนด 3 วัน · ค่าปรับ 30 บาท"</p></div>
+      <div class="line"><span class="who host">พิธีกร</span><p class="say">ระบบคิดค่าปรับให้เองเลยครับ! วันละ 10 บาท ไม่ต้องมานั่งนับปฏิทินเองแล้ว!</p></div>
+      <div class="line"><span class="who sfx">ภาพ</span><p class="say">ภูมิจ่ายเงิน → พี่นุ่นกดยืนยัน → <strong>ประตูเปิดอัตโนมัติ</strong> → ภูมิหย่อนหนังสือลงไป</p></div>
+      <div class="line"><span class="who host">พิธีกร</span><p class="say">จ่ายค่าปรับ! ประตูเปิด! หนังสือกลับเข้าระบบ! <strong>อัตโนมัติทั้งหมดครับ!</strong></p></div>
+      <div class="line"><span class="who host">พิธีกร</span><p class="say"><span class="dir">(ชี้ไปที่จอแดชบอร์ด)</span> และทุกอย่างที่เกิดขึ้นเมื่อกี้ บันทึกไว้หมดแล้วครับ — ย้อนดูได้ทุกเล่ม ทุกคน ทุกวินาที!</p></div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================ CLOSE ============================ -->
+<div class="act"><span class="act-n">4</span><h2>ปิดท้าย</h2><span class="t">04:40 – 05:00</span></div>
+
+<section class="scene">
+  <header><span class="tc">04:40–05:00</span><h3>ปิดการขาย</h3><span class="en">The hard close</span></header>
+  <div class="scene-body">
+    <div class="blk cam">
+      <span class="blk-label l-cam">กล้อง</span>
+      <p><strong>ช็อต A — Wide</strong> ทั้งสามคนยืนเรียงหน้าเครื่อง ยิ้มกว้าง มองกล้องตรงๆ แบบโฆษณา</p>
+      <p><strong>ช็อต B — ข้อความปิดท้าย</strong> โลโก้ Book Check-In + ชื่อวิชาและชื่อสมาชิกกลุ่ม ค้างไว้ 4 วินาที</p>
+    </div>
+    <div class="blk">
+      <div class="line"><span class="who host">พิธีกร</span><p class="say"><strong>Book Check-In!</strong> ห้องสมุดที่อ่านภาษาอาหรับไม่ออก... ก็ให้ยืมหนังสืออาหรับได้!</p></div>
+      <div class="line"><span class="who">พี่นุ่น</span><p class="say">แล้วเครื่องนี้ราคาเท่าไหร่คะ</p></div>
+      <div class="line"><span class="who host">พิธีกร</span><p class="say"><span class="dir">(เงียบไปสองวินาที)</span> ...ฟรีครับ เป็นโปรเจกต์นักศึกษา</p></div>
+      <div class="line"><span class="who">พี่นุ่น + ภูมิ</span><p class="say"><span class="dir">(หันเข้ากล้อง พูดพร้อมกัน)</span> <strong>Book Check-In!</strong></p></div>
+    </div>
+  </div>
+</section>
+
+
+<h2 class="sec">ต้องมีในวิดีโอ ไม่งั้นเสียคะแนน</h2>
+<p>เกณฑ์ข้อ 15 ให้คะแนนที่ "แสดงให้เห็น IoT Hardware, Application และ Systems" ใช้ตารางนี้เช็กก่อนตัดต่อจบ</p>
+<div class="tablewrap">
+  <table>
+    <thead><tr><th>ต้องเห็น</th><th>อยู่ในฉาก</th></tr></thead>
+    <tbody>
+      <tr><td>อุปกรณ์ฮาร์ดแวร์จริงทุกชิ้น</td><td>01:35 — ทัวร์ส่วนประกอบ</td></tr>
+      <tr><td>กล้องกับการอ่าน QR</td><td>02:45 — ลงทะเบียน</td></tr>
+      <tr><td>เซ็นเซอร์ทำงานจริง (ไฟเปลี่ยนสีตอนวางหนังสือ)</td><td>02:45 — ไฟแดง/เขียว</td></tr>
+      <tr><td><strong>Actuator</strong> — ประตู servo ขยับจริง</td><td>04:10 — ประตูเปิด</td></tr>
+      <tr><td>AI อ่านปกหนังสือ</td><td>02:45 — ชื่ออาหรับขึ้นบนจอ</td></tr>
+      <tr><td>หน้าเว็บ / แอปพลิเคชัน</td><td>02:45, 03:35, 04:10</td></tr>
+      <tr><td>แดชบอร์ด + ข้อมูลย้อนหลัง</td><td>04:10 — ช็อต D</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2 class="sec">เคล็ดลับถ่ายทำ</h2>
+<ul>
+  <li><strong>เสียงสำคัญกว่าภาพ</strong> ถ้าเสียงพูดไม่ชัด คนดูจะรู้สึกว่าวิดีโอห่วยทันที ถ้ามีไมค์หนีบให้ใช้ ถ้าไม่มี ให้อัดเสียงด้วยมือถืออีกเครื่องวางใกล้ๆ นักแสดง แล้วซิงก์ตอนตัดต่อ</li>
+  <li><strong>ถ่ายเผื่อ 3 วินาที</strong> ทุกช็อต กดอัดก่อนพูด 3 วินาที และอัดต่ออีก 3 วินาทีหลังพูดจบ จะตัดต่อง่ายขึ้นมาก</li>
+  <li><strong>องก์ 1 ห้ามขยับกล้อง</strong> ความนิ่งและความเงียบคือสิ่งที่ทำให้ตอนพิธีกรโผล่มาแล้วตลก ถ้าองก์ 1 สนุกอยู่แล้ว มุกจะไม่ทำงาน</li>
+  <li><strong>พิธีกรต้องดังเกินพอดี</strong> บอกนักแสดงให้เล่นเกินจริงกว่าที่คิดว่าพอ เพราะพอตัดต่อแล้วมันจะดูพอดีเสมอ</li>
+  <li><strong>ถ่ายช็อตสำรองไว้</strong> โดยเฉพาะช็อตประตูเปิดและไฟเปลี่ยนสี ถ่ายเผื่อ 4–5 เทค เพราะเป็นช็อตที่พึ่งฮาร์ดแวร์</li>
+  <li><strong>ตัวเลขเก็บไว้ในสไลด์</strong> วิดีโอไม่ต้องใส่ตัวเลขความแม่นยำ ให้ไปอยู่ในพรีเซนต์แทน วิดีโอทำหน้าที่ขายของกับโชว์ของจริงพอ</li>
+</ul>
+
+<p class="footnote">สคริปต์นี้คุมความยาวไว้ที่ 5:00 พอดี ถ้าถ่ายจริงแล้วยาวเกิน ให้ตัดฉาก 02:35 (ภาพกราฟิกอธิบายระบบ) ออกก่อน เพราะเป็นฉากเดียวที่ไม่มีของจริงให้ดู</p>
+
+</div>
