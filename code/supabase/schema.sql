@@ -416,6 +416,14 @@ grant select on book, borrow, telemetry, v_open_loan, app_setting to anon, authe
 -- kiosk marks rows handled, and the Check tab simulates scans.
 grant select, insert, update on scan_event to anon, authenticated;
 
+-- The Pi's sb_secret_ key is the service_role. Some projects don't grant it
+-- table privileges automatically (403 42501 on every Pi write), so say so
+-- explicitly. See also migration_service_role_grants.sql.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on book, borrow, scan_event, telemetry, app_setting to service_role;
+grant usage, select on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
+
 
 -- ============================================================================
 -- Row Level Security
