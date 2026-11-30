@@ -1,0 +1,58 @@
+import sys
+import types
+import unittest
+from unittest import mock
+
+try:
+    import requests  # noqa: F401
+except ImportError:        # dev machines without the Pi's packages
+    sys.modules["requests"] = types.ModuleType("requests")
+
+import config
+from db import supabase_rest as sr
+
+
+def _resp(rows):
+    r = mock.Mock()
+    r.json.return_value = rows
+    r.raise_for_status.return_value = None
+    return r
+
+
+class ScanDedupe(unittest.TestCase):
+    def setUp(self):
+        p = mock.patch.object(config, "SUPABASE_URL", "https://x.supabase.co")
+        k = mock.patch.object(config, "SUPABASE_SERVICE_KEY", "sb_secret_abc")
+        p.start(); k.start()
+        self.addCleanup(p.stop); self.addCleanup(k.stop)
+        self.get = mock.patch.object(sr.requests, "get", create=True).start()
+        self.post = mock.patch.object(sr.requests, "post", create=True).start()
+        self.addCleanup(mock.patch.stopall)
+
+    def test_same_qr_still_pending_reuses_the_row(self):
+        self.get.return_value = _resp([{"id": 17}])
+        self.assertEqual(sr.insert_scan_event(raw_qr="CU-1", bookid="CU-1"), 17)
+        self.post.assert_not_called()
+        params = self.get.call_args.kwargs["params"]
+        self.assertEqual(params["raw_qr"], "eq.CU-1")
+        self.assertEqual(params["handled"], "eq.false")
+
+    def test_handled_or_old_scan_gets_a_new_row(self):
+        self.get.return_value = _resp([])
+        self.post.return_value = _resp([{"id": 21}])
+        self.assertEqual(sr.insert_scan_event(raw_qr="CU-1"), 21)
+        self.post.assert_called_once()
+
+    def test_unreadable_scan_is_never_deduplicated(self):
+        self.post.return_value = _resp([{"id": 22}])
+        self.assertEqual(sr.insert_scan_event(note="no_qr_found"), 22)
+        self.get.assert_not_called()
+
+    def test_lookup_failure_still_records_the_scan(self):
+        self.get.side_effect = RuntimeError("network")
+        self.post.return_value = _resp([{"id": 23}])
+        self.assertEqual(sr.insert_scan_event(raw_qr="CU-1"), 23)
+
+
+if __name__ == "__main__":
+    unittest.main()

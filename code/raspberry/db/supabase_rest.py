@@ -15,6 +15,7 @@ configured yet, so the gateway still boots and streams on a dev machine.
 """
 from __future__ import annotations
 import logging
+from datetime import datetime, timedelta, timezone
 import requests
 
 import config
@@ -103,6 +104,36 @@ def get_research_mode() -> str:
     return value
 
 
+DUPLICATE_WINDOW_S = 60
+
+
+def _pending_scan_id(raw_qr: str | None) -> int | None:
+    """Id of a scan of the same QR that the kiosk has not handled yet and that is
+    less than DUPLICATE_WINDOW_S old, else None. Scanning the same book again
+    while its first scan is still on screen must not stack a second row. Once the
+    kiosk has handled a scan (handled=true) the next scan is a new action (e.g. the
+    return after a borrow) and gets its own row. Any lookup failure means "no
+    duplicate": recording a scan matters more than de-duplicating it."""
+    if not raw_qr:
+        return None
+    since = datetime.now(timezone.utc) - timedelta(seconds=DUPLICATE_WINDOW_S)
+    try:
+        response = requests.get(
+            _url("scan_event"),
+            headers=_headers(),
+            params={"raw_qr": f"eq.{raw_qr}", "handled": "eq.false",
+                    "created_at": f"gte.{since.isoformat()}",
+                    "select": "id", "order": "id.desc", "limit": "1"},
+            timeout=TIMEOUT_S,
+        )
+        response.raise_for_status()
+        rows = response.json()
+        return rows[0]["id"] if rows else None
+    except Exception:
+        log.warning("duplicate-scan lookup failed — recording the scan anyway", exc_info=True)
+        return None
+
+
 def insert_scan_event(**fields) -> int | None:
     """Records one camera trigger. Returns the new row's id so a background
     title check can PATCH it later. Nulls are dropped so the table's own
@@ -110,6 +141,11 @@ def insert_scan_event(**fields) -> int | None:
     if not enabled():
         return None
     payload = {k: v for k, v in fields.items() if v is not None}
+    pending = _pending_scan_id(payload.get("raw_qr"))
+    if pending is not None:
+        log.info("scan of %s: row %s is still waiting for the kiosk — not adding a duplicate",
+                 payload["raw_qr"], pending)
+        return pending
     response = requests.post(
         _url("scan_event"),
         headers=_headers({"Prefer": "return=representation"}),
