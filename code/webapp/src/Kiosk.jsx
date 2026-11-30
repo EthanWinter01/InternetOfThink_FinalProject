@@ -2,24 +2,110 @@
  *
  * Nothing here writes state on its own: every path below ends in a person
  * pressing something. That is the whole reason a misread is now recoverable
- * instead of destructive.
+ * instead of destructive. (Screen choice lives in useLatestScan.js and the
+ * database calls in supabase.js — both unchanged; this file is presentation.)
  */
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useTranslation } from "react-i18next";
 import { SCREEN, useLatestScan } from "./useLatestScan";
 import { registerCopy, borrowCopy, returnCopy } from "./supabase";
 import { publishGateOpen } from "./mqtt";
+import { BookTitle, Icon, IdBadge } from "./components/bits";
+import { fmtDate, fmtMoney } from "./lib/format";
+import { parseBookId, pick } from "./lib/bookid";
 
 const STREAM_URL = import.meta.env.VITE_GATEWAY_STREAM_URL || "http://127.0.0.1:8000/stream";
+// Must match IDLE_AFTER_MS in useLatestScan.js. Display only — the real
+// timer lives there.
+const IDLE_S = 60;
 
-function CameraFeed() {
+function CameraFeed({ compact = false }) {
+  const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
-  if (failed) {
-    return <div className="feed-offline">Camera stream unreachable — check VITE_GATEWAY_STREAM_URL</div>;
-  }
-  return <img className="feed" src={STREAM_URL} alt="Live camera" onError={() => setFailed(true)} />;
+  return (
+    <figure className={`feed-frame ${compact ? "compact" : ""}`}>
+      <span className={`chip ${failed ? "chip-muted" : "chip-live"}`}>
+        <span className="chip-dot" /> {failed ? t("kiosk.feedOffline") : t("kiosk.feedLive")}
+      </span>
+      {failed ? (
+        <div className="feed-offline">
+          <Icon name="scan" size={36} />
+          <span>{t("kiosk.feedOfflineHint")}</span>
+        </div>
+      ) : (
+        <img className="feed" src={STREAM_URL} alt={t("kiosk.feedLive")} onError={() => setFailed(true)} />
+      )}
+    </figure>
+  );
+}
+
+/** The idle illustration: a book on the plate and a pink sweep reading its card. */
+function ScanSweep() {
+  const reduce = useReducedMotion();
+  return (
+    <div className="sweep" aria-hidden="true">
+      <svg viewBox="0 0 240 180">
+        <rect x="20" y="150" width="200" height="10" rx="5" className="sweep-plate" />
+        <rect x="58" y="34" width="124" height="116" rx="6" className="sweep-book" />
+        <rect x="58" y="34" width="14" height="116" rx="3" className="sweep-spine" />
+        <rect x="86" y="54" width="70" height="7" rx="3.5" className="sweep-line" />
+        <rect x="94" y="68" width="54" height="5" rx="2.5" className="sweep-line soft" />
+        <g transform="translate(138 106)">
+          <rect width="34" height="34" rx="3" className="sweep-card" />
+          {[[4, 4], [20, 4], [4, 20]].map(([x, y]) => (
+            <rect key={`${x}${y}`} x={x} y={y} width="10" height="10" rx="1.5" className="sweep-finder" />
+          ))}
+          <rect x="20" y="20" width="4" height="4" className="sweep-finder" />
+          <rect x="26" y="24" width="4" height="6" className="sweep-finder" />
+        </g>
+      </svg>
+      {!reduce && <span className="sweep-beam" />}
+    </div>
+  );
+}
+
+/** A ring that drains over the 60 s before the kiosk goes back to idle. */
+function Countdown({ scanId }) {
+  const { t } = useTranslation();
+  const [left, setLeft] = useState(IDLE_S);
+  useEffect(() => {
+    setLeft(IDLE_S);
+    const started = Date.now();
+    const timer = setInterval(() => setLeft(Math.max(0, IDLE_S - Math.floor((Date.now() - started) / 1000))), 250);
+    return () => clearInterval(timer);
+  }, [scanId]);
+  const c = 2 * Math.PI * 15;
+  return (
+    <div className="countdown" title={t("kiosk.backIn", { s: left })}>
+      <svg viewBox="0 0 36 36" aria-hidden="true">
+        <circle cx="18" cy="18" r="15" className="cd-track" />
+        <circle cx="18" cy="18" r="15" className="cd-fill" strokeDasharray={c} strokeDashoffset={c * (1 - left / IDLE_S)} />
+      </svg>
+      <span>{t("kiosk.backIn", { s: left })}</span>
+    </div>
+  );
+}
+
+function Screen({ k, tone = "", children }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.section
+      key={k}
+      className={`screen ${tone}`}
+      initial={reduce ? false : { opacity: 0, y: 24, scale: 0.985 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={reduce ? { opacity: 1 } : { opacity: 0, y: -16 }}
+      transition={{ duration: 0.35, ease: [0.2, 0.7, 0.2, 1] }}
+    >
+      {children}
+    </motion.section>
+  );
 }
 
 export default function Kiosk() {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
   const { screen, scan, book, loan, error, setError, dismiss } = useLatestScan();
   const [busy, setBusy] = useState(false);
   const [borrower, setBorrower] = useState("");
@@ -52,179 +138,229 @@ export default function Kiosk() {
     }
   }
 
-  if (done) {
-    return (
-      <main className="kiosk ok">
-        <h1>{done}</h1>
-        <p className="muted">Returning to the start…</p>
-      </main>
-    );
-  }
-
-  if (screen === SCREEN.IDLE) {
-    return (
-      <main className="kiosk">
-        <h1>Place your book on the plate</h1>
-        <p className="muted">Make sure the QR card is facing up and not covering the title.</p>
-        <CameraFeed />
-      </main>
-    );
-  }
+  const working = <>{t("kiosk.working")}</>;
+  const key = done ? `done-${scan?.id}` : `${screen}-${scan?.id ?? "none"}`;
 
   return (
-    <main className="kiosk">
-      {error && <div className="banner err">{error}</div>}
+    <main className="page kiosk">
+      <AnimatePresence mode="wait">
+        {done ? (
+          <Screen k={key} tone="screen-ok">
+            <motion.svg className="done-check" viewBox="0 0 52 52" aria-hidden="true">
+              <motion.circle cx="26" cy="26" r="23" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5 }} />
+              <motion.path d="M15 27l7 7 15-16" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.4, delay: 0.35 }} />
+            </motion.svg>
+            <h1>{done}</h1>
+            <p className="muted">{t("kiosk.returning")}</p>
+          </Screen>
+        ) : screen === SCREEN.IDLE ? (
+          <Screen k={key} tone="screen-idle">
+            <div className="idle-grid">
+              <div className="idle-copy">
+                <span className="eyebrow">{t("kiosk.eyebrow")}</span>
+                <h1 className="display">{t("kiosk.idleTitle")}</h1>
+                <p className="lead">{t("kiosk.idleHint")}</p>
+                <ol className="steps">
+                  {["step1", "step2", "step3"].map((s, i) => (
+                    <li key={s} style={{ animationDelay: `${0.15 + i * 0.12}s` }}>
+                      <span className="step-n">{i + 1}</span>{t(`kiosk.${s}`)}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <ScanSweep />
+            </div>
+            <CameraFeed />
+          </Screen>
+        ) : (
+          <Screen k={key} tone={screen === SCREEN.PAY_FINE ? "screen-alert" : ""}>
+            <div className="screen-top">
+              <span className="eyebrow">
+                {screen === SCREEN.UNREADABLE ? "A" : screen === SCREEN.REGISTER ? "B"
+                  : screen === SCREEN.BORROW ? "C" : screen === SCREEN.RETURN ? "D" : "E"}
+              </span>
+              <Countdown scanId={scan?.id} />
+            </div>
 
-      {/* ---------- A. nothing decoded ---------- */}
-      {screen === SCREEN.UNREADABLE && (
-        <>
-          <h1>We couldn&apos;t read the code</h1>
-          <p>
-            {scan?.note === "multiple_qr_in_frame"
-              ? "More than one code is in view. Please leave just one book on the plate."
-              : "Straighten the card so the whole code is flat and visible, then try again."}
-          </p>
-          <CameraFeed />
-          <div className="actions">
-            <button onClick={dismiss}>Start over</button>
-          </div>
-        </>
-      )}
+            {error && <div className="banner banner-err" role="alert"><Icon name="alert" /> {error}</div>}
 
-      {/* ---------- B. a code we don't know yet ---------- */}
-      {screen === SCREEN.REGISTER && (
-        <>
-          <h1>New book</h1>
-          <p>
-            Code <code>{scan?.raw_qr}</code> isn&apos;t registered yet. Check the title and save it.
-          </p>
-          <label>
-            Title
-            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title on the cover" />
-          </label>
-          {scan?.ocr_title && (
-            <p className="muted">
-              Suggested by the camera{typeof scan.ocr_confidence === "number" && ` (confidence ${scan.ocr_confidence.toFixed(2)})`} — edit it if it&apos;s wrong.
-            </p>
-          )}
-          <div className="actions">
-            <button
-              className="primary"
-              disabled={busy || !title.trim()}
-              onClick={() =>
-                run(
-                  () => registerCopy({ bookid: scan.raw_qr, title: title.trim(), thickness: scan.thickness_mm }),
-                  "Registered. Scan it again to borrow."
-                )
-              }
-            >
-              {busy ? "Saving…" : "Save book"}
-            </button>
-            <button onClick={dismiss}>Cancel</button>
-          </div>
-        </>
-      )}
+            {/* ---------- A. nothing decoded ---------- */}
+            {screen === SCREEN.UNREADABLE && (
+              <>
+                <h1>{t("kiosk.a.title")}</h1>
+                <p className="lead">{scan?.note === "multiple_qr_in_frame" ? t("kiosk.a.multi") : t("kiosk.a.flat")}</p>
+                <CameraFeed compact />
+                <div className="actions">
+                  <button className="btn btn-primary" onClick={dismiss}>{t("kiosk.a.button")}</button>
+                </div>
+              </>
+            )}
 
-      {/* ---------- C. available -> borrow ---------- */}
-      {screen === SCREEN.BORROW && (
-        <>
-          <h1>Borrow this book</h1>
-          <BookFacts book={book} scan={scan} />
-          <label>
-            Your name
-            <input value={borrower} onChange={(e) => setBorrower(e.target.value)} placeholder="Name" autoFocus />
-          </label>
-          <p className="muted">Due 7 days from today.</p>
-          <div className="actions">
-            <button
-              className="primary"
-              disabled={busy || !borrower.trim()}
-              onClick={() =>
-                run(
-                  () => borrowCopy({ bookid: book.bookid, borrower: borrower.trim() }),
-                  "Borrowed. Please take your book."
-                )
-              }
-            >
-              {busy ? "Working…" : "Borrow"}
-            </button>
-            <button onClick={dismiss}>Cancel</button>
-          </div>
-        </>
-      )}
+            {/* ---------- B. a code we don't know yet ---------- */}
+            {screen === SCREEN.REGISTER && (
+              <>
+                <h1>{t("kiosk.b.title")}</h1>
+                <p className="lead">{t("kiosk.b.body")}</p>
+                <div className="catalog-card">
+                  <span className="cc-label">{t("kiosk.b.code")}</span>
+                  <IdBadge id={scan?.raw_qr} size="lg" />
+                  <CodeMeaning id={scan?.raw_qr} lang={lang} />
+                </div>
+                <label className="field">
+                  <span>{t("kiosk.b.titleLabel")}</span>
+                  <input dir="auto" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("kiosk.b.placeholder")} />
+                </label>
+                {scan?.ocr_title && (
+                  <p className="muted hint">
+                    <Icon name="scan" size={14} /> {t("kiosk.b.suggested")}
+                    {typeof scan.ocr_confidence === "number" && ` (${t("kiosk.b.confidence", { c: scan.ocr_confidence.toFixed(2) })})`}
+                  </p>
+                )}
+                <div className="actions">
+                  <button
+                    className="btn btn-primary"
+                    disabled={busy || !title.trim()}
+                    onClick={() =>
+                      run(
+                        () => registerCopy({ bookid: scan.raw_qr, title: title.trim(), thickness: scan.thickness_mm }),
+                        t("kiosk.b.done")
+                      )
+                    }
+                  >
+                    {busy ? t("kiosk.b.saving") : t("kiosk.b.save")}
+                  </button>
+                  <button className="btn" onClick={dismiss}>{t("common.cancel")}</button>
+                </div>
+              </>
+            )}
 
-      {/* ---------- D. checked out, on time -> return ---------- */}
-      {screen === SCREEN.RETURN && (
-        <>
-          <h1>Return this book</h1>
-          <BookFacts book={book} scan={scan} />
-          <p>
-            Borrowed by <strong>{loan?.borrower_name}</strong>, due {fmtDate(loan?.due_at)}.
-          </p>
-          <p className="muted">If that isn&apos;t this book, press Cancel — the card may be on the wrong copy.</p>
-          <div className="actions">
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={() =>
-                run(() => returnCopy({ bookid: book.bookid }), "Returned. The bin is open.", { openGate: true })
-              }
-            >
-              {busy ? "Working…" : "Return"}
-            </button>
-            <button onClick={dismiss}>Cancel</button>
-          </div>
-        </>
-      )}
+            {/* ---------- C. available -> borrow ---------- */}
+            {screen === SCREEN.BORROW && (
+              <>
+                <h1>{t("kiosk.c.title")}</h1>
+                <BookFacts book={book} scan={scan} />
+                <label className="field">
+                  <span>{t("kiosk.c.nameLabel")}</span>
+                  <input dir="auto" value={borrower} onChange={(e) => setBorrower(e.target.value)} placeholder={t("kiosk.c.namePlaceholder")} autoFocus />
+                </label>
+                <p className="muted hint"><Icon name="clock" size={14} /> {t("kiosk.c.due")}</p>
+                <div className="actions">
+                  <button
+                    className="btn btn-primary"
+                    disabled={busy || !borrower.trim()}
+                    onClick={() =>
+                      run(
+                        () => borrowCopy({ bookid: book.bookid, borrower: borrower.trim() }),
+                        t("kiosk.c.done")
+                      )
+                    }
+                  >
+                    {busy ? working : t("kiosk.c.button")}
+                  </button>
+                  <button className="btn" onClick={dismiss}>{t("common.cancel")}</button>
+                </div>
+              </>
+            )}
 
-      {/* ---------- E. overdue -> pay, then return ---------- */}
-      {screen === SCREEN.PAY_FINE && (
-        <>
-          <h1>This book is overdue</h1>
-          <BookFacts book={book} scan={scan} />
-          <p>
-            Borrowed by <strong>{loan?.borrower_name}</strong>, due {fmtDate(loan?.due_at)}.
-          </p>
-          <p className="fine">
-            {loan?.days_overdue} {loan?.days_overdue === 1 ? "day" : "days"} late — {loan?.fine_due_thb} THB
-          </p>
-          <p className="muted">A librarian confirms payment before the book can be returned.</p>
-          <div className="actions">
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={() =>
-                run(
-                  () => returnCopy({ bookid: book.bookid, finePaid: true }),
-                  "Paid and returned. The bin is open.",
-                  { openGate: true }
-                )
-              }
-            >
-              {busy ? "Working…" : "Payment received — return"}
-            </button>
-            <button onClick={dismiss}>Cancel</button>
-          </div>
-        </>
-      )}
+            {/* ---------- D. checked out, on time -> return ---------- */}
+            {screen === SCREEN.RETURN && (
+              <>
+                <h1>{t("kiosk.d.title")}</h1>
+                <BookFacts book={book} scan={scan} stamp={<DueStamp due={loan?.due_at} lang={lang} />} />
+                <p className="loan-line">
+                  {t("kiosk.d.borrowedBy")} <strong dir="auto">{loan?.borrower_name}</strong> · {t("kiosk.d.dueOn")} {fmtDate(loan?.due_at, lang)}
+                </p>
+                <p className="muted hint"><Icon name="alert" size={14} /> {t("kiosk.d.wrongCard")}</p>
+                <div className="actions">
+                  <button
+                    className="btn btn-primary"
+                    disabled={busy}
+                    onClick={() =>
+                      run(() => returnCopy({ bookid: book.bookid }), t("kiosk.d.done"), { openGate: true })
+                    }
+                  >
+                    {busy ? working : t("kiosk.d.button")}
+                  </button>
+                  <button className="btn" onClick={dismiss}>{t("common.cancel")}</button>
+                </div>
+              </>
+            )}
+
+            {/* ---------- E. overdue -> pay, then return ---------- */}
+            {screen === SCREEN.PAY_FINE && (
+              <>
+                <h1>{t("kiosk.e.title")}</h1>
+                <BookFacts book={book} scan={scan} stamp={<DueStamp due={loan?.due_at} lang={lang} overdue />} />
+                <p className="loan-line">
+                  {t("kiosk.d.borrowedBy")} <strong dir="auto">{loan?.borrower_name}</strong> · {t("kiosk.d.dueOn")} {fmtDate(loan?.due_at, lang)}
+                </p>
+                <div className="fine">
+                  <span className="fine-days">{t("kiosk.e.late", { count: loan?.days_overdue ?? 0 })}</span>
+                  <span className="fine-amount">
+                    {fmtMoney(loan?.fine_due_thb, lang)} <small>{t("common.thb")}</small>
+                  </span>
+                </div>
+                <p className="muted hint">{t("kiosk.e.librarian")}</p>
+                <div className="actions">
+                  <button
+                    className="btn btn-primary"
+                    disabled={busy}
+                    onClick={() =>
+                      run(
+                        () => returnCopy({ bookid: book.bookid, finePaid: true }),
+                        t("kiosk.e.done"),
+                        { openGate: true }
+                      )
+                    }
+                  >
+                    {busy ? working : t("kiosk.e.button")}
+                  </button>
+                  <button className="btn" onClick={dismiss}>{t("common.cancel")}</button>
+                </div>
+              </>
+            )}
+          </Screen>
+        )}
+      </AnimatePresence>
     </main>
   );
 }
 
-function BookFacts({ book, scan }) {
+function CodeMeaning({ id, lang }) {
+  const p = parseBookId(id);
+  if (!p) return null;
   return (
-    <div className="facts">
-      <div className="facts-title">{book?.title || <em>no title on file</em>}</div>
-      <div className="muted">
-        <code>{book?.bookid}</code>
-        {book?.copy_label ? ` · ${book.copy_label}` : ""}
-        {typeof scan?.thickness_mm === "number" ? ` · measured ${scan.thickness_mm.toFixed(0)} mm` : ""}
-      </div>
-    </div>
+    <span className="cc-meaning">
+      {pick(p.category, lang)} · {pick(p.subcategory, lang)} · {p.yearBE}
+    </span>
   );
 }
 
-function fmtDate(iso) {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleDateString();
+function DueStamp({ due, lang, overdue = false }) {
+  const { t } = useTranslation();
+  if (!due) return null;
+  return (
+    <motion.div className={`stamp ${overdue ? "stamp-overdue" : ""}`}
+                initial={{ scale: 1.6, opacity: 0, rotate: -18 }} animate={{ scale: 1, opacity: 1, rotate: -8 }}
+                transition={{ type: "spring", stiffness: 260, damping: 16, delay: 0.25 }}>
+      <span>{overdue ? t("status.overdue") : t("kiosk.d.dueOn")}</span>
+      <strong>{fmtDate(due, lang)}</strong>
+    </motion.div>
+  );
+}
+
+function BookFacts({ book, scan, stamp = null }) {
+  const { t, i18n } = useTranslation();
+  return (
+    <div className="catalog-card facts">
+      <BookTitle title={book?.title} className="facts-title" />
+      <div className="facts-meta">
+        <IdBadge id={book?.bookid} />
+        {book?.copy_label ? <span dir="auto">· {book.copy_label}</span> : null}
+        {typeof scan?.thickness_mm === "number" ? <span>· {t("book.measured", { mm: scan.thickness_mm.toFixed(0) })}</span> : null}
+      </div>
+      <CodeMeaning id={book?.bookid} lang={i18n.language} />
+      {stamp}
+    </div>
+  );
 }

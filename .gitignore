@@ -15,3 +15,6 @@ code/raspberry/scratch_ocr_test.py
 code/raspberry/scratch_ocr_output.txt
 code/raspberry/scratch_thai_bulk_ocr.py
 code/raspberry/scratch_make_verdict_templates.py
+
+# Excel lock files, created while a workbook is open
+~$*

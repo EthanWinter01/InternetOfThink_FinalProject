@@ -1,0 +1,1325 @@
+[
+  {
+    "id": "CU-69012001",
+    "id_display": "CU-69 01 2 001",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "2",
+    "subcategory": {
+      "th": "หะดีษ",
+      "en": "Hadith",
+      "ar": "الحديث"
+    },
+    "serial": "001",
+    "title_ar": "التمهيد لما في الموطأ من المعاني والأسانيد",
+    "title_verified": true,
+    "title_ar_raw": "التمهيد لما في الموطأ من المعاني والأسانيد",
+    "title_th_meaning": "\"การปูพื้นฐาน\" อธิบายความหมายและสายรายงานในหนังสือ \"อัลมุวัฏเฏาะอ์\"",
+    "title_th_translit": "อัตตัมฮีด ลิมา ฟิลมุวัฏเฏาะอ์ มินัลมะอานี วัลอะสานีด",
+    "author": "อิมามมาลิก บิน อะนัส / Imam Malik ibn Anas",
+    "author_death_ce": 795,
+    "source_photo": "20260917_113524.jpg",
+    "catalog_note": "ปีมรณะของอิบนุอับดิลบัร์ที่ตรวจสอบแล้วคือ 463 ฮ.ศ. (ตัวเลขบนปกไม่ชัดเจน)"
+  },
+  {
+    "id": "CU-69015002",
+    "id_display": "CU-69 01 5 002",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "5",
+    "subcategory": {
+      "th": "ฟิกฮ์",
+      "en": "Fiqh (Jurisprudence)",
+      "ar": "الفقه"
+    },
+    "serial": "002",
+    "title_ar": "الأم (الجزء الأول)",
+    "title_verified": true,
+    "title_ar_raw": "الأم (الجزء الأول)",
+    "title_th_meaning": "\"ตำราแม่บท\" (คัมภีร์รากฐานมัซฮับชาฟิอี) เล่ม 1",
+    "title_th_translit": "อัลอุมม์",
+    "author": "อิมามชาฟิอี (มุฮัมมัด บิน อิดรีส) / Imam al-Shafi'i",
+    "author_death_ce": 820,
+    "source_photo": "20260917_114205.jpg",
+    "catalog_note": null
+  },
+  {
+    "id": "CU-69012003",
+    "id_display": "CU-69 01 2 003",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "2",
+    "subcategory": {
+      "th": "หะดีษ",
+      "en": "Hadith",
+      "ar": "الحديث"
+    },
+    "serial": "003",
+    "title_ar": "سنن أبي داود",
+    "title_verified": true,
+    "title_ar_raw": "سنن أبي داود",
+    "title_th_meaning": "\"หะดีษที่รวบรวมโดยอบูดาวูด\" (หนึ่งในหกตำราหะดีษหลัก)",
+    "title_th_translit": "สุนัน อบีดาวูด",
+    "author": "อบูดาวูด สุลัยมาน บิน อัลอัชอัษ อัสสิญิสตานี / Abu Dawud al-Sijistani",
+    "author_death_ce": 889,
+    "source_photo": "20260917_114218.jpg",
+    "catalog_note": null
+  },
+  {
+    "id": "CU-69012004",
+    "id_display": "CU-69 01 2 004",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "2",
+    "subcategory": {
+      "th": "หะดีษ",
+      "en": "Hadith",
+      "ar": "الحديث"
+    },
+    "serial": "004",
+    "title_ar": "سنن النسائي (بشرح الحافظ جلال الدين السيوطي وحاشية الإمام السندي) ج١-٢",
+    "title_verified": true,
+    "title_ar_raw": "سنن النسائي (بشرح الحافظ جلال الدين السيوطي وحاشية الإمام السندي) ج١-٢",
+    "title_th_meaning": "\"หะดีษที่รวบรวมโดยอันนะสาอี พร้อมคำอธิบายของอัสสุยูฏีและหมายเหตุของอัสสินดี\" เล่ม 1-2",
+    "title_th_translit": "สุนัน อันนะสาอี (บิชัรหฺ อัสสุยูฏี วะฮาชิยะติสสินดี)",
+    "author": "อะห์มัด บิน ชุอัยบ์ อันนะสาอี / Ahmad al-Nasa'i",
+    "author_death_ce": 915,
+    "source_photo": "20260917_114532.jpg",
+    "catalog_note": "มีหมายเหตุ (ฮาชิยะฮ์) เพิ่มเติมโดยมุฮัมมัด บิน อับดิลฮาดี อัสสินดี (เสียชีวิต 1138 ฮ.ศ./ค.ศ.1726) เป็นผู้อธิบายรอง; ผู้ตรวจชำระสมัยใหม่ อับดุลฟัตตาห์ อบูฆุดดะฮ์ เป็นบรรณาธิการ ไม่นับเป็นชะเราะห์"
+  },
+  {
+    "id": "CU-69015005",
+    "id_display": "CU-69 01 5 005",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "5",
+    "subcategory": {
+      "th": "ฟิกฮ์",
+      "en": "Fiqh (Jurisprudence)",
+      "ar": "الفقه"
+    },
+    "serial": "005",
+    "title_ar": "بداية المجتهد ونهاية المقتصد (كتاب الطهارة، الجزء الأول)",
+    "title_verified": true,
+    "title_ar_raw": "بداية المجتهد ونهاية المقتصد (كتاب الطهارة، الجزء الأول)",
+    "title_th_meaning": "\"จุดเริ่มต้นของมุจญ์ตะฮิด และจุดสิ้นสุดของผู้พอเพียง\" (ฟิกฮ์เปรียบเทียบ) บทว่าด้วยการชำระร่างกาย เล่ม 1",
+    "title_th_translit": "บิดายะตุ้ลมุจญ์ตะฮิด วะนิฮายะตุ้ลมุกตะศิด",
+    "author": "อิบนุรุชด์ อัลฮะฟีด (มุฮัมมัด บิน อะห์มัด บิน รุชด์) หรือ Averroes",
+    "author_death_ce": 1198,
+    "source_photo": "20260917_113503.jpg",
+    "catalog_note": "เป็น matn เดี่ยว ไม่มีชะเราะห์คลาสสิกระบุบนปก"
+  },
+  {
+    "id": "CU-69015006",
+    "id_display": "CU-69 01 5 006",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "5",
+    "subcategory": {
+      "th": "ฟิกฮ์",
+      "en": "Fiqh (Jurisprudence)",
+      "ar": "الفقه"
+    },
+    "serial": "006",
+    "title_ar": "الكافي في فقه الإمام أحمد بن حنبل",
+    "title_verified": true,
+    "title_ar_raw": "الكافي في فقه الإمام أحمد بن حنبل",
+    "title_th_meaning": "\"ตำราที่เพียงพอ ว่าด้วยฟิกฮ์ของอิมามอะห์มัด บิน ฮันบัล\"",
+    "title_th_translit": "อัลกาฟี ฟีฟิกฮิลอิมามอะห์มัด บิน ฮันบัล",
+    "author": "อิบนุก็อดามะฮ์ อัลมักดิซี (มุวัฟฟะกุดดีน อับดุลลอฮ์ บิน อะห์มัด) / Ibn Qudamah al-Maqdisi",
+    "author_death_ce": 1223,
+    "source_photo": "20260917_113811.jpg",
+    "catalog_note": null
+  },
+  {
+    "id": "CU-69016007",
+    "id_display": "CU-69 01 6 007",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "6",
+    "subcategory": {
+      "th": "อุศูลฟิกฮ์",
+      "en": "Usul al-Fiqh",
+      "ar": "أصول الفقه"
+    },
+    "serial": "007",
+    "title_ar": "الإحكام في أصول الأحكام",
+    "title_verified": true,
+    "title_ar_raw": "الإحكام في أصول الأحكام (อ่านชื่อเรื่องได้ระดับความมั่นใจปานกลาง)",
+    "title_th_meaning": "\"ความรัดกุม ในรากฐานของบทบัญญัติ\" (ตำราอุศูลฟิกฮ์)",
+    "title_th_translit": "อัลอิห์กาม ฟีอุศูลิลอะห์กาม",
+    "author": "อัลอามิดี (สัยฟุดดีน อะลี บิน อบีอะลี) / Sayf al-Din al-Amidi",
+    "author_death_ce": 1233,
+    "source_photo": "20260917_114153.jpg",
+    "catalog_note": "ชื่อเรื่องอ่านได้ในระดับความมั่นใจปานกลางเท่านั้น"
+  },
+  {
+    "id": "CU-69012008",
+    "id_display": "CU-69 01 2 008",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "2",
+    "subcategory": {
+      "th": "หะดีษ",
+      "en": "Hadith",
+      "ar": "الحديث"
+    },
+    "serial": "008",
+    "title_ar": "نيل الأوطار شرح منتقى الأخبار من أحاديث سيد الأخيار (ج. 9)",
+    "title_verified": true,
+    "title_ar_raw": "نيل الأوطار شرح منتقى الأخبار من أحاديث سيد الأخيار (ج. 9)",
+    "title_th_meaning": "\"การบรรลุจุดหมาย\" คำอธิบาย (ชัรหฺ) หนังสือ \"มุนตะกอ อัลอัคบาร์\" (คัดสรรฮะดีษอะห์กาม) เล่ม 9",
+    "title_th_translit": "ไนลุ้ลเอาฏ็อร ชัรหฺ มุนตะกอ อัลอัคบาร",
+    "author": "มัจญ์ดุดดีน อับดุสสลาม อิบนุตัยมียะฮ์ อัลฮัรรอนี (ปู่ของอิบนุตัยมียะฮ์) / Majd al-Din Ibn Taymiyyah al-Harrani",
+    "author_death_ce": 1254,
+    "source_photo": "20260917_113454.jpg",
+    "catalog_note": "ยืนยันชื่อเรื่อง/ผู้แต่ง/ชะเราะห์ชัดเจนจากปกหนังสือ; ห้องสมุดมีเล่ม 9 นี้และเล่ม 4 (ลำดับที่ 32) ของชุดเดียวกัน"
+  },
+  {
+    "id": "CU-69012009",
+    "id_display": "CU-69 01 2 009",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "2",
+    "subcategory": {
+      "th": "หะดีษ",
+      "en": "Hadith",
+      "ar": "الحديث"
+    },
+    "serial": "009",
+    "title_ar": "نيل الأوطار شرح منتقى الأخبار من أحاديث سيد الأخيار (المجلد الرابع)",
+    "title_verified": true,
+    "title_ar_raw": "نيل الأوطار شرح منتقى الأخبار من أحاديث سيد الأخيار (المجلد الرابع)",
+    "title_th_meaning": "เล่ม 4 ของชุดเดียวกับลำดับที่ 1",
+    "title_th_translit": "ไนลุ้ลเอาฏ็อร ชัรหฺ มุนตะกอ อัลอัคบาร",
+    "author": "มัจญ์ดุดดีน อับดุสสลาม อิบนุตัยมียะฮ์ อัลฮัรรอนี / Majd al-Din Ibn Taymiyyah al-Harrani",
+    "author_death_ce": 1254,
+    "source_photo": "20260917_114619.jpg",
+    "catalog_note": "เล่ม 4 ของ \"นัยลุ้ลเอาฏ็อร\" ชุดเดียวกับลำดับที่ 1 (เล่ม 9)"
+  },
+  {
+    "id": "CU-69014010",
+    "id_display": "CU-69 01 4 010",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "4",
+    "subcategory": {
+      "th": "อะกีดะฮ์",
+      "en": "Aqidah (Creed)",
+      "ar": "العقيدة"
+    },
+    "serial": "010",
+    "title_ar": "التذكرة في أحوال الموتى وأمور الآخرة",
+    "title_verified": true,
+    "title_ar_raw": "التذكرة في أحوال الموتى وأمور الآخرة",
+    "title_th_meaning": "\"บันทึกเตือนใจ ว่าด้วยสภาพผู้ตายและกิจการแห่งวันปรโลก\"",
+    "title_th_translit": "อัตตัซกิเราะฮ์ ฟีอะห์วาลิลเมาตา วะอุมูริลอาคิเราะฮ์",
+    "author": "อัลกุรฏุบี (ผู้แต่งตัฟซีรอัลกุรฏุบี) / Shams al-Din al-Qurtubi",
+    "author_death_ce": 1273,
+    "source_photo": "20260917_114757.jpg",
+    "catalog_note": "ผู้ตรวจชำระฉบับพิมพ์ ฟะวาซ อะห์มัด ซะมัรลี เป็นบรรณาธิการสมัยใหม่ ไม่นับเป็นชะเราะห์"
+  },
+  {
+    "id": "CU-69015011",
+    "id_display": "CU-69 01 5 011",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "5",
+    "subcategory": {
+      "th": "ฟิกฮ์",
+      "en": "Fiqh (Jurisprudence)",
+      "ar": "الفقه"
+    },
+    "serial": "011",
+    "title_ar": "تحفة المحتاج بشرح المنهاج (شرح منهاج الطالبين)",
+    "title_verified": true,
+    "title_ar_raw": "تحفة المحتاج بشرح المنهاج (شرح منهاج الطالبين)",
+    "title_th_meaning": "\"ของกำนัลสำหรับผู้ต้องการ\" คำอธิบายหนังสือ \"มินฮาจญ์ อัฏฏอลิบีน\"",
+    "title_th_translit": "ตุห์ฟะตุ้ลมุห์ตาจญ์ บิชัรหฺ อัลมินฮาจญ์",
+    "author": "อิมามอันนะวะวี (ยะห์ยา บิน ชะร็อฟ อันนะวะวี) / Imam al-Nawawi",
+    "author_death_ce": 1277,
+    "source_photo": "20260917_113515.jpg",
+    "catalog_note": "กรณี matn-sharh ที่ยืนยันชัดเจนที่สุดกรณีหนึ่งในชุดนี้"
+  },
+  {
+    "id": "CU-69015012",
+    "id_display": "CU-69 01 5 012",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "5",
+    "subcategory": {
+      "th": "ฟิกฮ์",
+      "en": "Fiqh (Jurisprudence)",
+      "ar": "الفقه"
+    },
+    "serial": "012",
+    "title_ar": "مغني المحتاج إلى معرفة معاني ألفاظ المنهاج (شرح منهاج الطالبين)",
+    "title_verified": true,
+    "title_ar_raw": "مغني المحتاج إلى معرفة معاني ألفاظ المنهاج (شرح منهاج الطالبين)",
+    "title_th_meaning": "\"ผู้ทำให้ผู้ต้องการหมดความจำเป็น สู่การรู้ความหมายถ้อยคำในหนังสือมินฮาจญ์\"",
+    "title_th_translit": "มุฆนิ้ลมุห์ตาจญ์ อิลา มะอ์ริฟะติ มะอานี อัลฟาซิลมินฮาจญ์",
+    "author": "อิมามอันนะวะวี (ยะห์ยา บิน ชะร็อฟ อันนะวะวี) / Imam al-Nawawi",
+    "author_death_ce": 1277,
+    "source_photo": "20260917_113951.jpg",
+    "catalog_note": null
+  },
+  {
+    "id": "CU-69015013",
+    "id_display": "CU-69 01 5 013",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "5",
+    "subcategory": {
+      "th": "ฟิกฮ์",
+      "en": "Fiqh (Jurisprudence)",
+      "ar": "الفقه"
+    },
+    "serial": "013",
+    "title_ar": "روضة الطالبين وعمدة المفتين",
+    "title_verified": true,
+    "title_ar_raw": "روضة الطالبين وعمدة المفتين",
+    "title_th_meaning": "\"สวนแห่งผู้แสวงหา และหลักพึ่งพิงของผู้ให้ฟัตวา\"",
+    "title_th_translit": "เราะเฎาะตุ้ฏฏอลิบีน วะอุมดะตุ้ลมุฟตีน",
+    "author": "อิมามอันนะวะวี / Imam al-Nawawi",
+    "author_death_ce": 1277,
+    "source_photo": "20260917_114011.jpg",
+    "catalog_note": null
+  },
+  {
+    "id": "CU-69013014",
+    "id_display": "CU-69 01 3 014",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "3",
+    "subcategory": {
+      "th": "มุศฏอละหฺหะดีษ",
+      "en": "Hadith Terminology",
+      "ar": "مصطلح الحديث"
+    },
+    "serial": "014",
+    "title_ar": "عنوان غير مؤكد",
+    "title_verified": false,
+    "title_ar_raw": "(ชื่อเรื่องไม่ยืนยันแน่ชัด — คาดว่าเป็นตำรามุศฏอละหฺหะดีษของอิมามอันนะวะวี)",
+    "title_th_meaning": "ไม่ยืนยันชื่อเรื่องที่แน่ชัด แต่คาดว่าเป็นตำรามุศฏอละหฺหะดีษเล่มสั้นของอิมามอันนะวะวี จัดพิมพ์โดยมุอัสสะสะฮ์อัรริซาละฮ์",
+    "title_th_translit": "—",
+    "author": "อิมามอันนะวะวี (มั่นใจจากปีมรณะ 676 ฮ.ศ. บนปก) / Imam al-Nawawi",
+    "author_death_ce": 1277,
+    "source_photo": "20260917_114350.jpg",
+    "catalog_note": "ผู้แต่งมั่นใจสูง (ปีมรณะ 676 ฮ.ศ. + สำนักพิมพ์มุอัสสะสะฮ์อัรริซาละฮ์ตรงกับงานของอันนะวะวี) แต่ชื่อเรื่องที่แน่นอน (เช่น อัลอิรชาด หรือ อัตตักรีบ วัตตัยสีร) ยังไม่ยืนยัน"
+  },
+  {
+    "id": "CU-69018015",
+    "id_display": "CU-69 01 8 015",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "8",
+    "subcategory": {
+      "th": "ดุอาอ์/ซิกิร",
+      "en": "Du'a & Dhikr",
+      "ar": "الأدعية والأذكار"
+    },
+    "serial": "015",
+    "title_ar": "الأذكار (حلية الأبرار وشعار الأخيار في تلخيص الدعوات والأذكار)",
+    "title_verified": true,
+    "title_ar_raw": "الأذكار (حلية الأبرار وشعار الأخيار في تلخيص الدعوات والأذكار)",
+    "title_th_meaning": "\"บทซิกิรของอิมามอันนะวะวี\" (เครื่องประดับของผู้ชอบธรรม)",
+    "title_th_translit": "อัลอัซการ์ อันนะวะวียะฮ์",
+    "author": "อิมามอันนะวะวี / Imam al-Nawawi",
+    "author_death_ce": 1277,
+    "source_photo": "20260917_114642.jpg",
+    "catalog_note": null
+  },
+  {
+    "id": "CU-69016016",
+    "id_display": "CU-69 01 6 016",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "6",
+    "subcategory": {
+      "th": "อุศูลฟิกฮ์",
+      "en": "Usul al-Fiqh",
+      "ar": "أصول الفقه"
+    },
+    "serial": "016",
+    "title_ar": "الفروق (أنوار البروق في أنواء الفروق)",
+    "title_verified": true,
+    "title_ar_raw": "الفروق (أنوار البروق في أنواء الفروق)",
+    "title_th_meaning": "\"ความแตกต่าง (ประกายฟ้าแลบในประเภทของความแตกต่าง)\" ตำราเกาะวาอิดฟิกฮียะฮ์",
+    "title_th_translit": "อัลฟุรูก (อันวารุ้ลบุรูก ฟีอันวาอิลฟุรูก)",
+    "author": "อัลกอรอฟี (ชิฮาบุดดีน อะห์มัด บิน อิดรีส) / al-Qarafi",
+    "author_death_ce": 1285,
+    "source_photo": "20260917_113544.jpg",
+    "catalog_note": "เล่มหนึ่งในชุด; ห้องสมุดมีสำเนา/เล่มอื่นของชุดเดียวกัน คือลำดับที่ 7 และ 9"
+  },
+  {
+    "id": "CU-69016017",
+    "id_display": "CU-69 01 6 017",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "6",
+    "subcategory": {
+      "th": "อุศูลฟิกฮ์",
+      "en": "Usul al-Fiqh",
+      "ar": "أصول الفقه"
+    },
+    "serial": "017",
+    "title_ar": "الفروق (أنوار البروق في أنواء الفروق)",
+    "title_verified": true,
+    "title_ar_raw": "الفروق (أنوار البروق في أنواء الفروق)",
+    "title_th_meaning": "\"ความแตกต่าง (ประกายฟ้าแลบในประเภทของความแตกต่าง)\" — อีกเล่มของชุดเดียวกับลำดับที่ 6",
+    "title_th_translit": "อัลฟุรูก (อันวารุ้ลบุรูก ฟีอันวาอิลฟุรูก)",
+    "author": "อัลกอรอฟี (ชิฮาบุดดีน อะห์มัด บิน อิดรีส) / al-Qarafi",
+    "author_death_ce": 1285,
+    "source_photo": "20260917_113555.jpg",
+    "catalog_note": "ตรวจสอบซ้ำโดยผู้ช่วยหลัก — ยืนยันว่าเป็นหนังสือ \"อัลฟุรูก\" ชุดเดียวกับลำดับที่ 6/9 ไม่ใช่ภาพที่อ่านไม่ออกอย่างที่ประเมินไว้แต่แรก"
+  },
+  {
+    "id": "CU-69016018",
+    "id_display": "CU-69 01 6 018",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "6",
+    "subcategory": {
+      "th": "อุศูลฟิกฮ์",
+      "en": "Usul al-Fiqh",
+      "ar": "أصول الفقه"
+    },
+    "serial": "018",
+    "title_ar": "الفروق (أنوار البروق في أنواء الفروق)",
+    "title_verified": true,
+    "title_ar_raw": "الفروق (أنوار البروق في أنواء الفروق)",
+    "title_th_meaning": "อีกเล่มของชุดเดียวกับลำดับที่ 6 และ 7",
+    "title_th_translit": "อัลฟุรูก (อันวารุ้ลบุรูก ฟีอันวาอิลฟุรูก)",
+    "author": "อัลกอรอฟี (ชิฮาบุดดีน อะห์มัด บิน อิดรีส) / al-Qarafi",
+    "author_death_ce": 1285,
+    "source_photo": "20260917_113720.jpg",
+    "catalog_note": "เล่มที่ 3 ของชุด \"อัลฟุรูก\" ในห้องสมุดนี้ (ดูลำดับที่ 6, 7)"
+  },
+  {
+    "id": "CU-69021019",
+    "id_display": "CU-69 02 1 019",
+    "year_be": 2569,
+    "category_code": "02",
+    "category": {
+      "th": "ภาษาอาหรับ",
+      "en": "Arabic Language",
+      "ar": "اللغة العربية"
+    },
+    "subcategory_code": "1",
+    "subcategory": {
+      "th": "นะห์วฺ/ไวยากรณ์",
+      "en": "Arabic Grammar (Nahw)",
+      "ar": "النحو"
+    },
+    "serial": "019",
+    "title_ar": "حاشية الأجرومية",
+    "title_verified": true,
+    "title_ar_raw": "حاشية الأجرومية",
+    "title_th_meaning": "\"หมายเหตุประกอบตำราอาญุรูมียะฮ์\" (ไวยากรณ์อาหรับ)",
+    "title_th_translit": "ฮาชิยะตุ้ลอาญุรูมียะฮ์",
+    "author": "อิบนุอาญุรูม (มุฮัมมัด บิน มุฮัมมัด อัศศ่อนฮาญี) / Ibn Ajurrum",
+    "author_death_ce": 1323,
+    "source_photo": "20260917_114719.jpg",
+    "catalog_note": null
+  },
+  {
+    "id": "CU-69014020",
+    "id_display": "CU-69 01 4 020",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "4",
+    "subcategory": {
+      "th": "อะกีดะฮ์",
+      "en": "Aqidah (Creed)",
+      "ar": "العقيدة"
+    },
+    "serial": "020",
+    "title_ar": "كتاب الإيمان",
+    "title_verified": true,
+    "title_ar_raw": "كتاب الإيمان",
+    "title_th_meaning": "\"หนังสือว่าด้วยศรัทธา (อีมาน)\"",
+    "title_th_translit": "กิตาบุ้ลอีมาน",
+    "author": "อิบนุตัยมียะฮ์ (อะห์มัด บิน อับดิลฮะลีม อัลฮัรรอนี) / Ibn Taymiyyah",
+    "author_death_ce": 1328,
+    "source_photo": "20260917_113532.jpg",
+    "catalog_note": "matn เดี่ยว; อาจเป็นหนังสือชื่อเดียวกับลำดับที่ 30 (คนละสำเนา/เล่ม)"
+  },
+  {
+    "id": "CU-69014021",
+    "id_display": "CU-69 01 4 021",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "4",
+    "subcategory": {
+      "th": "อะกีดะฮ์",
+      "en": "Aqidah (Creed)",
+      "ar": "العقيدة"
+    },
+    "serial": "021",
+    "title_ar": "كتاب الإيمان",
+    "title_verified": true,
+    "title_ar_raw": "كتاب الإيمان (คาดว่าเป็นหนังสือเดียวกับลำดับที่ 5)",
+    "title_th_meaning": "\"หนังสือว่าด้วยศรัทธา (อีมาน)\"",
+    "title_th_translit": "กิตาบุ้ลอีมาน",
+    "author": "อิบนุตัยมียะฮ์ / Ibn Taymiyyah",
+    "author_death_ce": 1328,
+    "source_photo": "20260917_114503.jpg",
+    "catalog_note": "อ่านได้ด้วยความมั่นใจปานกลางว่าเป็นหนังสือเดียวกับลำดับที่ 5 (อาจเป็นคนละสำเนา/เล่ม)"
+  },
+  {
+    "id": "CU-69014022",
+    "id_display": "CU-69 01 4 022",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "4",
+    "subcategory": {
+      "th": "อะกีดะฮ์",
+      "en": "Aqidah (Creed)",
+      "ar": "العقيدة"
+    },
+    "serial": "022",
+    "title_ar": "شرح العقيدة الواسطية",
+    "title_verified": true,
+    "title_ar_raw": "شرح العقيدة الواسطية",
+    "title_th_meaning": "\"คำอธิบายหลักศรัทธาวาสิฏียะฮ์\"",
+    "title_th_translit": "ชัรหฺ อัลอะกีดะฮ์ อัลวาสิฏียะฮ์",
+    "author": "อิบนุตัยมียะฮ์ / Ibn Taymiyyah",
+    "author_death_ce": 1328,
+    "source_photo": "20260917_114659.jpg",
+    "catalog_note": "ปกมีหมายเหตุเพิ่มเติม (ตะอ์ลีก) โดยเชคมุฮัมมัด บิน ศอลิห์ อัลอุษัยมีน (เสียชีวิต 1421 ฮ.ศ./ค.ศ.2001, ฮันบะลี, สะละฟี/วะฮาบี, อุนัยซะฮ์ นัจญ์ด) ถือเป็นผู้อธิบายรอง ไม่ใช่ชะเราะห์หลักของเล่มนี้"
+  },
+  {
+    "id": "CU-69011023",
+    "id_display": "CU-69 01 1 023",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "1",
+    "subcategory": {
+      "th": "ตัฟซีร/อุลูมุลกุรอาน",
+      "en": "Tafsir & Qur'anic Sciences",
+      "ar": "التفسير وعلوم القرآن"
+    },
+    "serial": "023",
+    "title_ar": "مقدمة في أصول التفسير",
+    "title_verified": true,
+    "title_ar_raw": "مقدمة في أصول التفسير",
+    "title_th_meaning": "\"บทนำสู่หลักการตัฟซีร\"",
+    "title_th_translit": "มุก็อดดิมะฮ์ ฟีอุศูลิตตัฟซีร",
+    "author": "อิบนุตัยมียะฮ์ (อะห์มัด บิน อับดิลฮะลีม อัลฮัรรอนี) / Ibn Taymiyyah",
+    "author_death_ce": 1328,
+    "source_photo": "20260917_114840.jpg",
+    "catalog_note": "ตรวจสอบซ้ำโดยผู้ช่วยหลัก อ่านชื่อเรื่องได้ชัดเจนกว่าที่ agent ย่อยประเมินไว้แต่แรก (แก้ไขจาก \"อ่านไม่ออก\")"
+  },
+  {
+    "id": "CU-69016024",
+    "id_display": "CU-69 01 6 024",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "6",
+    "subcategory": {
+      "th": "อุศูลฟิกฮ์",
+      "en": "Usul al-Fiqh",
+      "ar": "أصول الفقه"
+    },
+    "serial": "024",
+    "title_ar": "إعلام الموقعين عن رب العالمين",
+    "title_verified": true,
+    "title_ar_raw": "إعلام الموقعين عن رب العالمين",
+    "title_th_meaning": "\"การแจ้งแก่ผู้ลงนามแทนพระเจ้าแห่งสากลโลก\" (ตำราหลักการฟัตวา)",
+    "title_th_translit": "อิอ์ลามุ้ลมุวักกิอีน อัน ร็อบบิลอาละมีน",
+    "author": "อิบนุก็อยยิม อัลเญาซียะฮ์ (มุฮัมมัด บิน อบีบักร์) / Ibn Qayyim al-Jawziyyah",
+    "author_death_ce": 1350,
+    "source_photo": "20260917_113837.jpg",
+    "catalog_note": "เล่มหนึ่งในชุด (ตำราต้นฉบับมี 4 เล่ม); ห้องสมุดมีอีกสำเนาคือลำดับที่ 16"
+  },
+  {
+    "id": "CU-69016025",
+    "id_display": "CU-69 01 6 025",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "6",
+    "subcategory": {
+      "th": "อุศูลฟิกฮ์",
+      "en": "Usul al-Fiqh",
+      "ar": "أصول الفقه"
+    },
+    "serial": "025",
+    "title_ar": "إعلام الموقعين عن رب العالمين",
+    "title_verified": true,
+    "title_ar_raw": "إعلام الموقعين عن رب العالمين",
+    "title_th_meaning": "เล่ม/สำเนาอีกเล่มของหนังสือเดียวกับลำดับที่ 11",
+    "title_th_translit": "อิอ์ลามุ้ลมุวักกิอีน อัน ร็อบบิลอาละมีน",
+    "author": "อิบนุก็อยยิม อัลเญาซียะฮ์ / Ibn Qayyim al-Jawziyyah",
+    "author_death_ce": 1350,
+    "source_photo": "20260917_114057.jpg",
+    "catalog_note": "ปกเหมือนกับลำดับที่ 11 ทุกประการ คาดว่าเป็นเล่มอื่นในชุดเดียวกัน"
+  },
+  {
+    "id": "CU-69017026",
+    "id_display": "CU-69 01 7 026",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "7",
+    "subcategory": {
+      "th": "ตะซกิยะฮ์/ตะเศาวุฟ",
+      "en": "Tazkiyah & Tasawwuf",
+      "ar": "التزكية والتصوف"
+    },
+    "serial": "026",
+    "title_ar": "الداء والدواء",
+    "title_verified": true,
+    "title_ar_raw": "الداء والدواء",
+    "title_th_meaning": "\"โรคและยารักษา\" (ว่าด้วยการบำบัดบาปทางจิตวิญญาณ)",
+    "title_th_translit": "อัดดาอ์ วัดดะวาอ์",
+    "author": "อิบนุก็อยยิม อัลเญาซียะฮ์ / Ibn Qayyim al-Jawziyyah",
+    "author_death_ce": 1350,
+    "source_photo": "20260917_114650.jpg",
+    "catalog_note": null
+  },
+  {
+    "id": "CU-69021027",
+    "id_display": "CU-69 02 1 027",
+    "year_be": 2569,
+    "category_code": "02",
+    "category": {
+      "th": "ภาษาอาหรับ",
+      "en": "Arabic Language",
+      "ar": "اللغة العربية"
+    },
+    "subcategory_code": "1",
+    "subcategory": {
+      "th": "นะห์วฺ/ไวยากรณ์",
+      "en": "Arabic Grammar (Nahw)",
+      "ar": "النحو"
+    },
+    "serial": "027",
+    "title_ar": "شرح شذور الذهب في معرفة كلام العرب",
+    "title_verified": true,
+    "title_ar_raw": "شرح شذور الذهب في معرفة كلام العرب",
+    "title_th_meaning": "คำอธิบายตนเอง เรื่อง \"เศษทองคำ ในความรู้เรื่องถ้อยคำอาหรับ\" (ไวยากรณ์)",
+    "title_th_translit": "ชัรหฺ ชุซูริซซะฮับ",
+    "author": "อิบนุฮิชาม อัลอันศอรี (ญะมาลุดดีน อับดุลลอฮ์ บิน ยูซุฟ) / Ibn Hisham al-Ansari",
+    "author_death_ce": 1360,
+    "source_photo": "20260917_114808.jpg",
+    "catalog_note": "กรณีพิเศษ: ผู้แต่งชัรหฺหนังสือของตนเอง"
+  },
+  {
+    "id": "CU-69011028",
+    "id_display": "CU-69 01 1 028",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "1",
+    "subcategory": {
+      "th": "ตัฟซีร/อุลูมุลกุรอาน",
+      "en": "Tafsir & Qur'anic Sciences",
+      "ar": "التفسير وعلوم القرآن"
+    },
+    "serial": "028",
+    "title_ar": "تفسير القرآن العظيم",
+    "title_verified": true,
+    "title_ar_raw": "تفسير القرآن العظيم",
+    "title_th_meaning": "\"อรรถาธิบายอัลกุรอานผู้ยิ่งใหญ่\"",
+    "title_th_translit": "ตัฟซีรุ้ลกุรอานิลอะซีม",
+    "author": "อิบนุกะษีร (อิสมาอีล บิน อุมัร อัลกุร่อชี) / Ibn Kathir",
+    "author_death_ce": 1373,
+    "source_photo": "20260917_113933.jpg",
+    "catalog_note": null
+  },
+  {
+    "id": "CU-69013029",
+    "id_display": "CU-69 01 3 029",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "3",
+    "subcategory": {
+      "th": "มุศฏอละหฺหะดีษ",
+      "en": "Hadith Terminology",
+      "ar": "مصطلح الحديث"
+    },
+    "serial": "029",
+    "title_ar": "نزهة النظر في شرح نخبة الفكر في مصطلح أهل الأثر",
+    "title_verified": true,
+    "title_ar_raw": "نزهة النظر في شرح نخبة الفكر في مصطلح أهل الأثر",
+    "title_th_meaning": "\"ทัศนาการอันรื่นรมย์\" คำอธิบายตนเองของตำรา \"นุคบะฮ์ อัลฟิกร์\" ด้านมุศฏอละหฺหะดีษ",
+    "title_th_translit": "นุซฮะตุ้นนะซัร ฟีชัรหฺ นุคบะติลฟิกร์",
+    "author": "อิบนุฮะญัร อัลอัสเกาะลานี (อะห์มัด บิน อะลี) / Ibn Hajar al-'Asqalani",
+    "author_death_ce": 1449,
+    "source_photo": "20260917_114630.jpg",
+    "catalog_note": "กรณีพิเศษ: ผู้แต่งชัรหฺหนังสือของตนเอง (matn และ sharh คือบุคคลเดียวกัน)"
+  },
+  {
+    "id": "CU-69021030",
+    "id_display": "CU-69 02 1 030",
+    "year_be": 2569,
+    "category_code": "02",
+    "category": {
+      "th": "ภาษาอาหรับ",
+      "en": "Arabic Language",
+      "ar": "اللغة العربية"
+    },
+    "subcategory_code": "1",
+    "subcategory": {
+      "th": "นะห์วฺ/ไวยากรณ์",
+      "en": "Arabic Grammar (Nahw)",
+      "ar": "النحو"
+    },
+    "serial": "030",
+    "title_ar": "الأشباه والنظائر في النحو",
+    "title_verified": true,
+    "title_ar_raw": "الأشباه والنظائر في النحو (อ่านจากภาพในระดับความมั่นใจปานกลาง)",
+    "title_th_meaning": "\"สิ่งที่คล้ายคลึงและเทียบเคียงกัน ในวิชาไวยากรณ์อาหรับ\"",
+    "title_th_translit": "อัลอัชบาฮ์ วันนะซาอิร ฟินนะห์วฺ",
+    "author": "อัสสุยูฏี (ญะลาลุดดีน อับดุรเราะห์มาน บิน อบีบักร์) / al-Suyuti",
+    "author_death_ce": 1505,
+    "source_photo": "20260917_113700.jpg",
+    "catalog_note": "ชื่อเรื่องอ่านได้ระดับความมั่นใจปานกลางจากลวดลายบนปก อาจเป็นคนละเล่มกับ \"อัลอัชบาฮ์ วันนะซาอิร\" สายฟิกฮ์ชาฟิอี (ลำดับที่ 17)"
+  },
+  {
+    "id": "CU-69015031",
+    "id_display": "CU-69 01 5 031",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "5",
+    "subcategory": {
+      "th": "ฟิกฮ์",
+      "en": "Fiqh (Jurisprudence)",
+      "ar": "الفقه"
+    },
+    "serial": "031",
+    "title_ar": "الأشباه والنظائر في قواعد وفروع فقه الشافعية (الجزء الأول)",
+    "title_verified": true,
+    "title_ar_raw": "الأشباه والنظائر في قواعد وفروع فقه الشافعية (الجزء الأول)",
+    "title_th_meaning": "\"สิ่งที่คล้ายคลึงและเทียบเคียงกัน ในกฎเกณฑ์และสาขาย่อยของฟิกฮ์มัซฮับชาฟิอี\" เล่ม 1",
+    "title_th_translit": "อัลอัชบาฮ์ วันนะซาอิร ฟีเกาะวาอิด วะฟุรูอ์ ฟิกฮิชชาฟิอียะฮ์",
+    "author": "อัสสุยูฏี (ญะลาลุดดีน อับดุรเราะห์มาน บิน อบีบักร์) / al-Suyuti",
+    "author_death_ce": 1505,
+    "source_photo": "20260917_114109.jpg",
+    "catalog_note": null
+  },
+  {
+    "id": "CU-69012032",
+    "id_display": "CU-69 01 2 032",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "2",
+    "subcategory": {
+      "th": "หะดีษ",
+      "en": "Hadith",
+      "ar": "الحديث"
+    },
+    "serial": "032",
+    "title_ar": "الجامع الصغير من أحاديث البشير النذير",
+    "title_verified": true,
+    "title_ar_raw": "الجامع الصغير من أحاديث البشير النذير",
+    "title_th_meaning": "\"ตำรารวมหะดีษฉบับย่อ จากหะดีษของผู้แจ้งข่าวดีและผู้ตักเตือน (ท่านนบี)\"",
+    "title_th_translit": "อัลญามิอ์ อัศศ่อฆีร มินอะฮาดีษิลบะชีร อันนะซีร",
+    "author": "อัสสุยูฏี (ญะลาลุดดีน อับดุรเราะห์มาน บิน อบีบักร์) / al-Suyuti",
+    "author_death_ce": 1505,
+    "source_photo": "20260917_114435.jpg",
+    "catalog_note": null
+  },
+  {
+    "id": "CU-69011033",
+    "id_display": "CU-69 01 1 033",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "1",
+    "subcategory": {
+      "th": "ตัฟซีร/อุลูมุลกุรอาน",
+      "en": "Tafsir & Qur'anic Sciences",
+      "ar": "التفسير وعلوم القرآن"
+    },
+    "serial": "033",
+    "title_ar": "الإتقان في علوم القرآن",
+    "title_verified": true,
+    "title_ar_raw": "الإتقان في علوم القرآن",
+    "title_th_meaning": "\"ความเชี่ยวชาญสมบูรณ์ ในศาสตร์แห่งอัลกุรอาน\"",
+    "title_th_translit": "อัลอิตกอน ฟีอุลูมิลกุรอาน",
+    "author": "อัสสุยูฏี / al-Suyuti",
+    "author_death_ce": 1505,
+    "source_photo": "20260917_114445.jpg",
+    "catalog_note": null
+  },
+  {
+    "id": "CU-69031034",
+    "id_display": "CU-69 03 1 034",
+    "year_be": 2569,
+    "category_code": "03",
+    "category": {
+      "th": "ประวัติศาสตร์",
+      "en": "History",
+      "ar": "التاريخ"
+    },
+    "subcategory_code": "1",
+    "subcategory": {
+      "th": "สีเราะฮ์/ประวัติศาสตร์",
+      "en": "Sirah & History",
+      "ar": "السيرة والتاريخ"
+    },
+    "serial": "034",
+    "title_ar": "الفاروق عمر (بن الخطاب)",
+    "title_verified": true,
+    "title_ar_raw": "الفاروق عمر (بن الخطاب)",
+    "title_th_meaning": "\"อัลฟารูก อุมัร (บิน อัลค็อฏฏอบ)\" ชีวประวัติเคาะลีฟะฮ์ท่านที่สอง",
+    "title_th_translit": "อัลฟารูก อุมัร",
+    "author": "มุฮัมมัด ริฎอ / Muhammad Rida",
+    "author_death_ce": 1950,
+    "source_photo": "20260917_114816.jpg",
+    "catalog_note": "ชื่อผู้แต่งบนภาพเบลอบางส่วน ยืนยันโดยอ้างอิงสำนักพิมพ์ (ดาร์อิบนุฮัซม์) ที่ตรงกับผลงานที่ทราบของมุฮัมมัด ริฎอ"
+  },
+  {
+    "id": "CU-69014035",
+    "id_display": "CU-69 01 4 035",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "4",
+    "subcategory": {
+      "th": "อะกีดะฮ์",
+      "en": "Aqidah (Creed)",
+      "ar": "العقيدة"
+    },
+    "serial": "035",
+    "title_ar": "إتحاف الجماعة بما جاء في الفتن والملاحم وأشراط الساعة",
+    "title_verified": true,
+    "title_ar_raw": "إتحاف الجماعة بما جاء في الفتن والملاحم وأشراط الساعة",
+    "title_th_meaning": "\"ของกำนัลแด่ประชาชาติ ว่าด้วยฟิตนะฮ์ สงครามใหญ่ และสัญญาณวันสิ้นโลก\"",
+    "title_th_translit": "อิตหาฟุ้ลญะมาอะฮ์ บิมาญาอะ ฟิลฟิตัน วัลมะลาฮิม วะอัชรอฏิสสาอะฮ์",
+    "author": "ฮะมูด บิน อับดิลลาห์ อัตตุวัยญิรี / Hammud al-Tuwaijiri",
+    "author_death_ce": 1992,
+    "source_photo": "20260917_114307.jpg",
+    "catalog_note": "การจัดเป็น \"สะละฟี/วะฮาบี\" มาจากคำประกาศแนวทางของผู้แต่งเองซึ่งเป็นนักวิชาการร่วมสมัย ไม่ใช่การตีตราจากแหล่งภายนอก"
+  },
+  {
+    "id": "CU-69011036",
+    "id_display": "CU-69 01 1 036",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "1",
+    "subcategory": {
+      "th": "ตัฟซีร/อุลูมุลกุรอาน",
+      "en": "Tafsir & Qur'anic Sciences",
+      "ar": "التفسير وعلوم القرآن"
+    },
+    "serial": "036",
+    "title_ar": "مباحث في علوم القرآن",
+    "title_verified": true,
+    "title_ar_raw": "مباحث في علوم القرآن",
+    "title_th_meaning": "\"บทวิเคราะห์ในศาสตร์แห่งอัลกุรอาน\"",
+    "title_th_translit": "มะบาฮิษ ฟีอุลูมิลกุรอาน",
+    "author": "มันนาอ์ คอลีล อัลก็อฏฏอน / Manna' al-Qattan",
+    "author_death_ce": 1999,
+    "source_photo": "20260917_114709.jpg",
+    "catalog_note": null
+  },
+  {
+    "id": "CU-69031037",
+    "id_display": "CU-69 03 1 037",
+    "year_be": 2569,
+    "category_code": "03",
+    "category": {
+      "th": "ประวัติศาสตร์",
+      "en": "History",
+      "ar": "التاريخ"
+    },
+    "subcategory_code": "1",
+    "subcategory": {
+      "th": "สีเราะฮ์/ประวัติศาสตร์",
+      "en": "Sirah & History",
+      "ar": "السيرة والتاريخ"
+    },
+    "serial": "037",
+    "title_ar": "قصص الأنبياء (قصص الصفوة الممتازة: أنبياء الله ورسله)",
+    "title_verified": true,
+    "title_ar_raw": "قصص الأنبياء (قصص الصفوة الممتازة: أنبياء الله ورسله)",
+    "title_th_meaning": "\"เรื่องราวของบรรดานบี (เรื่องราวผู้คัดสรรที่ประเสริฐ: บรรดานบีและเราะซูลของอัลลอฮ์)\"",
+    "title_th_translit": "กิศ็อศ อัลอันบิยาอ์",
+    "author": "ฮะซัน อัยยูบ / Hasan Ayyub",
+    "author_death_ce": 2008,
+    "source_photo": "20260917_114747.jpg",
+    "catalog_note": null
+  },
+  {
+    "id": "CU-69014038",
+    "id_display": "CU-69 01 4 038",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "4",
+    "subcategory": {
+      "th": "อะกีดะฮ์",
+      "en": "Aqidah (Creed)",
+      "ar": "العقيدة"
+    },
+    "serial": "038",
+    "title_ar": "العقيدة في ضوء الكتاب والسنة (سلسلة من 8 مجلدات)",
+    "title_verified": true,
+    "title_ar_raw": "العقيدة في ضوء الكتاب والسنة (سلسلة من 8 مجلدات)",
+    "title_th_meaning": "\"หลักศรัทธา ภายใต้แสงสว่างของอัลกุรอานและซุนนะฮ์\" (ชุด 8 เล่ม)",
+    "title_th_translit": "อัลอะกีดะฮ์ ฟีเฎาอิลกิตาบ วัสสุนนะฮ์",
+    "author": "อุมัร สุลัยมาน อัลอัชก็อร / 'Umar Sulayman al-Ashqar",
+    "author_death_ce": 2012,
+    "source_photo": "20260917_114853.jpg",
+    "catalog_note": null
+  },
+  {
+    "id": "CU-69013039",
+    "id_display": "CU-69 01 3 039",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "3",
+    "subcategory": {
+      "th": "มุศฏอละหฺหะดีษ",
+      "en": "Hadith Terminology",
+      "ar": "مصطلح الحديث"
+    },
+    "serial": "039",
+    "title_ar": "أصول التخريج ودراسة الأسانيد",
+    "title_verified": true,
+    "title_ar_raw": "أصول التخريج ودراسة الأسانيد",
+    "title_th_meaning": "\"หลักการสืบค้นแหล่งที่มาของหะดีษ และการศึกษาสายรายงาน\"",
+    "title_th_translit": "อุศูลุตตัครีจญ์ วะดิรอสะตุลอะสานีด",
+    "author": "มะห์มูด อะห์มัด อัฏเฏาะห์ฮาน / Mahmoud al-Tahhan",
+    "author_death_ce": 2022,
+    "source_photo": "20260917_114936.jpg",
+    "catalog_note": null
+  },
+  {
+    "id": "CU-69090040",
+    "id_display": "CU-69 09 0 040",
+    "year_be": 2569,
+    "category_code": "09",
+    "category": {
+      "th": "ยังไม่ระบุ",
+      "en": "Unidentified",
+      "ar": "غير محدد"
+    },
+    "subcategory_code": "0",
+    "subcategory": {
+      "th": "ยังไม่ระบุ",
+      "en": "Unidentified",
+      "ar": "غير محدد"
+    },
+    "serial": "040",
+    "title_ar": "عنوان غير مؤكد",
+    "title_verified": false,
+    "title_ar_raw": "(ภาพเบลอมาก ไม่สามารถอ่านชื่อเรื่องได้)",
+    "title_th_meaning": "ไม่สามารถระบุได้จากภาพ (ภาพเบลอจากการเคลื่อนไหวขณะถ่าย)",
+    "title_th_translit": "—",
+    "author": null,
+    "author_death_ce": null,
+    "source_photo": "20260917_114036.jpg",
+    "catalog_note": "แนะนำให้ถ่ายภาพซ้ำให้ชัดเจนขึ้นหากต้องการระบุข้อมูลที่สมบูรณ์"
+  },
+  {
+    "id": "CU-69090041",
+    "id_display": "CU-69 09 0 041",
+    "year_be": 2569,
+    "category_code": "09",
+    "category": {
+      "th": "ยังไม่ระบุ",
+      "en": "Unidentified",
+      "ar": "غير محدد"
+    },
+    "subcategory_code": "0",
+    "subcategory": {
+      "th": "ยังไม่ระบุ",
+      "en": "Unidentified",
+      "ar": "غير محدد"
+    },
+    "serial": "041",
+    "title_ar": "كتاب الإيمان [...]",
+    "title_verified": true,
+    "title_ar_raw": "كتاب الإيمان [...] (ชื่อเต็ม/ผู้แต่งอ่านจากภาพได้ไม่ชัดเจนพอ)",
+    "title_th_meaning": "หนังสือเกี่ยวกับอะกีดะฮ์/อีมาน แต่ไม่สามารถยืนยันชื่อเต็มและผู้แต่งจากลวดลายอักษรวิจิตรบนปกได้",
+    "title_th_translit": "กิตาบุ้ลอีมาน (ชื่อไม่แน่ชัด)",
+    "author": null,
+    "author_death_ce": null,
+    "source_photo": "20260917_114128.jpg",
+    "catalog_note": "ปกลวดลายพัดทองอ่านได้เพียงบางส่วน ไม่ยืนยันชื่อผู้แต่ง ไม่ควรเดาข้อมูลชีวประวัติ"
+  },
+  {
+    "id": "CU-69021042",
+    "id_display": "CU-69 02 1 042",
+    "year_be": 2569,
+    "category_code": "02",
+    "category": {
+      "th": "ภาษาอาหรับ",
+      "en": "Arabic Language",
+      "ar": "اللغة العربية"
+    },
+    "subcategory_code": "1",
+    "subcategory": {
+      "th": "นะห์วฺ/ไวยากรณ์",
+      "en": "Arabic Grammar (Nahw)",
+      "ar": "النحو"
+    },
+    "serial": "042",
+    "title_ar": "شرح متممة الآجرومية",
+    "title_verified": true,
+    "title_ar_raw": "شرح متممة الآجرومية (ผู้แต่ง/ผู้ชัรหฺยังไม่ยืนยันแน่ชัด)",
+    "title_th_meaning": "\"คำอธิบายบทเสริมของตำราอาญุรูมียะฮ์\" (ไวยากรณ์อาหรับ)",
+    "title_th_translit": "ชัรหฺ มุตัมมิมะตุ้ลอาญุรูมียะฮ์",
+    "author": null,
+    "author_death_ce": null,
+    "source_photo": "20260917_114233.jpg",
+    "catalog_note": "อ่านหัวเรื่องได้ชัดเจนว่าเป็นชัรหฺไวยากรณ์เกี่ยวกับ \"มุตัมมิมะฮ์ อัลอาญุรูมียะฮ์\" แต่ไม่ยืนยันตัวผู้แต่งบทเสริมหรือผู้ชัรหฺที่แน่ชัด จึงไม่ระบุประวัติเพื่อป้องกันข้อมูลผิดพลาด"
+  },
+  {
+    "id": "CU-69013043",
+    "id_display": "CU-69 01 3 043",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "3",
+    "subcategory": {
+      "th": "มุศฏอละหฺหะดีษ",
+      "en": "Hadith Terminology",
+      "ar": "مصطلح الحديث"
+    },
+    "serial": "043",
+    "title_ar": "شرح المنظومة البيقونية في مصطلح الحديث",
+    "title_verified": true,
+    "title_ar_raw": "شرح المنظومة البيقونية في مصطلح الحديث (สำนวนที่ 1)",
+    "title_th_meaning": "\"คำอธิบายบทกวีอัลบัยกูนียะฮ์\" ว่าด้วยหลักมุศฏอละหฺหะดีษ",
+    "title_th_translit": "ชัรหฺ อัลมันซูมะฮ์ อัลบัยกูนียะฮ์",
+    "author": "อุมัร บิน มุฮัมมัด อัลบัยกูนี / 'Umar al-Bayquni",
+    "author_death_ce": null,
+    "source_photo": "20260917_114253.jpg",
+    "catalog_note": "ปีมรณะของอัลบัยกูนีไม่แน่ชัดแม้ในตำราชีวประวัติดั้งเดิม (ประมาณ 1080 ฮ.ศ./1669 ค.ศ. ตามที่มักอ้างกัน จึงไม่ใส่ตัวเลขเพื่อการเรียงลำดับ); ห้องสมุดมีชัรหฺบทกวีเดียวกันอีกสำนวนหนึ่ง (โดยเชคอุษัยมีน) คือลำดับที่ 39 ซึ่งเป็นคนละหนังสือ; ผู้ชัรหฺเล่มนี้ระบุปีมรณะ 1352 ฮ.ศ./1933 ค.ศ. บนปก แต่ไม่พบชื่อที่ยืนยันตัวตนได้อย่างมั่นใจ"
+  },
+  {
+    "id": "CU-69090044",
+    "id_display": "CU-69 09 0 044",
+    "year_be": 2569,
+    "category_code": "09",
+    "category": {
+      "th": "ยังไม่ระบุ",
+      "en": "Unidentified",
+      "ar": "غير محدد"
+    },
+    "subcategory_code": "0",
+    "subcategory": {
+      "th": "ยังไม่ระบุ",
+      "en": "Unidentified",
+      "ar": "غير محدد"
+    },
+    "serial": "044",
+    "title_ar": "عنوان غير مؤكد",
+    "title_verified": false,
+    "title_ar_raw": "(ชื่อเรื่องอ่านไม่ชัดเจน — อาจเกี่ยวข้องกับงานของอัลมุอัลลิมี อัลยะมานี)",
+    "title_th_meaning": "ไม่สามารถยืนยันชื่อเรื่องที่แน่ชัดจากภาพ",
+    "title_th_translit": "—",
+    "author": null,
+    "author_death_ce": null,
+    "source_photo": "20260917_114331.jpg",
+    "catalog_note": "พบชื่อบางส่วนที่อาจเป็น \"อับดุรเราะห์มาน บิน ยะห์ยา อัลมุอัลลิมี อัลยะมานี\" (เสียชีวิต 1386 ฮ.ศ./ค.ศ.1966) แต่ยังไม่ยืนยันทั้งชื่อเรื่องและตัวผู้แต่ง จึงไม่ลงประวัติเพื่อป้องกันความผิดพลาด"
+  },
+  {
+    "id": "CU-69015045",
+    "id_display": "CU-69 01 5 045",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "5",
+    "subcategory": {
+      "th": "ฟิกฮ์",
+      "en": "Fiqh (Jurisprudence)",
+      "ar": "الفقه"
+    },
+    "serial": "045",
+    "title_ar": "هداية الأمة إلى فقه الأئمة الأربعة",
+    "title_verified": true,
+    "title_ar_raw": "هداية الأمة إلى فقه الأئمة الأربعة",
+    "title_th_meaning": "\"การชี้นำประชาชาติ สู่ฟิกฮ์ของอิมามทั้งสี่\" (ตำราฟิกฮ์เปรียบเทียบสมัยใหม่)",
+    "title_th_translit": "ฮิดายะตุ้ลอุมมะฮ์ อิลา ฟิกฮิลอะอิมมะติลอัรบะอะฮ์",
+    "author": "จัดพิมพ์โดยกระทรวงกิจการอิสลาม ดะอ์วะฮ์ และการชี้นำ ซาอุดีอาระเบีย (ไม่ระบุผู้แต่งรายบุคคลชัดเจนบนปก)",
+    "author_death_ce": null,
+    "source_photo": "20260917_114410.jpg",
+    "catalog_note": "เป็นตำราเปรียบเทียบฟิกฮ์สมัยใหม่ ครอบคลุมทั้งสี่มัซฮับ ไม่ใช่ตำราคลาสสิกของนักวิชาการคนใดคนหนึ่ง"
+  },
+  {
+    "id": "CU-69013046",
+    "id_display": "CU-69 01 3 046",
+    "year_be": 2569,
+    "category_code": "01",
+    "category": {
+      "th": "อิสลามศึกษา",
+      "en": "Islamic Sciences",
+      "ar": "العلوم الإسلامية"
+    },
+    "subcategory_code": "3",
+    "subcategory": {
+      "th": "มุศฏอละหฺหะดีษ",
+      "en": "Hadith Terminology",
+      "ar": "مصطلح الحديث"
+    },
+    "serial": "046",
+    "title_ar": "شرح المنظومة البيقونية في مصطلح الحديث",
+    "title_verified": true,
+    "title_ar_raw": "شرح المنظومة البيقونية في مصطلح الحديث (สำนวนที่ 2)",
+    "title_th_meaning": "คำอธิบายบทกวีอัลบัยกูนียะฮ์ — สำนวนชัรหฺอีกฉบับ (คนละหนังสือกับลำดับที่ 23)",
+    "title_th_translit": "ชัรหฺ อัลมันซูมะฮ์ อัลบัยกูนียะฮ์",
+    "author": "อุมัร บิน มุฮัมมัด อัลบัยกูนี / 'Umar al-Bayquni",
+    "author_death_ce": null,
+    "source_photo": "20260917_114727.jpg",
+    "catalog_note": "matn เดียวกับลำดับที่ 23 แต่เป็นชะเราะห์คนละสำนวน; ปีมรณะของอัลบัยกูนีไม่แน่ชัด จึงไม่ใส่ตัวเลข"
+  },
+  {
+    "id": "CU-69031047",
+    "id_display": "CU-69 03 1 047",
+    "year_be": 2569,
+    "category_code": "03",
+    "category": {
+      "th": "ประวัติศาสตร์",
+      "en": "History",
+      "ar": "التاريخ"
+    },
+    "subcategory_code": "1",
+    "subcategory": {
+      "th": "สีเราะฮ์/ประวัติศาสตร์",
+      "en": "Sirah & History",
+      "ar": "السيرة والتاريخ"
+    },
+    "serial": "047",
+    "title_ar": "السيرة النبوية كما جاءت في الأحاديث الصحيحة (قراءة جديدة) — المجلد الأول",
+    "title_verified": true,
+    "title_ar_raw": "السيرة النبوية كما جاءت في الأحاديث الصحيحة (قراءة جديدة) — المجلد الأول",
+    "title_th_meaning": "\"สีเราะฮ์ของท่านนบี ตามที่ปรากฏในหะดีษเศาะฮีหฺ (มุมมองใหม่)\" เล่ม 1",
+    "title_th_translit": "อัสซีเราะฮ์ อันนะบะวียะฮ์ กะมาญาอัต ฟิลอะฮาดีษิศเศาะฮีหะฮ์",
+    "author": "มุฮัมมัด บิน ฮะมัด อัศศุวัยยานี / Muhammad ibn Hamad al-Suwaiyani",
+    "author_death_ce": null,
+    "source_photo": "20260917_114737.jpg",
+    "catalog_note": "นักวิชาการร่วมสมัย ไม่พบข้อมูลปีมรณะ (อาจยังมีชีวิตอยู่ ณ เวลาที่ตรวจสอบ)"
+  },
+  {
+    "id": "CU-69090048",
+    "id_display": "CU-69 09 0 048",
+    "year_be": 2569,
+    "category_code": "09",
+    "category": {
+      "th": "ยังไม่ระบุ",
+      "en": "Unidentified",
+      "ar": "غير محدد"
+    },
+    "subcategory_code": "0",
+    "subcategory": {
+      "th": "ยังไม่ระบุ",
+      "en": "Unidentified",
+      "ar": "غير محدد"
+    },
+    "serial": "048",
+    "title_ar": "عنوان غير مؤكد",
+    "title_verified": false,
+    "title_ar_raw": "(ชื่อเรื่องอ่านไม่ชัดเจน — อาจเป็น \"نوادر الفصيحة\" งานด้านวรรณกรรม/ภาษาอาหรับ)",
+    "title_th_meaning": "ไม่สามารถยืนยันชื่อเรื่องที่แน่ชัดจากภาพ (ตัวอักษรพร่ามัวและถ่ายในแนวเอียง)",
+    "title_th_translit": "—",
+    "author": null,
+    "author_death_ce": null,
+    "source_photo": "20260917_114825.jpg",
+    "catalog_note": "หากยืนยันได้ว่าเกี่ยวกับวรรณกรรม/ภาษาอาหรับ อาจไม่ใช่ตำราศาสนาอิสลามโดยตรง จึงไม่ลงประวัติผู้แต่งเพื่อป้องกันข้อมูลผิดพลาด"
+  },
+  {
+    "id": "CU-69090049",
+    "id_display": "CU-69 09 0 049",
+    "year_be": 2569,
+    "category_code": "09",
+    "category": {
+      "th": "ยังไม่ระบุ",
+      "en": "Unidentified",
+      "ar": "غير محدد"
+    },
+    "subcategory_code": "0",
+    "subcategory": {
+      "th": "ยังไม่ระบุ",
+      "en": "Unidentified",
+      "ar": "غير محدد"
+    },
+    "serial": "049",
+    "title_ar": "عنوان غير مؤكد",
+    "title_verified": false,
+    "title_ar_raw": "(ชื่อเรื่องอ่านไม่ชัดเจน — คาดว่าเป็นหนังสือคำถาม-คำตอบด้านอะกีดะฮ์/ดะอ์วะฮ์)",
+    "title_th_meaning": "ไม่สามารถยืนยันชื่อเรื่อง/ผู้แต่งได้แน่ชัด",
+    "title_th_translit": "—",
+    "author": null,
+    "author_death_ce": null,
+    "source_photo": "20260917_114928.jpg",
+    "catalog_note": "ปกมีตราสัญลักษณ์กระทรวงกิจการอิสลาม ดะอ์วะฮ์ และการชี้นำ ซาอุดีอาระเบีย ลักษณะเดียวกับหนังสือแจกฟรีชุดคำถาม-คำตอบ แต่ตัวอักษรพร่ามัวเกินกว่าจะยืนยันชื่อผู้แต่งได้"
+  }
+]

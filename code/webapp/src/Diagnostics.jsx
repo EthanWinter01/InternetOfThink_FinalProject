@@ -8,6 +8,7 @@
  * so a green row means the real screens can do it too.
  */
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { supabase, configured } from "./supabase";
 
 const DEMO = [
@@ -17,6 +18,7 @@ const DEMO = [
 ];
 
 export default function Diagnostics() {
+  const { t } = useTranslation();
   const [checks, setChecks] = useState([]);
   const [running, setRunning] = useState(false);
   const [log, setLog] = useState([]);
@@ -163,19 +165,16 @@ export default function Diagnostics() {
   const allOk = checks.length > 0 && checks.every((c) => c.ok);
 
   return (
-    <main className="dash">
-      <div className={`banner ${running ? "warn" : allOk ? "ok" : "err"}`}>
+    <main className="page dash check">
+      <div className={`banner banner-${running ? "warn" : allOk ? "ok" : "err"}`}>
         {running ? "Running checks…"
           : allOk ? "All checks passed — the website is talking to the database."
           : "Something failed. The red row below says what."}
       </div>
 
       <section className="panel">
-        <h2>Connection checks</h2>
-        <p className="muted">
-          These use the same client the real screens use, so a green row means the real
-          screens can do it too.
-        </p>
+        <h2 className="spine">{t("check.title")}</h2>
+        <p className="muted">{t("check.lead")}</p>
         <div className="tablewrap">
           <table>
             <thead><tr><th>Check</th><th>Result</th><th>Detail</th></tr></thead>
@@ -196,11 +195,8 @@ export default function Diagnostics() {
       </section>
 
       <section className="panel">
-        <h2>Drive the kiosk without the Pi</h2>
-        <p className="muted">
-          Each button writes a scan the same way the camera will. Open the Kiosk tab in a
-          second window to watch the screens change as you press them.
-        </p>
+        <h2 className="spine">{t("check.drive")}</h2>
+        <p className="muted">{t("check.driveLead")}</p>
 
         <div className="actions">
           <button className="primary" onClick={seedDemo}>1. Create 3 demo copies</button>
