@@ -42,11 +42,13 @@ def _url(path: str) -> str:
 
 
 def _headers(extra: dict | None = None) -> dict:
-    headers = {
-        "apikey": config.SUPABASE_SERVICE_KEY,
-        "Authorization": f"Bearer {config.SUPABASE_SERVICE_KEY}",
-        "Content-Type": "application/json",
-    }
+    key = config.SUPABASE_SERVICE_KEY
+    headers = {"apikey": key, "Content-Type": "application/json"}
+    # Legacy service_role keys are JWTs and go in Authorization too. The newer
+    # "sb_secret_..." keys are NOT JWTs: sent as a Bearer token they are rejected
+    # with 403, so they travel in the apikey header only.
+    if key.count(".") == 2:
+        headers["Authorization"] = f"Bearer {key}"
     if extra:
         headers.update(extra)
     return headers
