@@ -565,7 +565,12 @@ tr.row-err td:first-child { box-shadow: inset 3px 0 0 var(--err); }
    both follow without a second set of rules.
    =========================================================================== */
 
-/* ---- the toggle (Dashboard) ---- */
+/* ---- the toggle (Admin tab) ---- */
+/* Spans the whole admin grid: the two mode cards need to sit side by side to
+   be compared, which a 340px grid column can't give them. auto-fit means the
+   column count varies, so span every line rather than a fixed number. */
+.admin-grid > .panel-wide { grid-column: 1 / -1; }
+
 .mode-options { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
 .mode-card {
   display: flex; flex-direction: column; gap: .5rem; text-align: start;
