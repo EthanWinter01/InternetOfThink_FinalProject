@@ -242,8 +242,8 @@
     "off": "Off",
     "brightness": "Brightness",
     "brightnessCap": "The ESP32 caps brightness to protect the 5 V rail (32 LEDs at full white draw ~1.9 A).",
-    "ledTitle": "Status LED",
-    "ledHint": "The red/green light on top of the box. A colour set here stays until changed — the next scan takes it back over.",
+    "ledTitle": "Status LED (HW-480)",
+    "ledHint": "The red/green module on top of the box. A colour set here stays until changed — the next scan takes it back over.",
     "ledNow": "Board reports",
     "led": {
       "red": "Red",

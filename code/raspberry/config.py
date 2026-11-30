@@ -52,6 +52,30 @@ HCSR04_ECHO_PIN = int(os.environ.get("HCSR04_ECHO_PIN", "24"))
 
 CAMERA_WARMUP_SECONDS = 3
 
+def _size(env: str, default: str) -> tuple[int, int]:
+    w, h = os.environ.get(env, default).lower().split("x")
+    return int(w), int(h)
+
+# Camera Module 3 (IMX708) sensor mode for the capture stream. Must be a
+# real mode: 2304x1296 (full view, 2x2 binned — default) or 4608x2592
+# (full resolution, slower, noisier in low light). See init_camera().
+CAMERA_SENSOR_SIZE = _size("CAMERA_SENSOR_SIZE", "2304x1296")
+# Auto-exposure only picks exposure times that are multiples of this, so
+# LED-ring PWM and 100 Hz mains flicker don't band the frame. 0 = off.
+CAMERA_FLICKER_PERIOD_US = int(os.environ.get("CAMERA_FLICKER_PERIOD_US", "10000"))
+
+# ---- Cover-OCR image preparation (vision/preprocess.py) ----
+# Claude Sonnet 5.5 is a "high-resolution" vision model: it takes images
+# up to 2576 px on the long edge and 4784 visual tokens (one token per
+# 28x28 px patch) before the API downscales them. We shrink to fit those
+# limits ourselves, so what we send is exactly what the model sees.
+# Lower these to cut cost per call (e.g. 1568 / 1568 ~= a third of the tokens).
+OCR_MAX_LONG_EDGE = int(os.environ.get("OCR_MAX_LONG_EDGE", "2576"))
+OCR_MAX_VISUAL_TOKENS = int(os.environ.get("OCR_MAX_VISUAL_TOKENS", "4784"))
+# The Pi's ISP already sharpens. Extra unsharp masking on top mostly
+# amplifies sensor noise and halos, so it is off by default.
+OCR_SHARPEN = os.environ.get("OCR_SHARPEN", "false").lower() in ("1", "true", "yes")
+
 # ---- Rotating camera plane ----
 # One MG90S servo (on the ESP32) tilts the plane carrying the camera, the
 # WS2812B light ring and the MPU6050 along the runway. A scan tries each

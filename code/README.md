@@ -24,7 +24,8 @@ raspberry/   Gateway + backend — camera, HC-SR04, MPU6050, QR decode,
              GPIO/I2C — only really runs on the Pi 5.
 
 esp32/       Sensor node firmware (Arduino/PlatformIO) — LDR, PIR, MG90S
-             camera-tilt servo, WS2812B light ring, red/green status LED.
+             camera-tilt servo, WS2812B light ring, HW-480 red/green
+             status LED module.
 
 webapp/      React + Vite. The patron KIOSK (five screens, driven by
              Supabase Realtime), the librarian DASHBOARD, and an ADMIN tab
@@ -58,8 +59,10 @@ the Admin tab shows them side by side. Calibrate once the rig is built: set
 `MPU_TILT_AXIS` (`x` or `y`, whichever axis points along the runway) and
 `MPU_TILT_OFFSET_DEG` so a level plane reads 0°, then command +20° and set
 `MPU_TILT_SIGN=-1` if the MPU reads about −20°. The servo's level position is
-`TILT_SERVO_CENTER` (90) in the firmware. The red/green status LED is
-separate, on top of the box.
+`TILT_SERVO_CENTER` (90) in the firmware. The status LED is separate, on
+top of the box: one **HW-480** two-colour (red/green, common-cathode)
+module, red pin → GPIO15, green pin → GPIO16, "-" → GND. Add ~220 Ω per
+colour if your module has no on-board resistors.
 
 The **Admin** tab (`/admin`) publishes the same `actuator/cmd` messages by
 hand: a tilt slider (−30…+30°), light ring on/off + brightness, status LED
@@ -200,7 +203,7 @@ any state by itself.**
 - MQTT over WebSocket from the browser (needs the 9001 listener above).
 - **Reviewed**: an Opus-driven pass read every file looking for races, resource leaks, and security issues. Fixed: a scan with no legible reading (empty plate, failed OCR, a false tag match on bare plate/glare) registering a permanent phantom book that every later failed read collapsed onto — now gated behind `MIN_SCAN_CONFIDENCE`, with a tagged-but-unreadable crop retried once on the full frame instead of giving up; silent background-thread death on the first exception; a double-trigger race between concurrent scans; the gate command being published before its DB transaction committed; an MPU6050 gyro-scale bug (divided by the wrong sensitivity for the configured range) plus torn multi-byte reads; an InfluxDB field-type conflict from whole-number floats; both apps' SQLITE_PATH resolving against the wrong working directory; the fine never actually being stored until payment (so the dashboard's "mark paid" button could never appear) and a payment made a day late being charged a recomputed, larger fine instead of the one quoted; an unauthenticated `pay_fine` message being able to force-close any loan including non-overdue ones; a stored-XSS hole in the dashboard (OCR text written into the DOM unescaped); the Werkzeug debugger being reachable on the LAN; a Flux-injection path in the history endpoint; the camera `<img>` pointing at the viewer's own machine instead of the Pi; and the ESP32's Wi-Fi reconnect logic restarting a connection attempt that was already in progress, plus its MQTT session/QoS not surviving a brief disconnect. Full findings are in the session transcript.
 - **Left for you to decide, not auto-fixed**: `/api/trigger`'s lack of auth (see "before a public demo" above), and whether the PIR's new 10s heartbeat re-triggering a scan while someone lingers at the kiosk is desired behavior or should only fire on an actual presence change.
-- **Written but not bench-tested** (needs the real hardware): `sensors/hcsr04_sensor.py`, `sensors/mpu6050_sensor.py`, `gateway_app.py`'s camera handling, the ESP32 firmware's red/green status LED. Expect some iteration once you're wiring this up for real.
+- **Written but not bench-tested** (needs the real hardware): `sensors/hcsr04_sensor.py`, `sensors/mpu6050_sensor.py`, `gateway_app.py`'s camera handling, the ESP32 firmware's HW-480 status LED. Expect some iteration once you're wiring this up for real.
 - **Needs a decision from you before it's "real"**: the LDR lux-calibration constants in the firmware (flagged `TODO` right there), `MIN_SCAN_CONFIDENCE`'s default of 0.6, and `TITLE_MATCH_COVERAGE` in `decision_engine.py` (0.70, calibrated on a handful of pairs — widen it if the dashboard shows false mismatches).
 
 ## Vision pipeline — bench-tested against real book photos

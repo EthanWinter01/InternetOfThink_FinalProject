@@ -10,8 +10,9 @@
  *     comes into view. The plane carries the camera, the MPU6050 (the Pi
  *     reads it to confirm the angle actually reached) and the light ring.
  *   - WCMCU-2812B-32 (32x WS2812B, white) on the plane lights the cover.
- *   - Two-colour status LED on top of the box: red while a scan is in
- *     progress, green once it finishes.
+ *   - HW-480 two-colour (red/green) LED module on top of the box — ONE
+ *     module with a bi-colour LED, not two separate LEDs: red while a scan
+ *     is in progress, green once it finishes.
  *
  * Commands arrive on bookcheckin/actuator/cmd from the Pi's auto-sweep and
  * from the website's Admin tab. The board reports what it actually set on
@@ -22,8 +23,13 @@
  *   PIR OUT               -> GPIO6
  *   MG90S signal          -> GPIO7   (LEDC PWM via ESP32Servo)
  *   WS2812B DIN           -> GPIO17  (330 ohm series resistor recommended)
- *   Status LED, red       -> GPIO15
- *   Status LED, green     -> GPIO16
+ *   HW-480 red pin        -> GPIO15
+ *   HW-480 green pin      -> GPIO16
+ *   HW-480 "-" pin        -> GND     (common cathode)
+ *     These modules often have no on-board resistors: if yours doesn't,
+ *     put ~220 ohm in series with each colour pin. Check the silkscreen —
+ *     which of the two signal pins is red vs green varies between batches;
+ *     if the colours come out swapped, swap PIN_LED_RED/PIN_LED_GREEN.
  *   Servo + light ring power -> external 5V rail, common GND with the board
  *     (NOT the devkit's own regulator — the ring alone can pull >1 A)
  *
@@ -54,8 +60,11 @@ constexpr int PIN_LDR = 4;
 constexpr int PIN_PIR = 6;
 constexpr int PIN_SERVO_TILT = 7;    // MG90S
 constexpr int PIN_LIGHT_RING = 17;   // WCMCU-2812B-32 DIN
-constexpr int PIN_LED_RED = 15;
-constexpr int PIN_LED_GREEN = 16;
+constexpr int PIN_LED_RED = 15;     // HW-480 module, red channel
+constexpr int PIN_LED_GREEN = 16;   // HW-480 module, green channel
+// HW-480 is common cathode, so a channel lights when its pin is HIGH.
+// Set false only if your module turns out to be common anode ("+" pin).
+constexpr bool LED_ACTIVE_HIGH = true;
 
 // ---- Topics (must match raspberry/mqtt_topics.py) ----
 constexpr char TOPIC_LIGHT[] = "bookcheckin/node/light";
@@ -237,8 +246,8 @@ void setLed(const char* state, bool manual) {
     Serial.printf("[led] unknown state '%s', ignored\n", state);
     return;
   }
-  digitalWrite(PIN_LED_RED, red ? HIGH : LOW);
-  digitalWrite(PIN_LED_GREEN, green ? HIGH : LOW);
+  digitalWrite(PIN_LED_RED, red == LED_ACTIVE_HIGH ? HIGH : LOW);
+  digitalWrite(PIN_LED_GREEN, green == LED_ACTIVE_HIGH ? HIGH : LOW);
   ledState = red ? "red" : green ? "green" : "off";
   // A scan's own red/green clears a manual override, so the Admin tab
   // can't leave the patron-facing light stuck on the wrong colour.

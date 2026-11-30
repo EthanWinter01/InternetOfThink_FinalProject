@@ -97,7 +97,8 @@ book on the runway
 There is **one servo (MG90S) and no gate**. It rotates the plane that holds
 the camera, the MPU6050 and the WS2812B light ring, so a book placed low on
 the runway still comes into view. The red/green LED on top of the box is
-only a status light. The website's **Admin** tab drives the servo and both
+a single **HW-480** two-colour module (not two LEDs) and is only a status
+light. The website's **Admin** tab drives the servo and both
 lights by hand.
 
 **The Pi decides nothing.** It reports what it saw. Everything that changes
@@ -123,7 +124,7 @@ fix a few things — that's the job, not a sign something's wrong.
 | `db/db.py`, `db/models.py` | **Deleted.** SQLite is gone |
 | `gateway_app.py` | Each scan sweeps the camera tilt across −30…+30° until a QR decodes, checking the angle with the MPU6050 |
 | `sensors/mpu6050_sensor.py` | Adds `tilt_deg()` — the camera plane's measured angle |
-| ESP32 firmware | SG90 gate removed. MG90S on GPIO7 = camera tilt; WS2812B ring on GPIO17; status LED unchanged |
+| ESP32 firmware | SG90 gate removed. MG90S on GPIO7 = camera tilt; WS2812B ring on GPIO17; HW-480 red/green module on GPIO15 (R) / GPIO16 (G) |
 | `mqtt_client.py` | Unchanged |
 
 ### Setup

@@ -69,22 +69,52 @@ def init_camera() -> None:
     _picam2 = Picamera2()
     # Two streams from one config: "lores" is what the live MJPEG feed
     # reads continuously (small, cheap to encode at ~25fps); "main" is
-    # high-res and only ever captured on demand, at trigger time, for OCR.
-    # Bench testing on phone photos (~4000x3000) read noticeably better
-    # than production would have with only the 1280x720 feed resolution
-    # this used to also serve as the OCR source — don't repeat that gap.
+    # high-res and only ever captured on demand, at trigger time, for QR
+    # and OCR.
+    #
+    # Sizes must match a REAL Camera Module 3 (IMX708) sensor mode. The
+    # sensor is 16:9 with modes 4608x2592 / 2304x1296 / 1536x864. The old
+    # 2028x1520 was an HQ-Camera (IMX477) size: on the IMX708 it made
+    # libcamera crop the binned mode to 4:3 and UPSCALE it — more pixels,
+    # no more detail. Pinning `raw` to the sensor mode and `main` to the
+    # same size means every pixel is a real one. 2304x1296 is the full
+    # field of view, 2x2 binned (less noise in a dim box than full-res).
+    sensor_size = config.CAMERA_SENSOR_SIZE
     cfg = _picam2.create_video_configuration(
-        main={"size": (2028, 1520), "format": "XRGB8888"},
+        main={"size": sensor_size, "format": "XRGB8888"},
         lores={"size": (1280, 720), "format": "XRGB8888"},
+        raw={"size": sensor_size},
         buffer_count=3,
     )
     _picam2.configure(cfg)
     _picam2.start()
     time.sleep(config.CAMERA_WARMUP_SECONDS)
+    log.info("camera configured: main=%s raw=%s",
+             cfg["main"]["size"], cfg.get("raw", {}).get("size"))
+
     try:
         _picam2.set_controls({"AfMode": 2})  # continuous autofocus, if the module supports it
     except Exception:
         pass
+
+    # Flicker: the WS2812B ring dims by PWM (it's capped below full
+    # brightness), and the room lights flicker at 100 Hz on 50 Hz mains.
+    # With a rolling shutter, short exposures turn either into dark
+    # horizontal bands across the cover/QR card. Manual flicker mode makes
+    # auto-exposure only pick exposure times that are whole multiples of
+    # CAMERA_FLICKER_PERIOD_US, so each row integrates whole flicker
+    # cycles. Default 10000 us covers both 100 Hz mains and LED PWM at
+    # 400 Hz+ (10 ms is a multiple of their periods).
+    if config.CAMERA_FLICKER_PERIOD_US > 0:
+        try:
+            _picam2.set_controls({
+                "AeFlickerMode": 1,  # libcamera FlickerManual
+                "AeFlickerPeriod": config.CAMERA_FLICKER_PERIOD_US,
+            })
+        except Exception:
+            log.warning("flicker avoidance not supported by this libcamera — "
+                        "if frames show horizontal bands, raise the light ring "
+                        "brightness or update rpicam/libcamera")
 
 
 def _frame_to_bgr(frame):
@@ -176,7 +206,7 @@ def _actuate(**cmd) -> None:
 
 def _publish_led(state: str) -> None:
     """state: "red" (scan in progress) or "green" (scan finished). The
-    status LED on top of the box — not a graded actuator (LEDs are
+    HW-480 red/green status LED module on top of the box — not a graded actuator (LEDs are
     excluded from req. #5); the graded one is the camera tilt servo."""
     _actuate(led=state)
 

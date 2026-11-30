@@ -40,6 +40,9 @@ def scan_frame(frame_bgr: np.ndarray) -> dict:
     return {
         "bookid": qr["bookid"],
         "qr_reason": qr["reason"],
+        # Which decode attempt succeeded ("raw", "clahe", "crop", ...) — 9.2 data
+        # on how often the retry passes are what saved a scan.
+        "qr_variant": qr.get("variant"),
         "scan_latency_s": elapsed_s,
         "fps": (1.0 / elapsed_s) if elapsed_s > 0 else None,
         "ts": time.time(),
@@ -49,7 +52,13 @@ def scan_frame(frame_bgr: np.ndarray) -> dict:
 def read_cover_title(frame_bgr: np.ndarray) -> dict:
     """Claude's read of the cover. Fills in a new copy's title, and verifies
     a known one. Never used to identify a book — that is the QR's job."""
-    ocr = _claude_read_title(preprocess_for_ocr(_maybe_rotate(frame_bgr)))
+    prepared = preprocess_for_ocr(
+        _maybe_rotate(frame_bgr),
+        max_long_edge=config.OCR_MAX_LONG_EDGE,
+        max_visual_tokens=config.OCR_MAX_VISUAL_TOKENS,
+        sharpen_too=config.OCR_SHARPEN,
+    )
+    ocr = _claude_read_title(prepared)
     return {
         "title": ocr.get("title"),
         "confidence": ocr.get("confidence") or 0.0,

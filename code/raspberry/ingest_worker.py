@@ -94,6 +94,7 @@ def on_vision_result(payload):
         },
         tags={
             "outcome": payload.get("outcome") or "unknown",
+            "qr_variant": payload.get("qr_variant") or "none",
             "book_id": payload.get("bookid") or "none",
         },
     )

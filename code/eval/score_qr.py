@@ -108,7 +108,8 @@ def main() -> int:
         img = cv2.imread(str(p))
         if img is None:
             continue
-        img = cv2.resize(img, (2028, int(2028 * img.shape[0] / img.shape[1])))
+        # 2304 = width of the Camera Module 3 capture mode (config.CAMERA_SENSOR_SIZE).
+        img = cv2.resize(img, (2304, int(2304 * img.shape[0] / img.shape[1])))
         loaded.append((p.name, img))
 
     rows = []
@@ -130,6 +131,7 @@ def main() -> int:
                     rows.append({
                         "expected": expected, "got": res["bookid"] or "",
                         "reason": res["reason"] or "",
+                        "variant": res.get("variant") or "",
                         "correct": res["bookid"] == expected,
                         "wrong_value": bool(res["bookid"]) and res["bookid"] != expected,
                         "size_frac": size, "angle_deg": angle,

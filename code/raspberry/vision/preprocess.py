@@ -62,10 +62,42 @@ def sharpen(image_bgr: np.ndarray, amount: float = 0.8, sigma: float = 1.2) -> n
     return cv2.addWeighted(image_bgr, 1 + amount, blurred, -amount, 0)
 
 
-def preprocess_for_ocr(image_bgr: np.ndarray) -> np.ndarray:
-    """Contrast + sharpen, applied to whatever crop is about to be sent to
-    Claude. Rotation is handled separately (and earlier, on the full
-    frame) — see correct_camera_rotation / correct_exif_orientation."""
-    image_bgr = enhance_contrast(image_bgr)
-    image_bgr = sharpen(image_bgr)
+def fit_for_vision(image_bgr: np.ndarray, max_long_edge: int, max_visual_tokens: int,
+                   patch: int = 28) -> np.ndarray:
+    """Shrink (never enlarge) so the image fits the model's native vision
+    limits: long edge <= max_long_edge and ceil(w/28)*ceil(h/28) <= max
+    visual tokens. Doing it here with INTER_AREA (a proper averaging
+    downscale) means the model sees exactly what we send, instead of the
+    API resizing it after our sharpening/contrast work."""
+    h, w = image_bgr.shape[:2]
+    scale = min(1.0, max_long_edge / max(h, w))
+    while True:
+        nw, nh = max(1, int(w * scale)), max(1, int(h * scale))
+        if -(-nw // patch) * -(-nh // patch) <= max_visual_tokens:
+            break
+        scale *= 0.97
+    if scale >= 1.0:
+        return image_bgr
+    return cv2.resize(image_bgr, (nw, nh), interpolation=cv2.INTER_AREA)
+
+
+def preprocess_for_ocr(image_bgr: np.ndarray, *, max_long_edge: int = 2576,
+                       max_visual_tokens: int = 4784, sharpen_too: bool = False) -> np.ndarray:
+    """Prepare a Pi-camera frame for Claude's cover read.
+
+    Tuned for Camera Module 3 frames, not phone photos:
+      1. Fit to the model's vision limits FIRST — averaging down also
+         averages away sensor noise, so later steps have less to amplify.
+      2. Gentle CLAHE (clip 1.5, down from 2.0) — still lifts gold-on-dark
+         calligraphy, but boosts the noise in flat cover areas less.
+      3. Unsharp mask only if asked. The Pi's ISP has already sharpened
+         the frame; doing it again mostly adds halos around letterforms
+         and grain in a dim box. Phone photos (pre-denoised by the phone)
+         hid this, which is why it looked fine on the bench set.
+    Rotation is handled separately (and earlier, on the full frame) — see
+    correct_camera_rotation / correct_exif_orientation."""
+    image_bgr = fit_for_vision(image_bgr, max_long_edge, max_visual_tokens)
+    image_bgr = enhance_contrast(image_bgr, clip_limit=1.5)
+    if sharpen_too:
+        image_bgr = sharpen(image_bgr, amount=0.5, sigma=1.0)
     return image_bgr
