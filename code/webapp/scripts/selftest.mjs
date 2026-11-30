@@ -141,10 +141,10 @@ if (st) {
     part("hcsr04").last ? `${line("hcsr04")} Â· range ${part("hcsr04").last.mm} mm` : `${line("hcsr04")} Â· ${noEcho} no-echo reads since start â€” wiring (ECHO divider) or nothing in range`);
   if (st.presence) {
     const pr = st.presence;
-    const off = Number.isFinite(pr.filtered_mm) ? Math.abs(pr.filtered_mm - pr.baseline_mm) : NaN;
+    const off = Number.isFinite(pr.filtered_mm) ? Math.abs(pr.filtered_mm - pr.baseline_mm) : NaN;   // a book is detected at 8 mm, so >5 is a phantom-scan risk
     const line = `state ${pr.state} Â· empty plate ${pr.baseline_mm} mm Â· now ${pr.filtered_mm ?? "no valid reading"} mm Â· valid ${pr.valid_ratio == null ? "n/a" : Math.round(pr.valid_ratio * 100) + "%"} Â· trigger at â‰¥${pr.enter_mm} mm closer`;
     check("book detection (ultrasonic)",
-      !pr.calibrated ? "WARN" : pr.state === "empty" && off > 10 ? "WARN" : pr.valid_ratio != null && pr.valid_ratio < 0.5 ? "WARN" : "PASS",
+      !pr.calibrated ? "WARN" : pr.state === "empty" && off > 5 ? "WARN" : pr.valid_ratio != null && pr.valid_ratio < 0.5 ? "WARN" : "PASS",
       !pr.calibrated ? `${line} â€” NOT CALIBRATED: Admin tab â†’ "Calibrate empty plate" with nothing on it`
         : pr.state === "empty" && off > 10 ? `${line} â€” empty-state reading is ${f1(off)} mm off the baseline: recalibrate, or something is on the plate`
         : pr.valid_ratio != null && pr.valid_ratio < 0.5 ? `${line} â€” under half the readings are usable: the beam keeps catching something off-axis`

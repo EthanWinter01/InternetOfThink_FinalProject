@@ -173,7 +173,9 @@ export function createTests(io) {
       const line = `${mm.length} readings · median ${f1(med)} mm · min ${f1(lo)} · max ${f1(hi)} · calibrated empty plate ${f1(base)} mm`;
       if (hi - lo > 50) return warn(`${line} — readings JUMP by ${f1(hi - lo)} mm: the beam is catching something off-axis (the book detector ignores these, but a tube/shroud around the sensor fixes it)`);
       if (med < 40) return warn(`${line} — an object only ${f1(med)} mm away dominates: shroud/relocate the sensor`);
-      if (Number.isFinite(base) && Math.abs(med - base) > 15) return warn(`${line} — differs from the calibrated empty plate by ${f1(Math.abs(med - base))} mm: a book is on the plate, or press "Calibrate empty plate" with nothing on it`);
+      // 5 mm, not more: the detector calls anything >= 8 mm closer than the baseline a book, so an
+      // "empty" plate that has drifted by 5+ mm is about to cause a phantom scan.
+      if (Number.isFinite(base) && Math.abs(med - base) > 5) return warn(`${line} — differs from the calibrated empty plate by ${f1(Math.abs(med - base))} mm (a book is detected at 8 mm): something is on the plate, or the sensor/box moved — press "Calibrate empty plate" with nothing on it`);
       return pass(line);
     },
 
@@ -206,7 +208,10 @@ export function createTests(io) {
       const ratioOk = j.ratio > 0.7 && j.ratio < 1.4;
       const backOk = j.returnErr <= 4;
       const notes = [];
-      if (!ratioOk) notes.push(`plane follows only ${Math.round(j.ratio * 100)}% of the servo angle — horn/linkage ratio, or a weak supply`);
+      if (!ratioOk) {
+        notes.push(`plane follows only ${Math.round(j.ratio * 100)}% of the servo angle — slack in the horn/linkage, a loose mounting, or a weak supply. ` +
+          `Software cannot fix this: tighten the horn screw and linkage and power the servo from a proper 5 V supply. The MPU6050 still reports the real plane angle, so scans stay correct`);
+      }
       if (!backOk) notes.push(`it does NOT return to the same place after moving (${f1(j.returnErr)}° off at level) — slack or a slipping horn/linkage`);
       return (ratioOk && backOk && j.calibrated ? pass : warn)(
         `${echo} · swung ${f1(j.moved)}° for 24° in the ${j.axis} plane · back at level within ${f1(j.returnErr)}°` +
