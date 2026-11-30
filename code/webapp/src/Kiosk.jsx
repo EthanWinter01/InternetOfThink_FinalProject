@@ -119,8 +119,16 @@ export default function Kiosk() {
   // setting -- flipping the toggle must not change how an already-captured
   // scan is displayed.
   const research = scan?.research ?? null;
+  // Rich mode's first write lands the moment the QR decodes, carrying no
+  // record yet -- the Pi is still searching. The form would be misleading
+  // while that is true, so the screen says so instead.
+  const researching = scan?.note === "researching";
 
-  // Re-seed the editable fields whenever a new scan arrives.
+  // Re-seed the editable fields whenever a new scan arrives -- and again the
+  // moment a research record lands on the scan we are already showing, which
+  // is a second write under the SAME id. Keying on the id alone would show
+  // the researched values never, because the effect would not re-run.
+  // Nothing typed is lost: the fields are not editable while researching.
   useEffect(() => {
     setBorrower("");
     const seed = scan?.research ?? null;
@@ -131,7 +139,7 @@ export default function Kiosk() {
       publisher: seed?.publisher?.value ?? "",
     });
     setDone(null);
-  }, [scan?.id]);
+  }, [scan?.id, Boolean(scan?.research)]);
 
   // One name for "the title that will be saved", whichever mode drew it.
   const pendingTitle = research ? extra.title : title;
@@ -221,9 +229,12 @@ export default function Kiosk() {
                   <span className="cc-label">{t("kiosk.b.code")}</span>
                   <IdBadge id={scan?.raw_qr} size="lg" />
                 </div>
-                {/* Rich mode: the sourced record, every field editable.
-                    Basic mode: the single title field it has always been. */}
-                {research ? (
+                {/* Rich mode, still searching: the QR is already decoded and
+                    on screen, so acknowledge the book and say what is being
+                    waited on rather than showing an empty form. */}
+                {researching ? (
+                  <Researching />
+                ) : research ? (
                   <ResearchedRecord research={research} values={extra} onChange={setExtra} />
                 ) : (
                   <>
@@ -353,6 +364,30 @@ export default function Kiosk() {
         )}
       </AnimatePresence>
     </main>
+  );
+}
+
+/** Rich mode's wait. The QR is decoded and shown above this; what's still
+ *  running is the cover read and the web search, which measured ~31s median
+ *  and 45s worst case. The bar is paced to 35s rather than pretending to
+ *  track real progress -- there is no progress signal to track, and a fake
+ *  one that stalls at 90% is worse than an honest estimate. */
+function Researching() {
+  const { t } = useTranslation();
+  const reduce = useReducedMotion();
+  return (
+    <div className="researching" role="status" aria-live="polite">
+      <div className="rs-bar" aria-hidden="true">
+        <motion.span
+          className="rs-fill"
+          initial={reduce ? { width: "35%" } : { width: "4%" }}
+          animate={{ width: "92%" }}
+          transition={{ duration: reduce ? 0 : 35, ease: "easeOut" }}
+        />
+      </div>
+      <p className="rs-title">{t("research.working")}</p>
+      <p className="muted small">{t("research.workingHint")}</p>
+    </div>
   );
 }
 

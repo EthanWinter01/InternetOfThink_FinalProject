@@ -120,6 +120,22 @@ export function useLatestScan() {
         { event: "INSERT", schema: "public", table: "scan_event" },
         (payload) => resolve(payload.new)
       )
+      // Rich mode writes the scan twice: once the instant the QR decodes, so
+      // the screen reacts immediately, then again ~30s later when the cover
+      // research lands. Without this the researched record would never reach
+      // the page -- the patron would be left looking at the empty form the
+      // first write produced.
+      //
+      // Guarded on the row we are actually showing: an UPDATE on some other
+      // scan (the kiosk marking an older one handled, a background title
+      // check on a different book) must not yank this patron's screen away.
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "scan_event" },
+        (payload) => {
+          if (payload.new?.id === scanIdRef.current) resolve(payload.new);
+        }
+      )
       .subscribe();
 
     // Catch up on a scan that landed before this page was listening — a

@@ -294,6 +294,8 @@
     },
     "unreadable": "The cover could not be read. Please type the title in.",
     "foot": "Check each field and correct it before saving.",
-    "searches": "{{count}} web searches"
+    "searches": "{{count}} web searches",
+    "working": "Looking this book up…",
+    "workingHint": "Reading the cover and checking it against library catalogues. About 30 seconds."
   }
 }

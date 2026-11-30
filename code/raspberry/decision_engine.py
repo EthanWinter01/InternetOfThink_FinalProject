@@ -132,17 +132,29 @@ def _handle_unknown_qr(frame_bgr, scan: dict, bookid: str,
     mode = supabase_rest.get_research_mode()
 
     if mode == "rich":
-        record = research_cover(frame_bgr)
-        title_field = record["title"]
+        # Write the scan BEFORE researching, not after. Research takes ~30s,
+        # and inserting afterwards would leave the kiosk on its idle screen
+        # for that whole time and then snap straight to a filled-in form --
+        # the patron gets no acknowledgement that their book was even seen.
+        # So: insert immediately so the screen reacts at QR speed, then PATCH
+        # the record in when it arrives. The website listens for that update.
         event_id = supabase_rest.insert_scan_event(
             raw_qr=bookid,
-            # ocr_title/ocr_confidence stay populated in rich mode too, so
-            # the dashboard, the title-mismatch check and the 9.1 scorer keep
+            thickness_mm=thickness_mm,
+            note="researching",
+        )
+
+        record = research_cover(frame_bgr)
+        title_field = record["title"]
+
+        supabase_rest.update_scan_event(
+            event_id,
+            # ocr_title/ocr_confidence stay populated in rich mode too, so the
+            # dashboard, the title-mismatch check and the 9.1 scorer keep
             # working against one field regardless of mode.
             ocr_title=title_field["value"],
             ocr_confidence=title_field["confidence"],
             research=record,
-            thickness_mm=thickness_mm,
             note="unknown_qr",
         )
         log.info("scan -> unknown QR %r, researched %r (%d searches, %.0fs)",

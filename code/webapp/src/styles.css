@@ -664,3 +664,9 @@ tr.row-err td:first-child { box-shadow: inset 3px 0 0 var(--err); }
    strongest thing a field can say about itself. */
 .prov-cover-web { background: var(--ok-soft); color: var(--ok); }
 .prov-unknown { background: var(--bg-2); color: var(--muted); }
+
+/* ---- rich mode's wait, between the QR decoding and the record arriving ---- */
+.researching { display: flex; flex-direction: column; gap: .45rem; padding: 1.1rem 0; }
+.rs-bar { height: .45rem; border-radius: 999px; background: var(--line); overflow: hidden; }
+.rs-fill { display: block; height: 100%; border-radius: 999px; background: var(--pink); }
+.rs-title { font-size: 1.05rem; font-weight: 600; margin-block-start: .3rem; }
