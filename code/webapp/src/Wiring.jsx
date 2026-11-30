@@ -21,11 +21,6 @@ const ESP = [
     { c: "OUT", b: "GPIO6", k: "sig" },
     { c: "GND", b: "GND", k: "gnd" },
   ] },
-  { id: "hw480", name: "HW-480", sub: "wiring.c.hw480", wires: [
-    { c: "R", b: "GPIO15", k: "sig", res: "220 Ω" },
-    { c: "G", b: "GPIO16", k: "sig", res: "220 Ω" },
-    { c: "−", b: "GND", k: "gnd" },
-  ] },
   { id: "servo", name: "MG90S", sub: "wiring.c.servo", tag: "wiring.tagMoves", wires: [
     { c: "SIG", b: "GPIO7", k: "sig" },
     { c: "+", rail: true, k: "p5" },
@@ -312,7 +307,7 @@ export default function Wiring() {
       <Reveal className="section">
         <h2 className="spine spine-err">{t("wiring.notesTitle")}</h2>
         <ul className="wiring-notes">
-          {["echo", "power", "hw480", "ring", "slack", "verify"].map((k) => (
+          {["echo", "power", "ring", "slack", "verify"].map((k) => (
             <li key={k}>{t(`wiring.notes.${k}`)}</li>
           ))}
         </ul>

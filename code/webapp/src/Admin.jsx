@@ -2,7 +2,6 @@
  *
  *   Camera tilt  MG90S on the ESP32 (GPIO7), -30..+30 deg along the runway
  *   Light ring   WCMCU-2812B-32 (WS2812B) on the same plane
- *   Status LED   red/green on top of the box
  *
  * Every control publishes on bookcheckin/actuator/cmd, the same channel the
  * Pi's auto-sweep uses. What the ESP32 says it did comes back on
@@ -24,7 +23,9 @@ import { CameraFeed } from "./Kiosk";
 // Keep in step with TILT_TOLERANCE_DEG in raspberry/config.py.
 const TILT_TOLERANCE_DEG = 3;
 const PRESETS = [-30, -20, -10, 0, 10, 20, 30];
-const LEDS = ["red", "green", "off"];
+// The ESP32 clamps ring brightness to this (it protects the 5 V rail), so a slider that went
+// higher would just be dead travel. Measured with the LDR: every step down is genuinely dimmer.
+const LIGHT_MAX = 120;
 
 const STREAM_URL = import.meta.env.VITE_GATEWAY_STREAM_URL || "http://127.0.0.1:8000/stream";
 const GATEWAY_URL = import.meta.env.VITE_GATEWAY_URL || new URL(STREAM_URL, window.location.href).origin;
@@ -39,7 +40,6 @@ export default function Admin() {
   const [tilt, setTilt] = useState(0);
   const [lightOn, setLightOn] = useState(false);
   const [brightness, setBrightness] = useState(120);
-  const [led, setLed] = useState("off");
   const [trigger, setTrigger] = useState(null);
   const [synced, setSynced] = useState(false);
 
@@ -50,13 +50,11 @@ export default function Admin() {
     if (typeof node.tilt === "number") setTilt(node.tilt);
     if (typeof node.light_on === "boolean") setLightOn(node.light_on);
     if (typeof node.brightness === "number") setBrightness(node.brightness);
-    if (node.led) setLed(node.led);
     setSynced(true);
   }, [node, synced]);
 
   const sendTilt = (deg) => { setTilt(deg); publishActuator({ tilt: deg }); };
   const sendLight = (on, b = brightness) => { setLightOn(on); publishActuator({ light: { on, brightness: b } }); };
-  const sendLed = (v) => { setLed(v); publishActuator({ led: v, manual: true }); };
 
   async function runSweep() {
     setTrigger({ tone: "muted", msg: t("admin.scanSending") });
@@ -163,7 +161,7 @@ export default function Admin() {
           <label className="range">
             <span className="range-label">{t("admin.brightness")} <strong className="num">{brightness}</strong></span>
             <input
-              type="range" min={0} max={255} step={5} value={brightness} disabled={!connected}
+              type="range" min={0} max={LIGHT_MAX} step={5} value={Math.min(brightness, LIGHT_MAX)} disabled={!connected}
               onChange={(e) => setBrightness(Number(e.target.value))}
               onPointerUp={(e) => sendLight(lightOn, Number(e.currentTarget.value))}
               onKeyUp={(e) => sendLight(lightOn, Number(e.currentTarget.value))}
@@ -172,23 +170,8 @@ export default function Admin() {
           <p className="muted small">{t("admin.brightnessCap")}</p>
         </Reveal>
 
-        {/* ---------- status LED ---------- */}
-        <Reveal className="panel" delay={0.1}>
-          <h2 className="panel-title"><Icon name="dot" /> {t("admin.ledTitle")}</h2>
-          <p className="muted small">{t("admin.ledHint")}</p>
-          <div className="chips" role="group" aria-label={t("admin.ledTitle")}>
-            {LEDS.map((v) => (
-              <button key={v} className={`chip-btn led-${v} ${led === v ? "on" : ""}`} aria-pressed={led === v}
-                      disabled={!connected} onClick={() => sendLed(v)}>
-                <span className="led-dot" /> {t(`admin.led.${v}`)}
-              </button>
-            ))}
-          </div>
-          {node?.led && <p className="muted small">{t("admin.ledNow")}: {t(`admin.led.${node.led}`, { defaultValue: node.led })}</p>}
-        </Reveal>
-
         {/* ---------- auto sweep ---------- */}
-        <Reveal className="panel" delay={0.15}>
+        <Reveal className="panel" delay={0.1}>
           <h2 className="panel-title"><Icon name="scan" /> {t("admin.scanTitle")}</h2>
           <p className="muted small">{t("admin.scanHint")}</p>
           <div className="actions">

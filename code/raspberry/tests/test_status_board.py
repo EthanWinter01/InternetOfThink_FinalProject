@@ -52,6 +52,14 @@ class StatusBoardTests(unittest.TestCase):
         self.assertEqual(self.board.snapshot()["last_scan"]["outcome"], "unreadable")
         self.assertEqual(self.board.snapshot()["last_scan"]["at"], 1000.0)
 
+    def test_last_returns_a_copy_or_none(self):
+        self.assertIsNone(self.board.last("node_actuator_state"))
+        self.board.mark("node_actuator_state", {"tilt": 12})
+        got = self.board.last("node_actuator_state")
+        self.assertEqual(got, {"tilt": 12})
+        got["tilt"] = 99
+        self.assertEqual(self.board.last("node_actuator_state"), {"tilt": 12})
+
     def test_snapshot_does_not_expose_internal_state(self):
         self.board.mark("mpu", {"a": 1})
         snap = self.board.snapshot()

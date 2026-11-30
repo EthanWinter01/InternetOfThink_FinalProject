@@ -249,7 +249,7 @@
       <li><div>
         <span class="who">ESP32 → Pi</span>
         <h3>Trigger</h3>
-        <p>PIR reports presence. The Pi applies its 5&nbsp;s cooldown and scan lock — a second trigger while a scan is running is dropped, not queued — sets the status LED red, and captures one high-resolution frame.</p>
+        <p>PIR reports presence. The Pi applies its 5&nbsp;s cooldown and scan lock — a second trigger while a scan is running is dropped, not queued — and captures one high-resolution frame.</p>
       </div></li>
 
       <li><div>
@@ -268,7 +268,7 @@ thickness_mm      = baseline - hcsr04.read_mm()
       <li><div>
         <span class="who">Pi → Supabase</span>
         <h3>Record what was seen</h3>
-        <p>Insert one <code>scan_event</code> row: the decoded <code>bookid</code> (or null), the raw QR string, the thickness, and the OCR title if the slow path ran. The Pi makes <strong>no borrow or return decision</strong> — it only reports observations. It also publishes the result to MQTT for InfluxDB, and sets the LED green.</p>
+        <p>Insert one <code>scan_event</code> row: the decoded <code>bookid</code> (or null), the raw QR string, the thickness, and the OCR title if the slow path ran. The Pi makes <strong>no borrow or return decision</strong> — it only reports observations. It also publishes the result to MQTT for InfluxDB.</p>
       </div></li>
 
       <li><div>

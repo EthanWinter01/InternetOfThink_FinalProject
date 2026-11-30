@@ -97,10 +97,9 @@ book on the runway
 
 There is **one servo (MG90S) and no gate**. It rotates the plane that holds
 the camera, the MPU6050 and the WS2812B light ring, so a book placed low on
-the runway still comes into view. The red/green LED on top of the box is
-a single **HW-480** two-colour module (not two LEDs) and is only a status
-light. The website's **Admin** tab drives the servo and both
-lights by hand.
+the runway still comes into view. The servo moves in small steps (never one jump —
+the camera is held on with double-sided tape). The website's **Admin** tab drives the servo and the
+light ring by hand.
 
 **The Pi decides nothing.** It reports what it saw. Everything that changes
 a loan happens after a human confirms — which is why a misread is now
@@ -125,7 +124,7 @@ fix a few things — that's the job, not a sign something's wrong.
 | `db/db.py`, `db/models.py` | **Deleted.** SQLite is gone |
 | `gateway_app.py` | Each scan sweeps the camera tilt across −30…+30° until a QR decodes, checking the angle with the MPU6050 |
 | `sensors/mpu6050_sensor.py` | Adds `tilt_deg()` — the camera plane's measured angle |
-| ESP32 firmware | SG90 gate removed. MG90S on GPIO7 = camera tilt; WS2812B ring on GPIO17; HW-480 red/green module on GPIO15 (R) / GPIO16 (G) |
+| ESP32 firmware | SG90 gate removed. MG90S on GPIO7 = camera tilt; WS2812B ring on GPIO17 (the HW-480 status LED was broken and has been removed everywhere) |
 | `mqtt_client.py` | Unchanged |
 
 ### Setup
@@ -245,7 +244,7 @@ npm run dev                    # http://localhost:5173
 | `src/Kiosk.jsx` | The five patron screens |
 | `src/Dashboard.jsx` | Librarian view: tiles, charts, tables |
 | `src/Diagnostics.jsx` | The Check tab (a dev tool — doesn't need to be pretty) |
-| `src/Admin.jsx` | The Admin tab: camera tilt slider, light ring, status LED, "run a scan" |
+| `src/Admin.jsx` | The Admin tab: camera tilt slider, light ring, "run a scan" |
 | `src/useLatestScan.js` | Decides which screen to show. **Logic — leave alone** |
 | `src/supabase.js` | Database calls. **Logic — leave alone** |
 

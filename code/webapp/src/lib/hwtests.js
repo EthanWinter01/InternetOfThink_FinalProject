@@ -37,7 +37,6 @@ export const TESTS = [
   { id: "sonar", needsLock: false, interactive: false },
   { id: "servo", needsLock: true, interactive: false },
   { id: "ring", needsLock: true, interactive: false },
-  { id: "led", needsLock: true, interactive: true },
   { id: "qr", needsLock: true, interactive: false },
   { id: "pir", needsLock: true, interactive: true },
   { id: "ldr", needsLock: false, interactive: true },
@@ -54,27 +53,56 @@ const pass = (detail) => ({ status: "pass", detail });
 const warn = (detail) => ({ status: "warn", detail });
 const fail = (detail) => ({ status: "fail", detail });
 
-/** Tilt of the MPU6050 about the runway axis, from gravity alone. */
-export const tiltAbout = (m, axis) =>
-  axis === "y" ? deg(Math.atan2(m.ay, Math.hypot(m.ax, m.az))) : deg(Math.atan2(m.ax, Math.hypot(m.ay, m.az)));
+/** A plane turning about one axis swings gravity round in the plane PERPENDICULAR
+ *  to it, so its rotation angle is atan2 of the two accelerometer components in
+ *  that plane. Which pair depends on how the MPU6050 is screwed on, so the servo
+ *  test measures all three and keeps the one that actually swings. (Legacy "x" /
+ *  "y" mean xz / yz.) Mirrors tilt_deg() in raspberry/sensors/mpu6050_sensor.py. */
+export const PLANES = { xz: ["ax", "az"], yz: ["ay", "az"], xy: ["ay", "ax"] };
+const ALIAS = { x: "xz", y: "yz" };
+export const wrap180 = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
+const MIN_PLANE_G = 0.3;     // gravity (1 g) must project at least this strongly into a plane for its angle to mean anything
+export const tiltAbout = (m, plane) => {
+  const [n, d] = PLANES[ALIAS[plane] || plane] || PLANES.xz;
+  return deg(Math.atan2(m[n], m[d]));
+};
+/** Mean of angles that may straddle ±180. */
+export const meanAngle = (a) => {
+  if (!a.length) return NaN;
+  const s = mean(a.map((x) => Math.sin((x * Math.PI) / 180))), c = mean(a.map((x) => Math.cos((x * Math.PI) / 180)));
+  return deg(Math.atan2(s, c));
+};
 
 /** From the measured steps (cmd 0, +12, −12, 0) decide whether the plane moved,
- *  and what MPU_TILT_* settings would make the Pi's tilt_deg track the servo. */
+ *  whether it comes back to the same place, and which MPU_TILT_* settings make
+ *  the Pi's tilt_deg track the servo. Each step carries t = { xz, yz, xy } (mean
+ *  raw angle in each plane) and piTilt (the Pi's own tilt_deg). */
 export function judgeServo(meas, toleranceDeg = 3) {
   const echoAll = meas.every((m) => m.echoed);
-  const hi = meas.find((m) => m.cmd === 12), lo = meas.find((m) => m.cmd === -12), zero = meas[0];
-  const dx = hi.tx - lo.tx, dy = hi.ty - lo.ty;
-  const useY = Math.abs(dy) > Math.abs(dx);
-  const d = useY ? dy : dx;
-  const moved = Math.abs(d);
+  const hi = meas.find((m) => m.cmd === 12), lo = meas.find((m) => m.cmd === -12);
+  const zeros = meas.filter((m) => m.cmd === 0);
+  const first0 = zeros[0], last0 = zeros[zeros.length - 1];
+  // A plane is only a candidate if gravity has real strength in it at EVERY step. Where one
+  // component is ~0 the angle flips between 0 and 180 deg at random — a spurious "huge swing".
+  const strong = (p) => meas.every((m) => !m.mag || m.mag[p] >= MIN_PLANE_G);
+  const all = Object.keys(PLANES);
+  const candidates = all.filter(strong).length ? all.filter(strong) : all;
+  let best = null;
+  for (const p of candidates) {
+    const d = wrap180(hi.t[p] - lo.t[p]);
+    if (!best || Math.abs(d) > Math.abs(best.d) || Number.isNaN(best.d)) best = { p, d };
+  }
+  const moved = Math.abs(best.d);
   const out = { echoAll, moved, ratio: moved / 24 };
   if (!Number.isFinite(moved) || moved < 6) return { ...out, movedOk: false };
-  const sign = d >= 0 ? 1 : -1;
-  const raw0 = useY ? zero.ty : zero.tx;
-  const errNow = mean(meas.map((m) => Math.abs(m.piTilt - m.cmd)));
+  const sign = best.d >= 0 ? 1 : -1;
+  const errNow = mean(meas.map((m) => Math.abs(wrap180(m.piTilt - m.cmd))));
   return {
-    ...out, movedOk: true, axis: useY ? "y" : "x", sign, offset: -sign * raw0, errNow,
+    ...out, movedOk: true, axis: best.p, sign, offset: wrap180(-sign * first0.t[best.p]), errNow,
     calibrated: errNow <= toleranceDeg,
+    // Commanded to 0° twice: does the plane come back to the same place? Slack or a
+    // slipping horn shows up here, and no software setting can fix it.
+    returnErr: Math.abs(wrap180(first0.t[best.p] - last0.t[best.p])),
   };
 }
 
@@ -152,71 +180,75 @@ export function createTests(io) {
     /** Servo: acknowledges commands AND the plane really moves (seen by the MPU6050). */
     async servo() {
       const blocked = needNode(); if (blocked) return blocked;
-      const init = io.latest(TOPIC.actuatorState)?.tilt;
       const meas = [];
       for (const cmd of TILT_STEPS) {
         io.say(`Tilting to ${cmd}°…`);
         io.send({ tilt: cmd });
         const echoed = await io.until(() => io.latest(TOPIC.actuatorState)?.tilt === cmd && io.age(TOPIC.actuatorState) < 4000, 3500);
-        await io.sleep(1500);                       // let the plane stop swinging
-        const s = await io.collect(TOPIC.vibration, 2500);
-        meas.push({
-          cmd, echoed,
-          tx: mean(s.map((m) => tiltAbout(m, "x"))), ty: mean(s.map((m) => tiltAbout(m, "y"))),
-          piTilt: mean(s.map((m) => m.tilt_deg)),
-        });
+        await io.sleep(2500);                       // let the plane stop swinging
+        const s = await io.collect(TOPIC.vibration, 3500);
+        const t = {}, mag = {};
+        for (const p of Object.keys(PLANES)) {
+          t[p] = meanAngle(s.map((m) => tiltAbout(m, p)));
+          mag[p] = mean(s.map((m) => Math.hypot(m[PLANES[p][0]], m[PLANES[p][1]])));
+        }
+        meas.push({ cmd, echoed, t, mag, piTilt: meanAngle(s.map((m) => m.tilt_deg).filter(Number.isFinite)) });
       }
-      io.send({ tilt: Number.isFinite(init) ? init : 0 });
+      io.send({ tilt: 0 });                         // rest = level (never "whatever it was": that can be mid-sweep)
       io.say("");
       const j = judgeServo(meas);
       const echo = meas.map((m) => `${m.cmd}°:${m.echoed ? "ack" : "NO ack"}`).join(" ");
       if (!j.echoAll) return fail(`ESP32 did not acknowledge every tilt command (${echo})`);
-      if (!j.movedOk) return fail(`acknowledged, but the MPU6050 saw only ${f1(j.moved)}° of movement for a 24° swing — servo unpowered/stuck, horn slipping, or the MPU6050 is not on the plane`);
+      if (!j.movedOk) return fail(`acknowledged, but the MPU6050 saw only ${f1(j.moved)}° of movement for a 24° swing in any plane — servo unpowered/stuck, horn slipping, or the MPU6050 is not on the plane`);
       const calib = j.calibrated
         ? `Pi tilt_deg already tracks the servo (mean error ${f1(j.errNow)}°)`
         : `Pi tilt_deg is off by ${f1(j.errNow)}° — put in the Pi's .env: MPU_TILT_AXIS=${j.axis} MPU_TILT_SIGN=${j.sign} MPU_TILT_OFFSET_DEG=${f1(j.offset)}`;
       const ratioOk = j.ratio > 0.7 && j.ratio < 1.4;
-      return (ratioOk && j.calibrated ? pass : warn)(`${echo} · plane swung ${f1(j.moved)}° for 24° (${Math.round(j.ratio * 100)}%)${ratioOk ? "" : " — not 1:1: check linkage/horn"} · ${calib}`);
+      const backOk = j.returnErr <= 4;
+      const notes = [];
+      if (!ratioOk) notes.push(`plane follows only ${Math.round(j.ratio * 100)}% of the servo angle — horn/linkage ratio, or a weak supply`);
+      if (!backOk) notes.push(`it does NOT return to the same place after moving (${f1(j.returnErr)}° off at level) — slack or a slipping horn/linkage`);
+      return (ratioOk && backOk && j.calibrated ? pass : warn)(
+        `${echo} · swung ${f1(j.moved)}° for 24° in the ${j.axis} plane · back at level within ${f1(j.returnErr)}°` +
+        `${notes.length ? " — " + notes.join("; ") : ""} · ${calib}`);
     },
 
-    /** Light ring: acknowledges AND the camera sees the scene get brighter. */
+    /** Light ring: acknowledged, really lights the scene, and the brightness scale really dims it.
+     *  The instrument is the ESP32's LDR (raw falls as light rises): the camera's auto-exposure
+     *  rescales the picture and hides dimming — brightness 5 and 60 look the same to it. */
     async ring() {
       const blocked = needNode(); if (blocked) return blocked;
-      const init = io.latest(TOPIC.actuatorState);
+      const ldr = async (ms) => mean((await io.collect(TOPIC.light, ms)).map((p) => p.raw).filter(Number.isFinite));
+      const setRing = async (on, brightness) => {
+        io.send({ light: { on, brightness } });
+        const echoed = await io.until(() => io.latest(TOPIC.actuatorState)?.light_on === on, 3500);
+        await io.sleep(1800);
+        return echoed;
+      };
       io.say("Light ring off…");
-      io.send({ light: { on: false } });
-      await io.until(() => io.latest(TOPIC.actuatorState)?.light_on === false, 3000);
-      await io.sleep(1800);
-      const off = await avgLuma(1500);
-      io.say("Light ring on…");
-      io.send({ light: { on: true, brightness: 100 } });
-      const echoed = await io.until(() => io.latest(TOPIC.actuatorState)?.light_on === true, 3500);
-      await io.sleep(2200);
-      const on = await avgLuma(1500);
-      io.send({ light: { on: !!init?.light_on, brightness: init?.brightness ?? 120 } });
+      await setRing(false, 0);
+      const ldrOff = await ldr(4500), camOff = await avgLuma(1200);
+      io.say("Light ring dim (30)…");
+      const dimEcho = await setRing(true, 30);
+      const ldrDim = await ldr(4500);
+      io.say("Light ring bright (100)…");
+      const onEcho = await setRing(true, 100);
+      const ldrOn = await ldr(4500), camOn = await avgLuma(1200);
+      io.send({ light: { on: false } });            // rest = off
       io.say("");
-      if (!echoed) return fail("ESP32 did not acknowledge the light command");
-      const d = on - off;
-      const line = `scene brightness ${f1(off)} → ${f1(on)} (Δ ${f1(d)})`;
-      return d >= 3 ? pass(line) : warn(`${line} — no clear change: ring unpowered/unplugged, facing away, or auto-exposure compensating`);
-    },
-
-    /** Status LED: acknowledged by the board, then confirmed by the admin's eyes. */
-    async led() {
-      const blocked = needNode(); if (blocked) return blocked;
-      const init = io.latest(TOPIC.actuatorState);
-      const seq = [];
-      for (const colour of ["red", "green", "off"]) {
-        io.say(`LED: ${colour}…`);
-        io.send({ led: colour, manual: true });
-        seq.push(`${colour}:${(await io.until(() => io.latest(TOPIC.actuatorState)?.led === colour, 3000)) ? "ack" : "NO ack"}`);
-        await io.sleep(1200);
+      if (!dimEcho || !onEcho) return fail("ESP32 did not acknowledge the light command");
+      const dl = ldrOn - ldrOff, cam = camOn - camOff;
+      const line = `LDR raw ${f1(ldrOff)} off → ${f1(ldrDim)} dim → ${f1(ldrOn)} bright · camera brightness ${f1(camOff)} → ${f1(camOn)}`;
+      if (!(Math.abs(dl) >= 150)) {
+        return cam >= 3
+          ? warn(`${line} — the camera sees it but the LDR does not, so the brightness scale could not be verified (is the LDR out of the ring's light?)`)
+          : warn(`${line} — no clear change in either sensor: ring unpowered/unplugged, or facing away`);
       }
-      io.send({ led: init?.led || "off", manual: !!init?.led_manual });
-      io.say("");
-      if (seq.some((s) => s.endsWith("NO ack"))) return fail(`ESP32 did not acknowledge (${seq.join(" ")})`);
-      const saw = await io.confirm("led");
-      return saw ? pass(`${seq.join(" ")} · admin confirmed red → green → off`) : fail(`${seq.join(" ")} · admin did NOT see it — HW-480 wiring, resistors, or red/green pins swapped`);
+      const dir = Math.sign(dl);
+      const stepsOk = (ldrDim - ldrOff) * dir >= 60 && (ldrOn - ldrDim) * dir >= 60;
+      return stepsOk
+        ? pass(`${line} — each step is brighter, so the brightness scale works`)
+        : warn(`${line} — lights up, but dim and bright look alike: the brightness scale is not doing anything`);
     },
 
     /** Real end-to-end: tilt sweep + light + camera + QR decode, nothing saved. */

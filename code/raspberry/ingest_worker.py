@@ -107,11 +107,8 @@ def on_actuator_cmd(payload):
         fields["tilt_cmd"] = payload.get("tilt")
     if isinstance(payload.get("light"), dict) and "on" in payload["light"]:
         fields["light_on"] = int(bool(payload["light"]["on"]))
-    if payload.get("led"):
-        fields["led_red"] = int(payload["led"] == "red")
-        fields["led_green"] = int(payload["led"] == "green")
     if fields:
-        write_point("actuator_cmd", fields, tags={"manual": str(bool(payload.get("manual"))).lower()})
+        write_point("actuator_cmd", fields, tags={"source": "pi_or_admin"})
 
 
 def on_actuator_state(payload):
@@ -120,10 +117,11 @@ def on_actuator_state(payload):
         "actuator_state",
         {
             "tilt": payload.get("tilt"),
+            "tilt_now": payload.get("tilt_now"),
             "light_on": int(bool(payload.get("light_on"))),
             "brightness": payload.get("brightness"),
         },
-        tags={"source": "esp32", "led": payload.get("led") or "off"},
+        tags={"source": "esp32"},
     )
 
 

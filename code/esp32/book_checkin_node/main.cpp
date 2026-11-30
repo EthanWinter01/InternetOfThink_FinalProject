@@ -2,17 +2,15 @@
  * ESP32-S3 Sensor Node — Book Check-In
  *
  * Reads LDR (ambient light) + PIR (presence) and publishes both over WiFi
- * MQTT. Drives the ROTATING CAMERA PLANE and the box's status LED on
- * command:
+ * MQTT. Drives the ROTATING CAMERA PLANE and its light ring on command:
  *
  *   - MG90S servo (the only servo in the build) tilts the camera plane
  *     -30..+30 deg along the runway (0 = level), so a book placed low on the runway still
  *     comes into view. The plane carries the camera, the MPU6050 (the Pi
  *     reads it to confirm the angle actually reached) and the light ring.
+ *     The camera is held on by double-sided tape, so the servo never jumps to
+ *     a new angle: it walks there in small steps (TILT_STEP_DEG / TILT_STEP_MS).
  *   - WCMCU-2812B-32 (32x WS2812B, white) on the plane lights the cover.
- *   - HW-480 two-colour (red/green) LED module on top of the box — ONE
- *     module with a bi-colour LED, not two separate LEDs: red while a scan
- *     is in progress, green once it finishes.
  *
  * Commands arrive on bookcheckin/actuator/cmd from the Pi's auto-sweep and
  * from the website's Admin tab. The board reports what it actually set on
@@ -24,13 +22,6 @@
  *   PIR OUT               -> GPIO6
  *   MG90S signal          -> GPIO7   (LEDC PWM via ESP32Servo)
  *   WS2812B DIN           -> GPIO17  (330 ohm series resistor recommended)
- *   HW-480 red pin        -> GPIO15
- *   HW-480 green pin      -> GPIO16
- *   HW-480 "-" pin        -> GND     (common cathode)
- *     These modules often have no on-board resistors: if yours doesn't,
- *     put ~220 ohm in series with each colour pin. Check the silkscreen —
- *     which of the two signal pins is red vs green varies between batches;
- *     if the colours come out swapped, swap PIN_LED_RED/PIN_LED_GREEN.
  *   Servo + light ring power -> external 5V rail, common GND with the board
  *     (NOT the devkit's own regulator — the ring alone can pull >1 A)
  *
@@ -54,24 +45,19 @@
 // prototypes, and onMqttMessage() calls these before they're defined.
 void setTilt(int angle);
 void setLight(bool on, int brightness);
-void setLed(const char* state, bool manual);
+void tiltUpdate();
 void publishActuatorState();
 void publishStatus();
 
 // Bump when you flash a change, so the Pi / selftest can tell which build is
 // actually running (it's in every node/status heartbeat and the boot banner).
-constexpr char FW_VERSION[] = "2026.11.30-status";
+constexpr char FW_VERSION[] = "2026.11.30-slew";
 
 // ---- Pins ----
 constexpr int PIN_LDR = 4;
 constexpr int PIN_PIR = 6;
 constexpr int PIN_SERVO_TILT = 7;    // MG90S
 constexpr int PIN_LIGHT_RING = 17;   // WCMCU-2812B-32 DIN
-constexpr int PIN_LED_RED = 15;     // HW-480 module, red channel
-constexpr int PIN_LED_GREEN = 16;   // HW-480 module, green channel
-// HW-480 is common cathode, so a channel lights when its pin is HIGH.
-// Set false only if your module turns out to be common anode ("+" pin).
-constexpr bool LED_ACTIVE_HIGH = true;
 
 // ---- Topics (must match raspberry/mqtt_topics.py) ----
 constexpr char TOPIC_LIGHT[] = "bookcheckin/node/light";
@@ -89,6 +75,14 @@ constexpr int TILT_MAX = 30;
 // 0-180, so tilt -30..+30 is written as TILT_SERVO_CENTER-30..+30. Adjust
 // this if the horn isn't mounted so that 90 is level.
 constexpr int TILT_SERVO_CENTER = 90;
+// The camera is stuck to the plane with double-sided tape, which a quick swing
+// could tear off. So setTilt() only sets a TARGET, and tiltUpdate() walks the
+// servo there TILT_STEP_DEG at a time, one step every TILT_STEP_MS:
+// 1 deg / 30 ms ~ 33 deg/s, so a full 60 deg swing takes ~1.8 s. Make it
+// gentler by lowering the step or raising the interval. Keep
+// TILT_SLEW_DEG_S in raspberry/config.py in step with this.
+constexpr int TILT_STEP_DEG = 1;
+constexpr unsigned long TILT_STEP_MS = 30;
 
 // ---- Light ring ----
 constexpr int LIGHT_NUM_PIXELS = 32;
@@ -96,12 +90,6 @@ constexpr int LIGHT_NUM_PIXELS = 32;
 // are clamped. Raise it only if the supply is rated for it.
 constexpr int LIGHT_MAX_BRIGHTNESS = 120;
 constexpr int LIGHT_DEFAULT_BRIGHTNESS = 120;
-
-// How long the LED stays green after a scan finishes before going dark
-// again, ready to show red on the next one. Red has no timeout — it's
-// bounded by the scan itself and a "green" command always follows it.
-// A colour set from the Admin tab ("manual": true) never times out.
-constexpr unsigned long LED_GREEN_DURATION_MS = 3000;
 
 // ---- Timing ----
 constexpr unsigned long LIGHT_PUBLISH_INTERVAL_MS = 2000;
@@ -157,12 +145,11 @@ bool wifiBeginIssued = false;
 unsigned long lastMqttAttemptMs = 0 - MQTT_RETRY_INTERVAL_MS;
 
 // What the actuators are actually set to — reported on actuator_state.
-int tiltAngle = 0;
+int tiltAngle = 0;                    // the TARGET: what the last command asked for (this is what gets acknowledged)
+int tiltNow = 0;                      // where the servo actually is right now, walking toward tiltAngle
+unsigned long lastTiltStepMs = 0;
 bool lightOn = false;
 int lightBrightness = LIGHT_DEFAULT_BRIGHTNESS;
-const char* ledState = "off";   // always points at a string literal
-bool ledManual = false;
-unsigned long ledGreenOnAtMs = 0;
 
 float estimateLux(int raw) {
   // Placeholder curve, not a real lux meter. Good enough to threshold
@@ -212,9 +199,8 @@ void connectWiFi() {
 
 /*
  * actuator/cmd payload — every field optional, any combination allowed:
- *   {"tilt": -30..30}                             camera plane angle, degrees (0 = level)
- *   {"light": {"on": true, "brightness": 0-255}}  light ring (brightness optional)
- *   {"led": "red"|"green"|"off", "manual": bool}   status LED
+ *   {"tilt": -30..30}                             camera plane angle, degrees (0 = level) — reached in small steps
+ *   {"light": {"on": true, "brightness": 0-120}}  light ring (brightness optional; above 120 is clamped)
  */
 void onMqttMessage(char* topic, byte* payload, unsigned int length) {
   if (strcmp(topic, TOPIC_ACTUATOR_CMD) != 0) return;
@@ -241,19 +227,25 @@ void onMqttMessage(char* topic, byte* payload, unsigned int length) {
     changed = true;
   }
 
-  const char* led = doc["led"] | "";
-  if (*led) {
-    setLed(led, doc["manual"] | false);
-    changed = true;
-  }
-
   if (changed) publishActuatorState();
 }
 
 void setTilt(int angle) {
   tiltAngle = constrain(angle, TILT_MIN, TILT_MAX);
-  tiltServo.write(TILT_SERVO_CENTER + tiltAngle);
-  Serial.printf("[tilt] -> %d deg\n", tiltAngle);
+  Serial.printf("[tilt] target %d deg (now %d) — walking there %d deg per %lu ms\n", tiltAngle, tiltNow, TILT_STEP_DEG, TILT_STEP_MS);
+}
+
+// Called from loop(): move the servo one small step toward the target. When it
+// arrives, report the final position once.
+void tiltUpdate() {
+  if (tiltNow == tiltAngle) return;
+  unsigned long now = millis();
+  if (now - lastTiltStepMs < TILT_STEP_MS) return;
+  lastTiltStepMs = now;
+  int diff = tiltAngle - tiltNow;
+  tiltNow += (abs(diff) <= TILT_STEP_DEG) ? diff : (diff > 0 ? TILT_STEP_DEG : -TILT_STEP_DEG);
+  tiltServo.write(TILT_SERVO_CENTER + tiltNow);
+  if (tiltNow == tiltAngle) publishActuatorState();
 }
 
 void setLight(bool on, int brightness) {
@@ -267,22 +259,6 @@ void setLight(bool on, int brightness) {
   }
   ring.show();
   Serial.printf("[light] %s, brightness %d\n", lightOn ? "on" : "off", lightBrightness);
-}
-
-void setLed(const char* state, bool manual) {
-  bool red = strcmp(state, "red") == 0;
-  bool green = strcmp(state, "green") == 0;
-  if (!red && !green && strcmp(state, "off") != 0) {
-    Serial.printf("[led] unknown state '%s', ignored\n", state);
-    return;
-  }
-  digitalWrite(PIN_LED_RED, red == LED_ACTIVE_HIGH ? HIGH : LOW);
-  digitalWrite(PIN_LED_GREEN, green == LED_ACTIVE_HIGH ? HIGH : LOW);
-  ledState = red ? "red" : green ? "green" : "off";
-  // A scan's own red/green clears a manual override, so the Admin tab
-  // can't leave the patron-facing light stuck on the wrong colour.
-  ledManual = manual;
-  if (green) ledGreenOnAtMs = millis();
 }
 
 const char* resetReasonName() {
@@ -324,11 +300,10 @@ void publishStatus() {
 void publishActuatorState() {
   if (!mqtt.connected()) return;
   StaticJsonDocument<160> doc;
-  doc["tilt"] = tiltAngle;
+  doc["tilt"] = tiltAngle;          // target (what was commanded; acknowledged at once)
+  doc["tilt_now"] = tiltNow;        // where the servo is right now, walking toward it
   doc["light_on"] = lightOn;
   doc["brightness"] = lightBrightness;
-  doc["led"] = ledState;
-  doc["led_manual"] = ledManual;
   char buf[160];
   size_t n = serializeJson(doc, buf);
   // Retained, so a page that opens later still sees the current state.
@@ -425,9 +400,6 @@ void setup() {
   }
 
   pinMode(PIN_PIR, INPUT);
-  pinMode(PIN_LED_RED, OUTPUT);
-  pinMode(PIN_LED_GREEN, OUTPUT);
-  setLed("off", false);  // dark until the first scan starts
   analogReadResolution(12);  // 0-4095, matches the design doc's ADC assumption
 
   ring.begin();
@@ -437,7 +409,9 @@ void setup() {
   // MG90S pulse range is ~500-2400 us for 0-180 deg.
   tiltServo.setPeriodHertz(50);
   tiltServo.attach(PIN_SERVO_TILT, 500, 2400);
-  setTilt(0);  // start level
+  tiltServo.write(TILT_SERVO_CENTER);   // start level. (The very first write can't be gentle: the board
+  tiltNow = 0;                          // doesn't know where the plane was when it powered up.)
+  setTilt(0);
 
   connectWiFi();
   mqtt.setServer(MQTT_BROKER_IP, MQTT_BROKER_PORT);
@@ -452,6 +426,8 @@ void loop() {
       mqtt.loop();
     }
   }
+
+  tiltUpdate();    // one small servo step toward the target, if it isn't there yet
 
   unsigned long now = millis();
 
@@ -490,10 +466,10 @@ void loop() {
   if (now - lastLightPublishMs > LIGHT_PUBLISH_INTERVAL_MS) {
     lastLightPublishMs = now;
     if (DEBUG_SERIAL) {
-      Serial.printf("[debug] t=%lus pir_pin=%d%s ldr_raw=%d tilt=%d light=%d wifi=%d mqtt=%d\n",
+      Serial.printf("[debug] t=%lus pir_pin=%d%s ldr_raw=%d tilt=%d->%d light=%d wifi=%d mqtt=%d\n",
                     now / 1000, digitalRead(PIN_PIR),
                     now > PIR_IGNORE_BOOT_MS ? "" : " (PIR warming up, ignored)",
-                    analogRead(PIN_LDR), tiltAngle, lightOn,
+                    analogRead(PIN_LDR), tiltNow, tiltAngle, lightOn,
                     WiFi.status() == WL_CONNECTED, mqtt.connected());
     }
     if (mqtt.connected()) publishLight();
@@ -510,12 +486,5 @@ void loop() {
   if (now - lastStatusMs > STATUS_HEARTBEAT_MS) {
     publishStatus();
     lastStatusMs = now;
-  }
-
-  // LED auto-off — green means "just finished", not "stay lit forever".
-  // Skipped when an admin set the colour on purpose.
-  if (!ledManual && strcmp(ledState, "green") == 0 && (now - ledGreenOnAtMs > LED_GREEN_DURATION_MS)) {
-    setLed("off", false);
-    publishActuatorState();
   }
 }

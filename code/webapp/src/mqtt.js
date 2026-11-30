@@ -6,7 +6,7 @@
  *
  * Two jobs:
  *   publishActuator()  Admin tab -> ESP32: camera tilt servo, light ring,
- *                      status LED (see raspberry/mqtt_topics.py)
+ *                      (see raspberry/mqtt_topics.py)
  *   useLiveTelemetry() live sensor tiles + actuator state, off the broker
  */
 import mqtt from "mqtt";
@@ -45,9 +45,9 @@ export function getClient() {
 }
 
 /** Any subset of:
- *    { tilt: -30..30 }                            camera servo angle, degrees (0 = level)
- *    { light: { on: bool, brightness: 0-255 } }   WS2812B ring on the camera plane
- *    { led: "red"|"green"|"off", manual: true }   status LED on top of the box
+ *    { tilt: -30..30 }                            camera servo angle, degrees (0 = level); the
+ *                                                 servo walks there in small steps, never one jump
+ *    { light: { on: bool, brightness: 0-120 } }   WS2812B ring on the camera plane
  *  QoS 1 so a click on the Admin tab isn't silently dropped. */
 export function publishActuator(cmd) {
   getClient().publish(

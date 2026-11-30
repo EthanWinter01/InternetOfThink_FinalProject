@@ -105,17 +105,24 @@ OCR_SHARPEN = os.environ.get("OCR_SHARPEN", "false").lower() in ("1", "true", "y
 # so a book placed low on the runway still gets read. Must stay inside the
 # ESP32's TILT_MIN..TILT_MAX (-30..+30). Starts level and widens outward
 # in both directions, so the common case (book in the middle) is fastest.
-TILT_SWEEP = [int(a) for a in os.environ.get("TILT_SWEEP", "0,-10,10,-20,20,-30,30").split(",")]
+# Ordered to keep the total travel small (0->30, then across to -10, out to -30, home): 120 deg
+# instead of the 240 deg of alternating +/-, which matters because the servo moves gently.
+TILT_SWEEP = [int(a) for a in os.environ.get("TILT_SWEEP", "0,10,20,30,-10,-20,-30").split(",")]
+# The servo never jumps: the Pi (and the firmware too) walk it to a new angle in small steps.
+# 2 deg every 60 ms ~ 33 deg/s. The camera is held on with double-sided tape.
+TILT_PI_STEP_DEG = int(os.environ.get("TILT_PI_STEP_DEG", "2"))
+TILT_PI_STEP_S = float(os.environ.get("TILT_PI_STEP_S", "0.06"))
 # The MPU6050 rides on the plane, so its pitch is the angle the plane
 # ACTUALLY reached. After each servo move we wait until it is within this
 # tolerance of the commanded angle (or the timeout runs out) before
 # capturing — a frame taken mid-swing is blurred.
 TILT_TOLERANCE_DEG = float(os.environ.get("TILT_TOLERANCE_DEG", "3"))
 TILT_SETTLE_TIMEOUT_S = float(os.environ.get("TILT_SETTLE_TIMEOUT_S", "1.5"))
-# Which accelerometer axis points along the runway depends on how the
-# MPU6050 is screwed to the plane: "x" or "y". Level the plane at 0 deg,
-# read tilt_deg on the Admin tab, and put the reading (sign flipped) here.
-MPU_TILT_AXIS = os.environ.get("MPU_TILT_AXIS", "x")
+# Which PLANE the plane's rotation swings gravity through depends on how the
+# MPU6050 is screwed on: xz, yz or xy. You don't have to work it out: run
+# `npm run selftest -- --active` (or the Admin tab's servo test) and it measures
+# the swing in all three planes and prints MPU_TILT_AXIS / SIGN / OFFSET to paste here.
+MPU_TILT_AXIS = os.environ.get("MPU_TILT_AXIS", "xz")   # rotation plane: xz | yz | xy (legacy x = xz, y = yz)
 MPU_TILT_OFFSET_DEG = float(os.environ.get("MPU_TILT_OFFSET_DEG", "0"))
 # +1 or -1. The tilt goes both ways now, so the MPU's sign must agree with
 # the servo's: command +20 on the Admin tab — if the MPU6050 reads about -20,

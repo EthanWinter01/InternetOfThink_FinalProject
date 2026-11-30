@@ -51,6 +51,12 @@ class StatusBoard:
             self.last_scan = {**summary, "at": self._now()}
 
     # ---- readers -----------------------------------------------------
+    def last(self, key: str) -> dict | None:
+        """A copy of the newest payload stored under `key`, or None."""
+        with self._lock:
+            d = self._data.get(key)
+            return dict(d) if d is not None else None
+
     def age(self, key: str) -> float | None:
         with self._lock:
             t = self._seen.get(key)

@@ -460,9 +460,6 @@ tr.row-err td:first-child { box-shadow: inset 3px 0 0 var(--err); }
 .switch.on .switch-knob::after { inset-inline-start: 25px; }
 .switch:disabled { opacity: .45; cursor: not-allowed; }
 
-.led-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line-2); }
-.led-red .led-dot { background: #e0443a; }
-.led-green .led-dot { background: #2fae63; }
 .tone-ok { color: var(--ok); } .tone-warn { color: var(--warn); } .tone-err { color: var(--err); } .tone-muted { color: var(--muted); }
 
 .shelf { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 1.1rem; }

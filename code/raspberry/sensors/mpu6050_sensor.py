@@ -26,6 +26,16 @@ GYRO_YOUT_H = 0x45
 GYRO_ZOUT_H = 0x47
 
 
+# The rotation plane -> (numerator axis, denominator axis) of the angle's atan2.
+_TILT_PLANES = {"xz": ("ax", "az"), "yz": ("ay", "az"), "xy": ("ay", "ax")}
+_TILT_ALIASES = {"x": "xz", "y": "yz"}
+
+
+def wrap180(deg: float) -> float:
+    """Fold an angle into -180..180."""
+    return (deg + 180.0) % 360.0 - 180.0
+
+
 class MPU6050Sensor:
     def __init__(self, bus_id: int = 1):
         import smbus2
@@ -59,17 +69,23 @@ class MPU6050Sensor:
             "gx": gx_raw / 16.4, "gy": gy_raw / 16.4, "gz": gz_raw / 16.4,
         }
 
-    def tilt_deg(self, reading: dict | None = None, axis: str = "x", offset_deg: float = 0.0,
+    def tilt_deg(self, reading: dict | None = None, axis: str = "xz", offset_deg: float = 0.0,
                  sign: float = 1.0) -> float:
-        """Pitch of the board about the runway axis, from gravity alone:
-        atan2(a_axis, sqrt(other two squared)). Static-accurate to about a
-        degree, which is all a 0-30 deg camera tilt needs; it's noisy while
-        the plane is still moving, which is exactly when we don't use it.
-        `axis` is whichever accelerometer axis points along the runway."""
+        """How far the camera plane has rotated, from gravity alone.
+
+        A rigid plane turning about one axis swings the gravity vector around in
+        the plane perpendicular to that axis, so the rotation angle is atan2 of
+        the two accelerometer components lying in it. WHICH two depends on how
+        the MPU6050 is screwed on: "xz", "yz" or "xy" (legacy "x"/"y" mean
+        xz/yz). Using atan2 of two components, rather than one axis against the
+        other two, keeps it linear however the board is mounted — even on its
+        side, where the old formula compressed the angle. The result is
+        wrapped to -180..180, then sign and offset make level read 0.
+        Static-accurate to about a degree; noisy while the plane is moving, which
+        is exactly when it isn't used."""
         r = reading or self.read()
-        a = r["ax"] if axis == "x" else r["ay"]
-        b = r["ay"] if axis == "x" else r["ax"]
-        return sign * math.degrees(math.atan2(a, math.sqrt(b ** 2 + r["az"] ** 2))) + offset_deg
+        num, den = _TILT_PLANES[_TILT_ALIASES.get(axis, axis)]
+        return wrap180(sign * math.degrees(math.atan2(r[num], r[den])) + offset_deg)
 
     def vibration_magnitude(self, reading: dict | None = None) -> float:
         """abs(total accel vector - 1g) — 0 when at rest, rising with any

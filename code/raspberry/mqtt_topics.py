@@ -5,7 +5,9 @@ ESP32's main.cpp in step with it)."""
 NODE_LIGHT = "bookcheckin/node/light"          # ESP32 -> broker: {"lux": float, "ts": float}
 NODE_PRESENCE = "bookcheckin/node/presence"    # ESP32 -> broker: {"present": bool, "ts": float}
 # ESP32 -> broker, retained: what the actuators are ACTUALLY set to.
-#   {"tilt": int, "light_on": bool, "brightness": int, "led": str, "led_manual": bool}
+#   {"tilt": int, "tilt_now": int, "light_on": bool, "brightness": int}
+# "tilt" is the TARGET (acknowledged at once); "tilt_now" is where the servo really is,
+# walking toward it in small steps so the taped-on camera isn't jerked.
 NODE_ACTUATOR_STATE = "bookcheckin/node/actuator_state"
 # ESP32 -> broker, every 10 s (not retained): the board's own heartbeat.
 #   {"fw","uptime_s","rssi","ssid","ip","broker","heap","reset","mqtt_connects","mqtt_fails"}
@@ -32,14 +34,10 @@ VISION_RESULT = "bookcheckin/vision/result"    # Pi -> broker: scan result, see 
 # -> broker -> ESP32. Every field optional, any combination:
 #   {"tilt": -30..30}                            - MG90S camera-plane angle (deg, 0 = level).
 #                                                  Pi auto-sweep, or the Admin tab.
-#   {"light": {"on": bool, "brightness": 0-255}} - WS2812B ring on the plane.
-#                                                  Pi turns it on for a scan;
-#                                                  Admin tab by hand.
-#   {"led": "red"|"green"|"off", "manual": bool} - status LED on top of the box:
-#                                                  red while a scan is in progress,
-#                                                  green once it's finished (Pi).
-#                                                  manual=true (Admin tab) keeps
-#                                                  it lit until changed.
+#   {"light": {"on": bool, "brightness": 0-120}} - WS2812B ring on the plane (the
+#                                                  ESP32 clamps above 120 to protect
+#                                                  the 5 V rail). Pi turns it on for
+#                                                  a scan; Admin tab by hand.
 ACTUATOR_CMD = "bookcheckin/actuator/cmd"
 
 ALL_TOPICS = [

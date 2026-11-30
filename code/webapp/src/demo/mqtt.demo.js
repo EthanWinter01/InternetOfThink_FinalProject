@@ -26,7 +26,7 @@ export function getClient() {
   return { publish() {}, subscribe() {}, on() {}, off() {}, connected: true };
 }
 
-const node = { tilt: 0, light_on: false, brightness: 120, led: "off" };
+const node = { tilt: 0, light_on: false, brightness: 120 };
 let measuredTilt = 0;
 let lockInfo = { locked: false };
 let lastReport = null;
@@ -37,7 +37,6 @@ export function publishActuator(cmd) {
     if (typeof cmd.light.on === "boolean") node.light_on = cmd.light.on;
     if (typeof cmd.light.brightness === "number") node.brightness = Math.min(255, Math.max(0, Math.round(cmd.light.brightness)));
   }
-  if (cmd.led) node.led = cmd.led;
   window.dispatchEvent(new CustomEvent("demo:actuator"));
 }
 

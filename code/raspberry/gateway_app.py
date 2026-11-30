@@ -311,11 +311,31 @@ def _actuate(**cmd) -> None:
     mqttc.publish(mqtt_topics.ACTUATOR_CMD, {**cmd, "ts": time.time()}, qos=1)
 
 
-def _publish_led(state: str) -> None:
-    """state: "red" (scan in progress) or "green" (scan finished). The
-    HW-480 red/green status LED module on top of the box — not a graded actuator (LEDs are
-    excluded from req. #5); the graded one is the camera tilt servo."""
-    _actuate(led=state)
+_tilt_cmd = 0     # the last angle the Pi commanded, used when the board hasn't reported one
+
+
+def _current_tilt() -> int:
+    st = board.last("node_actuator_state")
+    if st and isinstance(st.get("tilt"), (int, float)):
+        return int(st["tilt"])
+    return _tilt_cmd
+
+
+def _slew_tilt(target: int) -> None:
+    """Walk the servo to `target` in small steps (TILT_PI_STEP_DEG every
+    TILT_PI_STEP_S, ~33 deg/s) instead of one jump. The camera is held to the
+    plane with double-sided tape that a fast swing could tear off. The firmware
+    also limits the speed; doing it here too means a scan is gentle even before
+    the board has been re-flashed, and the Pi knows how long a move really takes."""
+    global _tilt_cmd
+    pos = _current_tilt()
+    step = max(1, config.TILT_PI_STEP_DEG)
+    while pos != target:
+        diff = target - pos
+        pos += diff if abs(diff) <= step else (step if diff > 0 else -step)
+        _actuate(tilt=pos)
+        time.sleep(config.TILT_PI_STEP_S)
+    _tilt_cmd = target
 
 
 def read_mpu() -> dict:
@@ -338,39 +358,52 @@ def read_tilt_deg() -> float | None:
 
 
 def move_tilt(angle: int) -> float | None:
-    """Command the MG90S and wait until the MPU6050 agrees the plane got
-    there (within TILT_TOLERANCE_DEG), or the timeout passes. Returns the
-    last measured angle — None if there is no MPU, in which case we just
-    wait the full timeout and trust the servo."""
-    _actuate(tilt=angle)
-    deadline = time.monotonic() + config.TILT_SETTLE_TIMEOUT_S
+    """Command the MG90S and wait until the plane has ARRIVED or has simply
+    STOPPED, then return the angle the MPU6050 measured (None without an MPU).
+
+      arrived  two consecutive reads within TILT_TOLERANCE_DEG of the command
+      stopped  after 0.6 s, the last four reads agree to within 1.5 deg — the
+               plane is no longer moving, even if it stopped short
+
+    Waiting only for "arrived" cost the full TILT_SETTLE_TIMEOUT_S at every angle
+    whenever the plane can't reach the commanded angle (loose horn, weak supply,
+    MPU not yet calibrated), turning a 4 s scan into a 25 s one. A plane that
+    stops short still gets a frame taken and its measured angle recorded."""
+    _slew_tilt(angle)                       # gentle: small steps, never one jump
+    t0 = time.monotonic()                   # the settle clock starts once the servo has arrived
+    deadline = t0 + config.TILT_SETTLE_TIMEOUT_S
     measured = None
-    settled_reads = 0
+    recent: list[float] = []
+    in_tolerance = 0
     while time.monotonic() < deadline:
         time.sleep(0.1)
         measured = read_tilt_deg()
         if measured is None:
             continue
-        # Two consecutive in-tolerance reads, so a single sample caught
-        # mid-swing doesn't count as "arrived".
-        settled_reads = settled_reads + 1 if abs(measured - angle) <= config.TILT_TOLERANCE_DEG else 0
-        if settled_reads >= 2:
+        recent = (recent + [measured])[-4:]
+        in_tolerance = in_tolerance + 1 if abs(measured - angle) <= config.TILT_TOLERANCE_DEG else 0
+        if in_tolerance >= 2:
             return measured
-    if measured is not None:
-        log.warning("tilt %d deg not confirmed: MPU6050 reads %.1f deg (tolerance %.1f)",
+        if time.monotonic() - t0 >= 0.6 and len(recent) == 4 and max(recent) - min(recent) <= 1.5:
+            break
+    if measured is not None and abs(measured - angle) > config.TILT_TOLERANCE_DEG:
+        log.warning("tilt %d deg: the plane settled at %.1f deg (tolerance %.1f) — it isn't following the "
+                    "servo 1:1: horn/linkage, supply, or MPU_TILT_* not calibrated",
                     angle, measured, config.TILT_TOLERANCE_DEG)
     return measured
 
 
 def sweep_for_qr():
     """Step the camera through TILT_SWEEP until a QR decodes. Returns
-    (frame, tilt_cmd, tilt_measured) for the first angle that decoded, or
+    (frame, tilt_cmd, tilt_measured, qr) for the first angle that decoded, or
     for the LAST angle tried if none did (so the "reposition" screen still
-    gets a real frame). scan_frame is local and cheap (~0.2 s) — nothing is
-    written to the database here."""
+    gets a real frame). `qr` is that frame's scan_frame() result, so callers
+    need not decode it again. scan_frame is local — nothing is written to the
+    database here."""
     frame = None
     angle = None
     measured = None
+    qr = None
     for angle in config.TILT_SWEEP:
         measured = move_tilt(angle)
         try:
@@ -380,11 +413,12 @@ def sweep_for_qr():
             log.debug("autofocus_cycle unsupported on this camera — continuing without it")
         frame = get_ocr_frame_bgr()
         if frame is None:
-            return None, angle, measured
-        if scan_frame(frame)["bookid"] is not None:
+            return None, angle, measured, None
+        qr = scan_frame(frame)
+        if qr["bookid"] is not None:
             log.info("QR found at tilt %d deg (MPU %.1f)", angle, measured if measured is not None else float("nan"))
             break
-    return frame, angle, measured
+    return frame, angle, measured, qr
 
 
 def capture_and_process(dry_run: bool = False) -> None:
@@ -394,28 +428,27 @@ def capture_and_process(dry_run: bool = False) -> None:
     if not _scan_lock.acquire(blocking=False):
         log.info("Scan already in progress — dropping this trigger")
         return
-    _publish_led("red")
     _actuate(light={"on": True, "brightness": config.SCAN_LIGHT_BRIGHTNESS})
     started = time.monotonic()
+    summary = None          # recorded in last_scan AFTER the hardware is back at rest (see finally)
     try:
         # Thickness from the filtered, calibrated reading (median of the last ~1.5 s of
         # readings inside the plausibility window) — not one raw ping that may have
         # caught a wall instead of the plate.
         thickness_mm = presence.thickness_mm() if hcsr04 else None
 
-        frame, tilt_cmd, tilt_measured = sweep_for_qr()
+        frame, tilt_cmd, tilt_measured, qr = sweep_for_qr()
         if frame is None:
             log.warning("Triggered but the camera isn't ready yet")
             return
 
         if dry_run:
-            qr = scan_frame(frame)
-            board.set_last_scan({
+            summary = {
                 "outcome": "test_decoded" if qr["bookid"] else "test_no_qr",
                 "bookid": qr["bookid"], "qr_variant": qr.get("qr_variant"), "qr_reason": qr["qr_reason"],
                 "tilt_cmd": tilt_cmd, "tilt_measured": tilt_measured, "test": True,
                 "duration_s": round(time.monotonic() - started, 1),
-            })
+            }
             log.info("TEST scan done in %.1fs: %s at tilt %s", time.monotonic() - started,
                      qr["bookid"] or qr["qr_reason"], tilt_cmd)
             return
@@ -428,20 +461,28 @@ def capture_and_process(dry_run: bool = False) -> None:
         result["tilt_cmd"] = tilt_cmd
         result["tilt_measured"] = tilt_measured
         mqttc.publish(mqtt_topics.VISION_RESULT, result)
-        board.set_last_scan({
+        summary = {
             "outcome": result.get("outcome"), "bookid": result.get("bookid"),
             "qr_variant": result.get("qr_variant"), "qr_reason": result.get("qr_reason"),
             "tilt_cmd": tilt_cmd, "tilt_measured": tilt_measured,
             "duration_s": round(time.monotonic() - started, 1),
-        })
+        }
         log.info("scan done in %.1fs: outcome=%s tilt=%s variant=%s",
                  time.monotonic() - started, result.get("outcome"), tilt_cmd, result.get("qr_variant"))
     except Exception:
-        board.set_last_scan({"outcome": "error", "duration_s": round(time.monotonic() - started, 1)})
+        summary = {"outcome": "error", "duration_s": round(time.monotonic() - started, 1)}
         log.exception("capture_and_process failed — no vision/result or decision was published for this trigger")
     finally:
-        _actuate(tilt=0, light={"on": False})  # back to level
-        _publish_led("green")
+        try:
+            _slew_tilt(0)                      # back to level, gently
+        except Exception:
+            log.exception("could not return the plane to level")
+        _actuate(light={"on": False})
+        # Only now say "done": anyone waiting on last_scan (the Admin tab's test scan,
+        # selftest) must not start the next hardware test while the plane is still
+        # swinging back and the light is still switching off.
+        if summary is not None:
+            board.set_last_scan(summary)
         _scan_lock.release()
 
 

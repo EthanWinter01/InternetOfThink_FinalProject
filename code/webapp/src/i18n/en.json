@@ -211,7 +211,7 @@
       "thickness": "Pi → HC-SR04 distance and book thickness",
       "vibration": "Pi → MPU6050 motion and camera-plane tilt",
       "vision": "Pi → scan result and timing",
-      "actuator": "Pi / Admin → camera tilt servo, light ring, status LED",
+      "actuator": "Pi / Admin → camera tilt servo, light ring",
       "actuatorState": "ESP32 → what the servo and lights are actually set to"
     }
   },
@@ -249,14 +249,6 @@
     "off": "Off",
     "brightness": "Brightness",
     "brightnessCap": "The ESP32 caps brightness to protect the 5 V rail (32 LEDs at full white draw ~1.9 A).",
-    "ledTitle": "Status LED (HW-480)",
-    "ledHint": "The red/green module on top of the box. A colour set here stays until changed — the next scan takes it back over.",
-    "ledNow": "Board reports",
-    "led": {
-      "red": "Red",
-      "green": "Green",
-      "off": "Off"
-    },
     "scanTitle": "Auto-sweep scan",
     "scanHint": "Asks the Pi to run a real scan: it steps the camera 0 → ±10 → ±20 → ±30° until a QR code is found.",
     "scanButton": "Run a scan now",
@@ -321,11 +313,6 @@
       "ring": {
         "name": "Light ring",
         "what": "Switches it on and off and checks the camera sees the scene brighten."
-      },
-      "led": {
-        "name": "Status LED (HW-480)",
-        "what": "Cycles red, green, off, then asks you to confirm what you saw.",
-        "ask": "Did the status LED go red, then green, then off?"
       },
       "qr": {
         "name": "Test scan (QR)",
@@ -420,7 +407,6 @@
     "c": {
       "ldr": "light sensor",
       "pir": "motion (HC-SR501)",
-      "hw480": "red/green status LED",
       "servo": "camera tilt servo",
       "ring": "white light ring (32 LEDs)",
       "psu": "external supply",
@@ -445,7 +431,7 @@
       "influx": "sensor history"
     },
     "e": {
-      "espPi": "readings ↔ servo / light / LED commands",
+      "espPi": "readings ↔ servo / light commands",
       "piWeb": "live tiles, admin, camera, scan button",
       "piSupa": "scan_event · telemetry",
       "webSupa": "borrow · return · register · realtime",
@@ -459,7 +445,6 @@
     "notes": {
       "echo": "HC-SR04 ECHO outputs 5 V. It must reach GPIO24 through the 1 kΩ / 2 kΩ divider, or it can permanently damage the Pi's pin.",
       "power": "Power the MG90S and the light ring from the external 5 V supply, not the ESP32's regulator, and join that supply's GND to the ESP32's GND.",
-      "hw480": "HW-480 boards often have no on-board resistors — add about 220 Ω per colour. If red and green come out swapped, swap PIN_LED_RED / PIN_LED_GREEN in the firmware.",
       "ring": "Put a ~330 Ω resistor in series with the light ring's DIN line, close to the ring.",
       "slack": "The camera and the MPU6050 ride on the plane the servo tilts. Leave slack in the ribbon cable and the I2C wires for the full ±30° swing.",
       "verify": "This page is drawn from the code's pin map (main.cpp, config.py). If anything on the real box differs, change the code and this page together."

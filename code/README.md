@@ -24,8 +24,7 @@ raspberry/   Gateway + backend — camera, HC-SR04, MPU6050, QR decode,
              GPIO/I2C — only really runs on the Pi 5.
 
 esp32/       Sensor node firmware (Arduino/PlatformIO) — LDR, PIR, MG90S
-             camera-tilt servo, WS2812B light ring, HW-480 red/green
-             status LED module.
+             camera-tilt servo, WS2812B light ring.
 
 webapp/      React + Vite. The patron KIOSK (five screens, driven by
              Supabase Realtime), the librarian DASHBOARD, and an ADMIN tab
@@ -42,31 +41,38 @@ tilts a plane carrying the **camera**, the **MPU6050** and the
 placed low on the runway can be out of view at 0°, so every scan sweeps:
 
 ```
-light ring on, status LED red
-for angle in TILT_SWEEP (0, -10, 10, -20, 20, -30, 30):
-    tilt -> angle
-    wait until the MPU6050's measured tilt is within ±TILT_TOLERANCE_DEG
-    capture, decode QR locally            (no DB write)
+light ring on
+for angle in TILT_SWEEP (0, 10, 20, 30, -10, -20, -30):   # ordered to keep total travel small
+    walk the servo to angle in small steps              # never one jump: the camera is taped on
+    wait until the MPU6050 says the plane arrived or stopped moving
+    capture, decode QR locally                          (no DB write)
     stop at the first angle that decodes
-handle_scan() once on that frame        -> one scan_event, as before
-back to 0°, light off, status LED green
+handle_scan() once on that frame                        -> one scan_event, as before
+walk back to 0°, light off
 ```
+
+**The servo never jumps.** The camera is stuck to the plane with double-sided tape,
+which a fast swing could tear off, so every move is made in small steps: the Pi sends
+2° every 60 ms (`TILT_PI_STEP_DEG` / `TILT_PI_STEP_S`) and the firmware walks the
+servo 1° every 30 ms (`TILT_STEP_DEG` / `TILT_STEP_MS`) — about 33°/s, so a full 60°
+swing takes ~2 s. Both limits apply, so it is gentle from any sender (Admin slider,
+scan, tests) and even before the board is re-flashed.
 
 The MPU6050 rides on the plane, so its pitch is the angle the plane
 *actually* reached. Both numbers are published (`tilt_cmd`/`tilt_measured` on
 `vision/result`, `tilt_deg` on `gateway/vibration`) and stored in InfluxDB, and
 the Admin tab shows them side by side. Calibrate once the rig is built: set
-`MPU_TILT_AXIS` (`x` or `y`, whichever axis points along the runway) and
-`MPU_TILT_OFFSET_DEG` so a level plane reads 0°, then command +20° and set
-`MPU_TILT_SIGN=-1` if the MPU reads about −20°. The servo's level position is
-`TILT_SERVO_CENTER` (90) in the firmware. The status LED is separate, on
-top of the box: one **HW-480** two-colour (red/green, common-cathode)
-module, red pin → GPIO15, green pin → GPIO16, "-" → GND. Add ~220 Ω per
-colour if your module has no on-board resistors.
+`MPU_TILT_AXIS` (the plane gravity swings through as the plane turns: `xz`, `yz` or
+`xy`, depending on how the MPU6050 is screwed on), `MPU_TILT_SIGN` and
+`MPU_TILT_OFFSET_DEG` so a level plane reads 0°. You don't have to work it out:
+`npm run selftest -- --active` (or the Admin tab's servo test) measures all three
+planes and prints the three values to paste into the Pi's `.env`. The servo's level
+position is `TILT_SERVO_CENTER` (90) in the firmware.
 
 The **Admin** tab (`/admin`) publishes the same `actuator/cmd` messages by
-hand: a tilt slider (−30…+30°), light ring on/off + brightness, status LED
-red/green/off, and a "Run a scan now" button (`POST /api/trigger`). Like the
+hand: a tilt slider (−30…+30°), light ring on/off + brightness (0–120; each step is
+genuinely dimmer — measured with the LDR), and a "Run a scan now" button
+(`POST /api/trigger`). Like the
 Check tab it has no login, so keep it on the LAN.
 
 ### Why the webapp has no server
@@ -155,7 +161,7 @@ From `code/webapp` on the PC, on the same network as the Pi:
 
 ```bash
 npm run selftest                        # passive: looks, doesn't touch anything
-npm run selftest -- --active            # also moves the servo, lights the ring, cycles the LED
+npm run selftest -- --active            # also moves the servo (gently) and lights the ring at several brightnesses
 npm run selftest -- --active --scan     # ...and one test scan (full sweep + QR, nothing saved)
 ```
 
@@ -164,7 +170,7 @@ mode)**. While it is on, the kiosk shows "temporarily unavailable", the PIR can'
 start a scan, and real scans are refused (HTTP 423) — so nothing moves under you.
 It releases itself after 30 minutes. Below it, **Test each component** has one
 button per part (ESP32, Pi gateway, camera, ultrasonic, tilt servo + MPU6050,
-light ring, status LED, test scan, PIR, LDR, MPU6050); each says PASS / WARN /
+light ring, test scan, PIR, LDR, MPU6050); each says PASS / WARN /
 FAIL and what to fix. Tests that move hardware or could trigger a scan need the
 lock. The results are published (retained) on `bookcheckin/system/test_report`,
 so `npm run selftest` prints them too. The lock is a convenience, not security —
@@ -177,7 +183,7 @@ gateway, camera, MPU6050, HC-SR04, MQTT, Supabase and every ESP32 topic. With
 `--active` it commands the ESP32 and checks the response *independently*: the
 plane's real movement via the MPU6050, the ring via the camera's brightness,
 and it prints the `MPU_TILT_*` values to put in the Pi's `.env` if the angles
-don't line up. The LED and PIR can't be proven from software — it says what to look at.
+don't line up. The PIR can't be proven from software — it says what to look at.
 
 Output goes to `code/logs/` (gitignored): `selftest-<time>.log`,
 `selftest-latest.json`, and `camera-latest.jpg` (a frame, so the picture can be
@@ -313,7 +319,7 @@ any state by itself.**
 - MQTT over WebSocket from the browser (needs the 9001 listener above).
 - **Reviewed**: an Opus-driven pass read every file looking for races, resource leaks, and security issues. Fixed: a scan with no legible reading (empty plate, failed OCR, a false tag match on bare plate/glare) registering a permanent phantom book that every later failed read collapsed onto — now gated behind `MIN_SCAN_CONFIDENCE`, with a tagged-but-unreadable crop retried once on the full frame instead of giving up; silent background-thread death on the first exception; a double-trigger race between concurrent scans; the gate command being published before its DB transaction committed; an MPU6050 gyro-scale bug (divided by the wrong sensitivity for the configured range) plus torn multi-byte reads; an InfluxDB field-type conflict from whole-number floats; both apps' SQLITE_PATH resolving against the wrong working directory; the fine never actually being stored until payment (so the dashboard's "mark paid" button could never appear) and a payment made a day late being charged a recomputed, larger fine instead of the one quoted; an unauthenticated `pay_fine` message being able to force-close any loan including non-overdue ones; a stored-XSS hole in the dashboard (OCR text written into the DOM unescaped); the Werkzeug debugger being reachable on the LAN; a Flux-injection path in the history endpoint; the camera `<img>` pointing at the viewer's own machine instead of the Pi; and the ESP32's Wi-Fi reconnect logic restarting a connection attempt that was already in progress, plus its MQTT session/QoS not surviving a brief disconnect. Full findings are in the session transcript.
 - **Left for you to decide, not auto-fixed**: `/api/trigger`'s lack of auth (see "before a public demo" above), and whether the PIR's new 10s heartbeat re-triggering a scan while someone lingers at the kiosk is desired behavior or should only fire on an actual presence change.
-- **Written but not bench-tested** (needs the real hardware): `sensors/hcsr04_sensor.py`, `sensors/mpu6050_sensor.py`, `gateway_app.py`'s camera handling, the ESP32 firmware's HW-480 status LED. Expect some iteration once you're wiring this up for real.
+- **Written but not bench-tested** (needs the real hardware): `sensors/hcsr04_sensor.py`, `sensors/mpu6050_sensor.py`, `gateway_app.py`'s camera handling. Expect some iteration once you're wiring this up for real.
 - **Needs a decision from you before it's "real"**: the LDR lux-calibration constants in the firmware (flagged `TODO` right there), `MIN_SCAN_CONFIDENCE`'s default of 0.6, and `TITLE_MATCH_COVERAGE` in `decision_engine.py` (0.70, calibrated on a handful of pairs — widen it if the dashboard shows false mismatches).
 
 ## Vision pipeline — bench-tested against real book photos
