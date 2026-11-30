@@ -1,5 +1,12 @@
+import sys
+import types
 import unittest
 from unittest import mock
+
+try:
+    import requests  # noqa: F401
+except ImportError:        # dev machines without the Pi's packages
+    sys.modules["requests"] = types.ModuleType("requests")
 
 import config
 from db import supabase_rest
