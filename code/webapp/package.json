@@ -8,7 +8,8 @@
     "demo": "vite --mode demo",
     "build": "vite build",
     "build:demo": "vite build --mode demo --outDir dist-demo",
-    "preview": "vite preview --host"
+    "preview": "vite preview --host",
+    "selftest": "node scripts/selftest.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",

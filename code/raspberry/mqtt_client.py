@@ -59,6 +59,9 @@ class BookCheckinMQTT:
             self._topic_qos[topic] = qos
         self._client.subscribe(topic, qos=qos)
 
+    def is_connected(self) -> bool:
+        return self._client.is_connected()
+
     def publish(self, topic: str, payload: dict, qos: int = 0) -> None:
         self._client.publish(topic, json.dumps(payload), qos=qos)
 

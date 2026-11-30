@@ -7,6 +7,10 @@ NODE_PRESENCE = "bookcheckin/node/presence"    # ESP32 -> broker: {"present": bo
 # ESP32 -> broker, retained: what the actuators are ACTUALLY set to.
 #   {"tilt": int, "light_on": bool, "brightness": int, "led": str, "led_manual": bool}
 NODE_ACTUATOR_STATE = "bookcheckin/node/actuator_state"
+# ESP32 -> broker, every 10 s (not retained): the board's own heartbeat.
+#   {"fw","uptime_s","rssi","ssid","ip","broker","heap","reset","mqtt_connects","mqtt_fails"}
+# "reset":"BROWNOUT" means the supply sagged under the servo / light ring.
+NODE_STATUS = "bookcheckin/node/status"
 
 GATEWAY_THICKNESS = "bookcheckin/gateway/thickness"   # Pi -> broker: {"mm": float, "ts": float} (HC-SR04)
 # Pi -> broker: {"ax","ay","az","gx","gy","gz","vibration","tilt_deg","ts"}
@@ -31,6 +35,7 @@ ALL_TOPICS = [
     NODE_LIGHT,
     NODE_PRESENCE,
     NODE_ACTUATOR_STATE,
+    NODE_STATUS,
     GATEWAY_THICKNESS,
     GATEWAY_VIBRATION,
     VISION_RESULT,

@@ -30,6 +30,8 @@ from mqtt_client import BookCheckinMQTT
 from sensors.hcsr04_sensor import HCSR04Sensor, thickness_from_range
 from sensors.mpu6050_sensor import MPU6050Sensor
 from decision_engine import handle_scan
+from db import supabase_rest
+from status_board import StatusBoard
 from vision.pipeline import scan_frame
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
@@ -48,6 +50,10 @@ def _cors(resp):
 _latest_frame = None
 _latest_frame_lock = threading.Lock()
 _picam2 = None
+
+# When each part last proved it works — served at /api/status and summarised
+# into the journal once a minute (see sensor_poll_loop).
+board = StatusBoard()
 
 hcsr04: HCSR04Sensor | None = None
 mpu: MPU6050Sensor | None = None
@@ -134,6 +140,7 @@ def frame_reader() -> None:
             frame = _picam2.capture_array("lores")
             with _latest_frame_lock:
                 _latest_frame = frame
+            board.mark("camera")
         except Exception:
             log.exception("frame_reader error")
             time.sleep(0.05)
@@ -179,6 +186,40 @@ def stream():
 @app.route("/health")
 def health():
     return jsonify({"ok": True, "has_frame": _latest_frame is not None})
+
+
+@app.route("/api/status")
+def status():
+    """Everything needed to answer "is the rig working?" in one request:
+    when each sensor / the ESP32 last reported, the camera's brightness (so a
+    test can see the light ring switch on), MQTT and Supabase state, and the
+    last scan. Read-only; used by webapp/scripts/selftest.mjs."""
+    extra = {
+        "camera": {"has_frame": False},
+        "mqtt_connected": bool(mqttc and mqttc.is_connected()),
+        "supabase_configured": supabase_rest.enabled(),
+        "devices": {"mpu": mpu is not None, "hcsr04": hcsr04 is not None, "camera": _picam2 is not None},
+        "config": {
+            "tilt_sweep": config.TILT_SWEEP,
+            "mpu_axis": config.MPU_TILT_AXIS,
+            "mpu_sign": config.MPU_TILT_SIGN,
+            "mpu_offset_deg": config.MPU_TILT_OFFSET_DEG,
+            "tilt_tolerance_deg": config.TILT_TOLERANCE_DEG,
+            "sensor_size": list(config.CAMERA_SENSOR_SIZE),
+        },
+        "scanning": _scan_lock.locked(),
+    }
+    with _latest_frame_lock:
+        frame = _latest_frame
+    if frame is not None:
+        # Subsampled mean over B,G,R: ~1 ms, and enough to see a light ring
+        # turn on (selftest compares ring-off vs ring-on).
+        extra["camera"] = {
+            "has_frame": True,
+            "shape": list(frame.shape[:2]),
+            "mean_luma": round(float(frame[::8, ::8, :3].mean()), 2),
+        }
+    return jsonify(board.snapshot(extra))
 
 
 @app.route("/api/trigger", methods=["POST"])
@@ -286,6 +327,7 @@ def capture_and_process() -> None:
         return
     _publish_led("red")
     _actuate(light={"on": True, "brightness": config.SCAN_LIGHT_BRIGHTNESS})
+    started = time.monotonic()
     try:
         range_mm = hcsr04.read_mm() if hcsr04 else None
         thickness_mm = (
@@ -305,7 +347,16 @@ def capture_and_process() -> None:
         result["tilt_cmd"] = tilt_cmd
         result["tilt_measured"] = tilt_measured
         mqttc.publish(mqtt_topics.VISION_RESULT, result)
+        board.set_last_scan({
+            "outcome": result.get("outcome"), "bookid": result.get("bookid"),
+            "qr_variant": result.get("qr_variant"), "qr_reason": result.get("qr_reason"),
+            "tilt_cmd": tilt_cmd, "tilt_measured": tilt_measured,
+            "duration_s": round(time.monotonic() - started, 1),
+        })
+        log.info("scan done in %.1fs: outcome=%s tilt=%s variant=%s",
+                 time.monotonic() - started, result.get("outcome"), tilt_cmd, result.get("qr_variant"))
     except Exception:
+        board.set_last_scan({"outcome": "error", "duration_s": round(time.monotonic() - started, 1)})
         log.exception("capture_and_process failed — no vision/result or decision was published for this trigger")
     finally:
         _actuate(tilt=0, light={"on": False})  # back to level
@@ -326,13 +377,27 @@ def on_presence(payload: dict) -> None:
 
 # ---- Background sensor polling ----
 
+def _node_marker(key: str):
+    """MQTT handler that just notes "the ESP32 said something on this topic"."""
+    def handler(payload: dict) -> None:
+        board.mark(key, payload)
+    return handler
+
+
+HEALTH_LOG_EVERY_S = 60
+
+
 def sensor_poll_loop() -> None:
+    last_health_log = 0.0
     while True:
         try:
             if hcsr04 is not None:
                 range_mm = hcsr04.read_mm()
-                if range_mm is not None:
+                if range_mm is None:
+                    board.count("hcsr04_no_echo")  # nothing came back: unplugged, or out of range
+                else:
                     thickness_mm = thickness_from_range(config.PLATE_BASELINE_MM, range_mm)
+                    board.mark("hcsr04", {"mm": round(range_mm, 1), "thickness_mm": round(thickness_mm, 1)})
                     mqttc.publish(
                         mqtt_topics.GATEWAY_THICKNESS,
                         # "mm" is the raw sensor-to-surface range (near
@@ -349,10 +414,15 @@ def sensor_poll_loop() -> None:
                 )
                 reading["ts"] = time.time()
                 mqttc.publish(mqtt_topics.GATEWAY_VIBRATION, reading)
+                board.mark("mpu", {k: round(reading[k], 3) for k in ("ax", "ay", "az", "vibration", "tilt_deg")})
         except Exception:
             # An I2C hiccup (loose jumper, brief bus error) shouldn't kill
             # this thread forever — log it and keep polling.
+            board.count("sensor_loop_errors")
             log.exception("sensor_poll_loop iteration failed — will retry next cycle")
+        if time.monotonic() - last_health_log >= HEALTH_LOG_EVERY_S:
+            last_health_log = time.monotonic()
+            log.info(board.summary_line())   # a minute-by-minute record in the journal
         time.sleep(1.0)
 
 
@@ -375,6 +445,13 @@ def main() -> None:
     mqttc = BookCheckinMQTT(client_id="gateway")
     mqttc.connect()
     mqttc.on(mqtt_topics.NODE_PRESENCE, on_presence)
+    for topic, key in (
+        (mqtt_topics.NODE_LIGHT, "node_light"),
+        (mqtt_topics.NODE_PRESENCE, "node_presence"),
+        (mqtt_topics.NODE_ACTUATOR_STATE, "node_actuator_state"),
+        (mqtt_topics.NODE_STATUS, "node_status"),
+    ):
+        mqttc.on(topic, _node_marker(key))
 
     threading.Thread(target=sensor_poll_loop, daemon=True).start()
 

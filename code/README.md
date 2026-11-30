@@ -119,6 +119,42 @@ touches them. Handy commands: `journalctl -u book-checkin-gateway -f`,
 If you start `gateway_app.py` by hand for debugging, stop the service first
 (`sudo systemctl stop book-checkin-gateway`) — both want port 8000 and the camera.
 
+## Checking that everything works (self-test + logs)
+
+From `code/webapp` on the PC, on the same network as the Pi:
+
+```bash
+npm run selftest                        # passive: looks, doesn't touch anything
+npm run selftest -- --active            # also moves the servo, lights the ring, cycles the LED
+npm run selftest -- --active --scan     # ...and runs one real scan end to end
+```
+
+Each check ends in **PASS / WARN / FAIL / SKIP** with the reason. It covers the
+gateway, camera, MPU6050, HC-SR04, MQTT, Supabase and every ESP32 topic. With
+`--active` it commands the ESP32 and checks the response *independently*: the
+plane's real movement via the MPU6050, the ring via the camera's brightness,
+and it prints the `MPU_TILT_*` values to put in the Pi's `.env` if the angles
+don't line up. The LED and PIR can't be proven from software — it says what to look at.
+
+Output goes to `code/logs/` (gitignored): `selftest-<time>.log`,
+`selftest-latest.json`, and `camera-latest.jpg` (a frame, so the picture can be
+looked at).
+
+On the Pi itself:
+- `http://<pi>:8000/api/status` — live JSON: when each part last reported.
+- `journalctl -u book-checkin-gateway` — a `health:` line every minute
+  (`camera=ok mpu=ok hcsr04=… node_light=…`) is a running record of what worked when.
+- The ESP32 sends a heartbeat on `bookcheckin/node/status` every 10 s (firmware
+  version, Wi-Fi signal, IP, uptime, last reset reason — `BROWNOUT` means the
+  supply sagged under the servo / ring). Its serial monitor explains Wi-Fi failures
+  in words (`pio device monitor`).
+
+**Flashing the ESP32** (needs it on USB): copy `esp32/book_checkin_node/secrets.h.example`
+to `secrets.h`, fill in the Wi-Fi name/password, the Pi's IP and `MQTT_BROKER_HOSTNAME`,
+then `cd esp32 && pio run -t upload && pio device monitor`. The ESP32 is **2.4 GHz
+only** — a phone hotspot must be on 2.4 GHz ("Extended compatibility" on Samsung)
+or it will never find the network.
+
 ## Before first run on the Pi
 
 (`deploy/pi-setup.sh` above does steps 4–7 for you; this list is what it automates.)

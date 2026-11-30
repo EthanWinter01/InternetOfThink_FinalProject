@@ -16,7 +16,8 @@
  *
  * Commands arrive on bookcheckin/actuator/cmd from the Pi's auto-sweep and
  * from the website's Admin tab. The board reports what it actually set on
- * bookcheckin/node/actuator_state.
+ * bookcheckin/node/actuator_state, and a heartbeat (firmware version, Wi-Fi
+ * signal, IP, uptime, reset reason) on bookcheckin/node/status every 10 s.
  *
  * Pin map (ESP32-S3-DevKitC-1):
  *   LDR divider midpoint  -> GPIO4   (ADC1_CH3 — ADC1 stays usable with WiFi on)
@@ -41,6 +42,7 @@
  */
 #include <Arduino.h>
 #include <WiFi.h>
+#include <esp_system.h>   // esp_reset_reason(): tells us about brownouts
 #include <ESPmDNS.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
@@ -54,6 +56,11 @@ void setTilt(int angle);
 void setLight(bool on, int brightness);
 void setLed(const char* state, bool manual);
 void publishActuatorState();
+void publishStatus();
+
+// Bump when you flash a change, so the Pi / selftest can tell which build is
+// actually running (it's in every node/status heartbeat and the boot banner).
+constexpr char FW_VERSION[] = "2026.11.30-status";
 
 // ---- Pins ----
 constexpr int PIN_LDR = 4;
@@ -71,6 +78,7 @@ constexpr char TOPIC_LIGHT[] = "bookcheckin/node/light";
 constexpr char TOPIC_PRESENCE[] = "bookcheckin/node/presence";
 constexpr char TOPIC_ACTUATOR_CMD[] = "bookcheckin/actuator/cmd";
 constexpr char TOPIC_ACTUATOR_STATE[] = "bookcheckin/node/actuator_state";
+constexpr char TOPIC_STATUS[] = "bookcheckin/node/status";
 
 // ---- Camera tilt ----
 // Mechanical range of the plane. Commands outside it are clamped, never
@@ -109,6 +117,7 @@ constexpr unsigned long PIR_IGNORE_BOOT_MS = 60000;
 // briefly disconnected isn't lost forever once it reconnects.
 constexpr unsigned long PIR_HEARTBEAT_MS = 10000;
 constexpr unsigned long ACTUATOR_STATE_HEARTBEAT_MS = 10000;
+constexpr unsigned long STATUS_HEARTBEAT_MS = 10000;
 constexpr unsigned long WIFI_RETRY_INTERVAL_MS = 5000;
 constexpr unsigned long MQTT_RETRY_INTERVAL_MS = 3000;
 
@@ -134,6 +143,10 @@ unsigned long pirCandidateSinceMs = 0;
 unsigned long lastPirHeartbeatMs = 0;
 unsigned long lastLightPublishMs = 0;
 unsigned long lastActuatorStateMs = 0;
+unsigned long lastStatusMs = 0;
+unsigned long mqttConnectCount = 0;   // how many times we (re)connected to the broker
+unsigned long mqttFailTotal = 0;      // failed connect attempts since boot
+IPAddress brokerIp;                   // where we're connecting (set by resolveBrokerIfNeeded)
 // Initialized to "now - interval" (via unsigned wraparound) rather than 0,
 // so the very first connectWiFi()/connectMqtt() call in loop() isn't
 // blocked by the retry-interval gate for a full interval after boot.
@@ -157,6 +170,20 @@ float estimateLux(int raw) {
   return LDR_CAL_K * pow(frac, LDR_CAL_GAMMA);
 }
 
+// Plain-language reading of WiFi.status(), because "still not connected" on its
+// own never says why. The two that bite hotspot users are NO_SSID_AVAIL and
+// CONNECT_FAILED.
+const char* wifiStatusHint(wl_status_t st) {
+  switch (st) {
+    case WL_NO_SSID_AVAIL:   return "SSID not found - wrong name, out of range, or the hotspot is on 5 GHz (ESP32 is 2.4 GHz ONLY)";
+    case WL_CONNECT_FAILED:  return "connect failed - wrong password, or the AP refused the board";
+    case WL_CONNECTION_LOST: return "connection lost";
+    case WL_DISCONNECTED:    return "not associated yet (still trying, or just dropped)";
+    case WL_IDLE_STATUS:     return "idle (starting up)";
+    default:                 return "other";
+  }
+}
+
 void connectWiFi() {
   if (WiFi.status() == WL_CONNECTED) return;
   unsigned long now = millis();
@@ -168,14 +195,15 @@ void connectWiFi() {
     // while a connection attempt is still in flight restarts it from
     // scratch, so on a slow AP (hotspot, campus Wi-Fi) it could never
     // finish. Issue begin() exactly once...
-    Serial.println("[wifi] connecting...");
+    Serial.printf("[wifi] connecting to \"%s\" ...\n", WIFI_SSID);
     WiFi.mode(WIFI_STA);
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
     wifiBeginIssued = true;
   } else {
     // ...and after that, nudge the existing attempt instead of
     // restarting it. WiFi.reconnect() reuses the stored credentials.
-    Serial.println("[wifi] still not connected, reconnecting...");
+    wl_status_t st = WiFi.status();
+    Serial.printf("[wifi] still not connected (status %d: %s), reconnecting...\n", (int)st, wifiStatusHint(st));
     WiFi.reconnect();
   }
 }
@@ -255,6 +283,42 @@ void setLed(const char* state, bool manual) {
   if (green) ledGreenOnAtMs = millis();
 }
 
+const char* resetReasonName() {
+  switch (esp_reset_reason()) {
+    case ESP_RST_POWERON:  return "poweron";
+    case ESP_RST_SW:       return "software";
+    case ESP_RST_PANIC:    return "panic";
+    case ESP_RST_INT_WDT:  return "int_wdt";
+    case ESP_RST_TASK_WDT: return "task_wdt";
+    case ESP_RST_WDT:      return "wdt";
+    case ESP_RST_BROWNOUT: return "BROWNOUT";   // supply sagged: servo / ring on the board's own 5 V
+    case ESP_RST_DEEPSLEEP: return "deepsleep";
+    default:               return "other";
+  }
+}
+
+// Heartbeat for the Pi / selftest: proves the board is on Wi-Fi and the broker,
+// says which firmware is running, and carries the clues that matter when it
+// misbehaves (signal, reconnects, why it last rebooted).
+void publishStatus() {
+  if (!mqtt.connected()) return;
+  StaticJsonDocument<384> doc;
+  doc["fw"] = FW_VERSION;
+  doc["uptime_s"] = millis() / 1000;
+  doc["rssi"] = WiFi.RSSI();
+  doc["ssid"] = WiFi.SSID();
+  doc["ip"] = WiFi.localIP().toString();
+  doc["broker"] = brokerIp.toString();
+  doc["heap"] = ESP.getFreeHeap();
+  doc["reset"] = resetReasonName();
+  doc["mqtt_connects"] = mqttConnectCount;
+  doc["mqtt_fails"] = mqttFailTotal;
+  char buf[384];
+  size_t n = serializeJson(doc, buf);
+  mqtt.publish(TOPIC_STATUS, (const uint8_t*)buf, n, false);
+  lastStatusMs = millis();
+}
+
 void publishActuatorState() {
   if (!mqtt.connected()) return;
   StaticJsonDocument<160> doc;
@@ -276,7 +340,6 @@ void publishActuatorState() {
 // multicast — some campus/guest networks block it). The lookup blocks for up
 // to ~1s, so it only runs when we have no address yet or after repeated
 // connect failures, not on every retry.
-IPAddress brokerIp;
 bool brokerIpKnown = false;
 int mqttFailCount = 0;
 bool mdnsStarted = false;
@@ -319,12 +382,15 @@ void connectMqtt() {
   // published while this board is mid-reconnect isn't simply lost.
   if (mqtt.connect("esp32-book-checkin-node", nullptr, nullptr, nullptr, 0, false, nullptr, false)) {
     Serial.println("[mqtt] connected");
+    mqttConnectCount++;
     mqtt.subscribe(TOPIC_ACTUATOR_CMD, 1);
+    publishStatus();
     publishActuatorState();
   } else {
     Serial.print("[mqtt] failed, rc=");
     Serial.println(mqtt.state());
     mqttFailCount++;
+    mqttFailTotal++;
   }
 }
 
@@ -351,6 +417,10 @@ void publishPresence(bool present) {
 void setup() {
   Serial.begin(115200);
   delay(200);
+  Serial.printf("\n=== Book Check-In node · fw %s · reset: %s ===\n", FW_VERSION, resetReasonName());
+  if (esp_reset_reason() == ESP_RST_BROWNOUT) {
+    Serial.println("!! last reset was a BROWNOUT: the supply sagged. Power the servo and light ring from the external 5 V rail, share GND, and add a 470-1000 uF capacitor across it.");
+  }
 
   pinMode(PIN_PIR, INPUT);
   pinMode(PIN_LED_RED, OUTPUT);
@@ -431,6 +501,13 @@ void loop() {
   if (now - lastActuatorStateMs > ACTUATOR_STATE_HEARTBEAT_MS) {
     publishActuatorState();
     lastActuatorStateMs = now;
+  }
+
+  // Status heartbeat: lets the Pi / selftest see this board is alive, which
+  // firmware it runs, its Wi-Fi signal, and why it last rebooted.
+  if (now - lastStatusMs > STATUS_HEARTBEAT_MS) {
+    publishStatus();
+    lastStatusMs = now;
   }
 
   // LED auto-off — green means "just finished", not "stay lit forever".
