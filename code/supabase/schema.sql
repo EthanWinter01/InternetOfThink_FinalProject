@@ -18,9 +18,15 @@ drop function if exists diagnose          ()                      cascade;
 drop table    if exists telemetry         cascade;
 drop function if exists borrow_copy       (text, text)            cascade;
 drop function if exists return_copy       (text, boolean)         cascade;
+drop function if exists set_research_mode (text)                  cascade;
+-- BOTH register_copy signatures. The four-argument one is the pre-rich-mode
+-- version; leaving it behind alongside the seven-argument one makes a
+-- four-argument call ambiguous (PGRST203), which reads like a client bug.
 drop function if exists register_copy     (text, text, real, text) cascade;
+drop function if exists register_copy     (text, text, real, text, text, text, jsonb) cascade;
 drop function if exists fine_for          (timestamptz)           cascade;
 drop function if exists days_overdue      (timestamptz)           cascade;
+drop table    if exists app_setting       cascade;
 drop table    if exists scan_event        cascade;
 drop table    if exists borrow            cascade;
 drop table    if exists book              cascade;
@@ -32,6 +38,9 @@ drop table    if exists book              cascade;
 create table book (
   bookid        text primary key,            -- the QR value, e.g. 'CU-IS-0042'
   title         text,                        -- shared across copies; OCR-filled, human-confirmed
+  author        text,                        -- rich mode only; null in basic mode
+  publisher     text,                        -- rich mode only; null in basic mode
+  research      jsonb,                       -- rich mode: the full sourced record
   copy_label    text,                        -- 'Copy 1' / 'ฉ.1' — display only, never identity
   thickness_mm  real,                        -- measured at registration; used as a sanity check
   book_status   text not null default 'available'
@@ -43,6 +52,12 @@ comment on table  book is
   'One row per PHYSICAL COPY. bookid is the value printed in that copy''s QR code.';
 comment on column book.title is
   'Deliberately denormalised: copies of one work repeat the title. Keeps borrow/return join-free.';
+comment on column book.research is
+  'Rich mode only: the full sourced record (per-field confidence, provenance, '
+  'evidence URL) exactly as returned at registration. Kept so the librarian can '
+  'see later WHY a field was accepted, and audit it. JSONB rather than twelve '
+  'flat columns because nothing in SQL filters on the inner values -- the web '
+  'page renders them -- and the shape changes whenever a field is added.';
 
 
 -- ============================================================================
@@ -84,11 +99,20 @@ create table scan_event (
   raw_qr         text,                          -- exactly what the decoder returned
   ocr_title      text,                          -- Claude's cover read (may arrive later)
   ocr_confidence real,
+  research       jsonb,                         -- rich mode: see comment below
   thickness_mm   real,
   note           text,                          -- e.g. 'qr_unreadable', 'title_mismatch'
   handled        boolean not null default false,
   created_at     timestamptz not null default now()
 );
+
+-- The researched record exists before the copy does: the Pi scans an unknown
+-- QR, researches the cover, and writes the record here. The registration
+-- screen reads it from the scan, shows it for confirmation, and only then is
+-- a book row created. Without this column the record would have nowhere to
+-- live during the one step where a human is actually looking at it.
+comment on column scan_event.research is
+  'Rich mode: the researched record for a copy that is not registered yet.';
 
 create index scan_event_recent_idx on scan_event (created_at desc);
 
@@ -172,11 +196,21 @@ where b.borrow_status = 'open';
 -- here -- the only way a client can change a loan is through a function
 -- that enforces the rules, and `set search_path` stops the usual
 -- definer-function hijack.
+--
+-- The author/publisher/research arguments are all defaulted, so basic mode
+-- calls this with four arguments exactly as before. If you are upgrading an
+-- existing database, DROP the old four-argument version first -- adding
+-- defaulted parameters produces an overload rather than a replacement, and a
+-- four-argument call then fails with PGRST203 "could not choose the best
+-- candidate function". migration_rich_mode.sql does this for you.
 create or replace function register_copy(
   p_bookid     text,
   p_title      text,
-  p_thickness  real default null,
-  p_copy_label text default null
+  p_thickness  real    default null,
+  p_copy_label text    default null,
+  p_author     text    default null,
+  p_publisher  text    default null,
+  p_research   jsonb   default null
 ) returns book language plpgsql security definer set search_path = public as $$
 declare v_row book;
 begin
@@ -184,8 +218,15 @@ begin
     raise exception 'bookid (QR value) is required' using errcode = '22023';
   end if;
 
-  insert into book (bookid, title, thickness_mm, copy_label)
-  values (trim(p_bookid), nullif(trim(p_title), ''), p_thickness, nullif(trim(p_copy_label), ''))
+  insert into book (bookid, title, thickness_mm, copy_label,
+                    author, publisher, research)
+  values (trim(p_bookid),
+          nullif(trim(p_title), ''),
+          p_thickness,
+          nullif(trim(p_copy_label), ''),
+          nullif(trim(p_author), ''),
+          nullif(trim(p_publisher), ''),
+          p_research)
   returning * into v_row;
 
   return v_row;
@@ -304,6 +345,52 @@ $$;
 
 
 -- ============================================================================
+-- app_setting — runtime operator settings
+--
+-- Key/value rather than one column per setting, so adding the next one needs
+-- no migration. Currently holds exactly one: which cover-reading path a
+-- registration uses.
+--
+--   basic  Claude reads the title off the cover.  ~3s,  ~$0.01
+--   rich   Claude reads it AND corroborates online, returning author,
+--          publisher, a per-field confidence and a source URL. ~31s, ~$0.19
+--
+-- Measured over 20 random covers (code/eval/batch_research.py): rich raised
+-- title confidence +0.12 on average, never lowered it, sourced 20/20 records,
+-- and recovered 3 covers basic mode could not name at all.
+-- ============================================================================
+create table app_setting (
+  key        text primary key,
+  value      text not null,
+  updated_at timestamptz not null default now()
+);
+
+-- 'basic' is the right default: rich mode costs real money per registration,
+-- so it must be opted into, never arrived at by accident.
+insert into app_setting (key, value) values ('research_mode', 'basic');
+
+
+-- SECURITY DEFINER like every other write here: the browser may CALL this,
+-- but has no UPDATE on app_setting, so the only reachable values are the two
+-- this function accepts.
+create or replace function set_research_mode(p_mode text)
+returns text language plpgsql security definer set search_path = public as $$
+begin
+  if p_mode is null or p_mode not in ('basic', 'rich') then
+    raise exception 'research_mode must be ''basic'' or ''rich'', got %',
+      coalesce(p_mode, 'null') using errcode = '22023';
+  end if;
+
+  insert into app_setting (key, value, updated_at)
+  values ('research_mode', p_mode, now())
+  on conflict (key) do update set value = excluded.value, updated_at = now();
+
+  return p_mode;
+end;
+$$;
+
+
+-- ============================================================================
 -- GRANTS — required, and easy to miss
 --
 -- Newer Supabase projects (the ones issuing sb_publishable_/sb_secret_ keys)
@@ -320,7 +407,10 @@ $$;
 -- ============================================================================
 grant usage on schema public to anon, authenticated;
 
-grant select on book, borrow, telemetry, v_open_loan to anon, authenticated;
+grant select on book, borrow, telemetry, v_open_loan, app_setting to anon, authenticated;
+
+-- app_setting is readable (the toggle shows its current state) but not
+-- writable: set_research_mode() is the only way in.
 
 -- scan_event is the one exception: the Pi inserts (with the secret key), the
 -- kiosk marks rows handled, and the Check tab simulates scans.
@@ -347,6 +437,7 @@ alter table book       enable row level security;
 alter table borrow     enable row level security;
 alter table scan_event enable row level security;
 alter table telemetry  enable row level security;
+alter table app_setting enable row level security;
 
 drop policy if exists anon_read_book     on book;
 drop policy if exists anon_read_borrow   on borrow;
@@ -354,10 +445,12 @@ drop policy if exists anon_read_telem    on telemetry;
 drop policy if exists anon_read_scan     on scan_event;
 drop policy if exists anon_insert_scan   on scan_event;
 drop policy if exists anon_update_scan   on scan_event;
+drop policy if exists anon_read_setting  on app_setting;
 
 create policy anon_read_book   on book      for select to anon, authenticated using (true);
 create policy anon_read_borrow on borrow    for select to anon, authenticated using (true);
 create policy anon_read_telem  on telemetry for select to anon, authenticated using (true);
+create policy anon_read_setting on app_setting for select to anon, authenticated using (true);
 
 -- scan_event is the only table a browser may write: the kiosk marks rows
 -- handled, and the Check tab simulates scans the camera would otherwise make.

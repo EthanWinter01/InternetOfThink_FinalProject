@@ -22,7 +22,7 @@ import threading
 
 import config
 from db import supabase_rest
-from vision.pipeline import scan_frame, read_cover_title
+from vision.pipeline import scan_frame, read_cover_title, research_cover
 
 log = logging.getLogger("decision_engine")
 
@@ -114,6 +114,73 @@ def _verify_title_in_background(frame_bgr, event_id: int | None, expected_title:
     threading.Thread(target=run, daemon=True).start()
 
 
+def _handle_unknown_qr(frame_bgr, scan: dict, bookid: str,
+                       thickness_mm: float | None) -> dict:
+    """Register-a-new-copy path, in whichever depth the operator selected.
+
+    basic — one cover read. Title and confidence only, ~3s.
+    rich  — the same read, corroborated online, returning author, publisher,
+            a confidence per field and a URL behind each. ~30s. Measured to
+            raise title confidence (+0.12 mean, never lower) and to name 3
+            in 20 covers that basic mode could not name at all; the cost is
+            ~$0.19 a call, which is why it is opt-in.
+
+    The research blob goes on the SCAN, not on a book row — at this moment
+    the copy does not exist yet. The website renders it for confirmation and
+    passes the confirmed values to register_copy().
+    """
+    mode = supabase_rest.get_research_mode()
+
+    if mode == "rich":
+        # Write the scan BEFORE researching, not after. Research takes ~30s,
+        # and inserting afterwards would leave the kiosk on its idle screen
+        # for that whole time and then snap straight to a filled-in form --
+        # the patron gets no acknowledgement that their book was even seen.
+        # So: insert immediately so the screen reacts at QR speed, then PATCH
+        # the record in when it arrives. The website listens for that update.
+        event_id = supabase_rest.insert_scan_event(
+            raw_qr=bookid,
+            thickness_mm=thickness_mm,
+            note="researching",
+        )
+
+        record = research_cover(frame_bgr)
+        title_field = record["title"]
+
+        supabase_rest.update_scan_event(
+            event_id,
+            # ocr_title/ocr_confidence stay populated in rich mode too, so the
+            # dashboard, the title-mismatch check and the 9.1 scorer keep
+            # working against one field regardless of mode.
+            ocr_title=title_field["value"],
+            ocr_confidence=title_field["confidence"],
+            research=record,
+            note="unknown_qr",
+        )
+        log.info("scan -> unknown QR %r, researched %r (%d searches, %.0fs)",
+                 bookid, title_field["value"], record["searches"],
+                 record["research_latency_s"])
+        return {**scan, "outcome": "unknown_qr", "scan_event_id": event_id,
+                "thickness_mm": thickness_mm, "research_mode": "rich",
+                "ocr_title": title_field["value"],
+                "ocr_confidence": title_field["confidence"],
+                "ocr_latency_s": record["research_latency_s"]}
+
+    ocr = read_cover_title(frame_bgr)
+    event_id = supabase_rest.insert_scan_event(
+        raw_qr=bookid,
+        ocr_title=ocr["title"],
+        ocr_confidence=ocr["confidence"],
+        thickness_mm=thickness_mm,
+        note="unknown_qr",
+    )
+    log.info("scan -> unknown QR %r, suggested title %r", bookid, ocr["title"])
+    return {**scan, "outcome": "unknown_qr", "scan_event_id": event_id,
+            "thickness_mm": thickness_mm, "research_mode": "basic",
+            "ocr_title": ocr["title"], "ocr_confidence": ocr["confidence"],
+            "ocr_latency_s": ocr["ocr_latency_s"]}
+
+
 def handle_scan(frame_bgr, thickness_mm: float | None) -> dict:
     """One call per camera trigger. Returns a summary dict that the caller
     publishes to MQTT for InfluxDB."""
@@ -138,21 +205,15 @@ def handle_scan(frame_bgr, thickness_mm: float | None) -> dict:
 
     book = supabase_rest.get_book(bookid)
 
-    # --- A code we don't know yet: we need a title NOW, so pay for the OCR. ---
+    # --- A code we don't know yet: we need a title NOW, so pay for the read. ---
+    #
+    # This is the ONLY branch that reads a cover synchronously, and so the
+    # only one where rich mode's ~30s is affordable: a registration already
+    # waits on a human typing, where a borrow waits on nobody. The operator
+    # chooses the depth from the website; basic is the default and the
+    # fallback for anything unexpected.
     if book is None:
-        ocr = read_cover_title(frame_bgr)
-        event_id = supabase_rest.insert_scan_event(
-            raw_qr=bookid,
-            ocr_title=ocr["title"],
-            ocr_confidence=ocr["confidence"],
-            thickness_mm=thickness_mm,
-            note="unknown_qr",
-        )
-        log.info("scan -> unknown QR %r, suggested title %r", bookid, ocr["title"])
-        return {**scan, "outcome": "unknown_qr", "scan_event_id": event_id,
-                "thickness_mm": thickness_mm, "ocr_title": ocr["title"],
-                "ocr_confidence": ocr["confidence"],
-                "ocr_latency_s": ocr["ocr_latency_s"]}
+        return _handle_unknown_qr(frame_bgr, scan, bookid, thickness_mm)
 
     # --- Known copy: the fast path. No API call before the screen appears. ---
     event_id = supabase_rest.insert_scan_event(

@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { supabase, configured } from "./supabase";
+import { DEMO_RESEARCH } from "./lib/demoResearch";
 
 const DEMO = [
   { bookid: "DEMO-0001", title: "Sahih al-Bukhari", thickness: 42.0, label: "Copy 1" },
@@ -73,7 +74,10 @@ export default function Diagnostics() {
         .join(", ");
     });
 
-    for (const table of ["book", "borrow", "scan_event", "telemetry", "v_open_loan"]) {
+    // app_setting is last because it is the newest: if migration_rich_mode.sql
+    // hasn't been run, this is the check that says so, instead of a mode
+    // toggle that appears to work and silently stays on basic.
+    for (const table of ["book", "borrow", "scan_event", "telemetry", "v_open_loan", "app_setting"]) {
       await check(`Read "${table}"`, async () => {
         const { count, error } = await supabase.from(table).select("*", { count: "exact", head: true });
         if (error) throw error;
@@ -139,11 +143,42 @@ export default function Diagnostics() {
       : kind === "two_codes" ? { note: "multiple_qr_in_frame" }
       : kind === "unknown"  ? { raw_qr: `NEW-${Date.now().toString().slice(-5)}`, note: "unknown_qr",
                                 ocr_title: "A Book The Camera Just Read", ocr_confidence: 0.82, thickness_mm: 25 }
+      // Rich mode writes in two phases, so the rehearsal does too (below).
+      : kind === "researched" ? { raw_qr: `NEW-${Date.now().toString().slice(-5)}`,
+                                note: "researching", thickness_mm: 25 }
       : { bookid, raw_qr: bookid, thickness_mm: 38 };
+
+    if (kind === "researched") return simulateResearch(row);
 
     const { error } = await supabase.from("scan_event").insert(row);
     if (error) say(error.message, "err");
     else say(`Scan sent. Switch to the Kiosk tab — the screen should already have changed.`);
+  }
+
+  /** Rehearses rich mode end to end without a Pi or an API call.
+   *
+   *  The timing is the point, not a nicety: the real gateway inserts the
+   *  instant the QR decodes and PATCHes the record in ~30s later, so the
+   *  kiosk shows the code, then a progress bar, then the sourced record.
+   *  Inserting it all at once would look right here and nothing like the
+   *  thing being demonstrated. DELAY_MS matches the measured median. */
+  async function simulateResearch(row) {
+    const DELAY_MS = 8000;   // shortened from the real ~31s, for rehearsal
+    const { data, error } = await supabase
+      .from("scan_event").insert(row).select("id").single();
+    if (error) return say(error.message, "err");
+
+    say(`Phase 1 sent. Switch to the Kiosk tab now — you should see the code and a progress bar. The record lands in ${DELAY_MS / 1000}s.`);
+    setTimeout(async () => {
+      const { error: e2 } = await supabase.from("scan_event").update({
+        ocr_title: DEMO_RESEARCH.title.value,
+        ocr_confidence: DEMO_RESEARCH.title.confidence,
+        research: DEMO_RESEARCH,
+        note: "unknown_qr",
+      }).eq("id", data.id);
+      say(e2 ? e2.message : "Phase 2 sent — the researched record should have filled itself in.",
+          e2 ? "err" : "ok");
+    }, DELAY_MS);
   }
 
   // Both go through DEMO--only SQL functions rather than touching tables:
@@ -218,6 +253,21 @@ export default function Diagnostics() {
           <button onClick={() => simulate("unreadable")}>Scan with no code</button>
           <button onClick={() => simulate("two_codes")}>Scan with two codes</button>
         </div>
+
+        <div className="actions">
+          <button onClick={() => simulate("researched")}>Scan an unregistered code (rich mode)</button>
+        </div>
+        <p className="muted" style={{ marginTop: ".5rem" }}>
+          Rehearses rich mode in two phases, as the Pi really does it: the code
+          appears instantly, then the record fills in 8 seconds later (the real
+          wait is about 30). Uses a real measured record, photo <code>114808</code>.
+          Worth pointing at on camera: the title is 85% and sourced, the author 88%
+          and sourced, and the publisher is left <strong>blank at 0%</strong> because
+          the bottom of that cover genuinely couldn&apos;t be read — searching did not
+          make it pretend otherwise. Basic mode returned <em>nothing at all</em> for
+          this book; the search recovered it from the one legible line. No API call
+          is made and nothing is spent.
+        </p>
 
         <p className="muted" style={{ marginTop: "1rem" }}>
           The sequence worth seeing: create the demo copies, scan <code>DEMO-0001</code> and

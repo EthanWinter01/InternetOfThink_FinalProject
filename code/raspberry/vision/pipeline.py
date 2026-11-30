@@ -1,13 +1,19 @@
-"""Capture-time vision, deliberately split into two paths that cost very
+"""Capture-time vision, deliberately split into paths that cost very
 different amounts:
 
   scan_frame()        QR only. Milliseconds, free. Runs on EVERY trigger.
-  read_cover_title()  Claude OCR (req. 7.2). Seconds, and costs money per
-                      call — so it only runs when a copy is new, or in the
-                      background to verify one we already know.
+  read_cover_title()  Claude OCR (req. 7.2). ~3s, ~$0.01 — so it only runs
+                      when a copy is new, or in the background to verify
+                      one we already know.  ["poor"/basic mode]
+  research_cover()    Claude OCR + web corroboration, per-field confidence
+                      and source URLs. ~31s, ~$0.19 — registration only,
+                      and only when the operator asked for it. ["rich" mode]
 
 Keeping them separate is what makes the kiosk feel instant for books it has
 seen before: the patron waits on a QR decode, never on an API round trip.
+Which of the two Claude paths a registration uses is an operator setting
+read from the database at scan time, not a constant here — see
+db.supabase_rest.get_research_mode().
 """
 from __future__ import annotations
 import time
@@ -16,6 +22,7 @@ import numpy as np
 import config
 from vision.qr_reader import read_qr
 from vision.claude_ocr import read_cover_title as _claude_read_title
+from vision.cover_research import research_cover as _claude_research
 from vision.preprocess import correct_camera_rotation, preprocess_for_ocr
 
 
@@ -49,3 +56,16 @@ def read_cover_title(frame_bgr: np.ndarray) -> dict:
         "reason_if_unclear": ocr.get("reason_if_unclear"),
         "ocr_latency_s": ocr.get("latency_s"),
     }
+
+
+def research_cover(frame_bgr: np.ndarray) -> dict:
+    """The researched record: title/author/publisher, each with its own
+    confidence and a source URL. Registration only — see cover_research.
+
+    Note the missing preprocess_for_ocr(). The 20-cover comparison that
+    justified this path fed Claude plain resized photos, so adding CLAHE and
+    an unsharp mask here would make the live pipeline differ from the one
+    the +0.12 number was measured on. Rig-mount rotation still applies: it's
+    a fixed property of the camera, not an enhancement.
+    """
+    return _claude_research(_maybe_rotate(frame_bgr))

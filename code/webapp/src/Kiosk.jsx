@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { SCREEN, useLatestScan } from "./useLatestScan";
 import { registerCopy, borrowCopy, returnCopy } from "./supabase";
 import { BookTitle, Icon, IdBadge } from "./components/bits";
+import ResearchedRecord from "./components/ResearchedRecord";
 import { fmtDate, fmtMoney } from "./lib/format";
 
 const STREAM_URL = import.meta.env.VITE_GATEWAY_STREAM_URL || "http://127.0.0.1:8000/stream";
@@ -109,14 +110,42 @@ export default function Kiosk() {
   const [borrower, setBorrower] = useState("");
   const [title, setTitle] = useState("");
   const [done, setDone] = useState(null);
+  // Rich mode's two extra fields. Held separately from `title` so basic mode
+  // behaves exactly as before and submits them as null.
+  const [extra, setExtra] = useState({ title: "", author: "", publisher: "" });
 
-  // Re-seed the editable fields whenever a new scan arrives.
+  // A scan carries a research record only when the Pi was in rich mode at
+  // the moment it ran. So the screen follows the SCAN, not the current
+  // setting -- flipping the toggle must not change how an already-captured
+  // scan is displayed.
+  const research = scan?.research ?? null;
+  // Rich mode's first write lands the moment the QR decodes, carrying no
+  // record yet -- the Pi is still searching. The form would be misleading
+  // while that is true, so the screen says so instead.
+  const researching = scan?.note === "researching";
+
+  // Re-seed the editable fields whenever a new scan arrives -- and again the
+  // moment a research record lands on the scan we are already showing, which
+  // is a second write under the SAME id. Keying on the id alone would show
+  // the researched values never, because the effect would not re-run.
+  // Nothing typed is lost: the fields are not editable while researching.
   useEffect(() => {
     setBorrower("");
-    setTitle(scan?.ocr_title ?? "");
+    const seed = scan?.research ?? null;
+    setTitle(seed?.title?.value ?? scan?.ocr_title ?? "");
+    setExtra({
+      title: seed?.title?.value ?? scan?.ocr_title ?? "",
+      author: seed?.author?.value ?? "",
+      publisher: seed?.publisher?.value ?? "",
+    });
     setDone(null);
-  }, [scan?.id]);
+  }, [scan?.id, Boolean(scan?.research)]);
 
+  // One name for "the title that will be saved", whichever mode drew it.
+  const pendingTitle = research ? extra.title : title;
+
+  // No openGate option any more: the servo tilts the camera instead of
+  // opening a bin, so a successful return has nothing to actuate.
   async function run(action, successMessage) {
     setBusy(true);
     setError(null);
@@ -200,23 +229,42 @@ export default function Kiosk() {
                   <span className="cc-label">{t("kiosk.b.code")}</span>
                   <IdBadge id={scan?.raw_qr} size="lg" />
                 </div>
-                <label className="field">
-                  <span>{t("kiosk.b.titleLabel")}</span>
-                  <input dir="auto" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("kiosk.b.placeholder")} />
-                </label>
-                {scan?.ocr_title && (
-                  <p className="muted hint">
-                    <Icon name="scan" size={14} /> {t("kiosk.b.suggested")}
-                    {typeof scan.ocr_confidence === "number" && ` (${t("kiosk.b.confidence", { c: scan.ocr_confidence.toFixed(2) })})`}
-                  </p>
+                {/* Rich mode, still searching: the QR is already decoded and
+                    on screen, so acknowledge the book and say what is being
+                    waited on rather than showing an empty form. */}
+                {researching ? (
+                  <Researching />
+                ) : research ? (
+                  <ResearchedRecord research={research} values={extra} onChange={setExtra} />
+                ) : (
+                  <>
+                    <label className="field">
+                      <span>{t("kiosk.b.titleLabel")}</span>
+                      <input dir="auto" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("kiosk.b.placeholder")} />
+                    </label>
+                    {scan?.ocr_title && (
+                      <p className="muted hint">
+                        <Icon name="scan" size={14} /> {t("kiosk.b.suggested")}
+                        {typeof scan.ocr_confidence === "number" && ` (${t("kiosk.b.confidence", { c: scan.ocr_confidence.toFixed(2) })})`}
+                      </p>
+                    )}
+                  </>
                 )}
                 <div className="actions">
                   <button
                     className="btn btn-primary"
-                    disabled={busy || !title.trim()}
+                    disabled={busy || !pendingTitle.trim()}
                     onClick={() =>
                       run(
-                        () => registerCopy({ bookid: scan.raw_qr, title: title.trim(), thickness: scan.thickness_mm }),
+                        () => registerCopy({
+                          bookid: scan.raw_qr,
+                          title: pendingTitle.trim(),
+                          thickness: scan.thickness_mm,
+                          // Null in basic mode, so the RPC call is unchanged.
+                          author: research ? extra.author : null,
+                          publisher: research ? extra.publisher : null,
+                          research,
+                        }),
                         t("kiosk.b.done")
                       )
                     }
@@ -316,6 +364,30 @@ export default function Kiosk() {
         )}
       </AnimatePresence>
     </main>
+  );
+}
+
+/** Rich mode's wait. The QR is decoded and shown above this; what's still
+ *  running is the cover read and the web search, which measured ~31s median
+ *  and 45s worst case. The bar is paced to 35s rather than pretending to
+ *  track real progress -- there is no progress signal to track, and a fake
+ *  one that stalls at 90% is worse than an honest estimate. */
+function Researching() {
+  const { t } = useTranslation();
+  const reduce = useReducedMotion();
+  return (
+    <div className="researching" role="status" aria-live="polite">
+      <div className="rs-bar" aria-hidden="true">
+        <motion.span
+          className="rs-fill"
+          initial={reduce ? { width: "35%" } : { width: "4%" }}
+          animate={{ width: "92%" }}
+          transition={{ duration: reduce ? 0 : 35, ease: "easeOut" }}
+        />
+      </div>
+      <p className="rs-title">{t("research.working")}</p>
+      <p className="muted small">{t("research.workingHint")}</p>
+    </div>
   );
 }
 

@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TILT_MAX, TILT_MIN, TOPICS, publishActuator, useLiveTelemetry } from "./mqtt";
 import { Icon, Reveal } from "./components/bits";
+import ModeToggle from "./components/ModeToggle";
 import { CameraFeed } from "./Kiosk";
 
 // Commanded vs MPU-measured tilt further apart than this gets flagged.
@@ -166,6 +167,13 @@ export default function Admin() {
             <button className="btn" onClick={runSweep}>{t("admin.scanButton")}</button>
           </div>
           {trigger && <p className={`small tone-${trigger.tone}`}>{trigger.msg}</p>}
+        </Reveal>
+
+        {/* ---------- how deeply a new book's cover is read ---------- */}
+        <Reveal className="panel panel-wide" delay={0.2}>
+          <h2 className="panel-title"><Icon name="light" /> {t("mode.heading")}</h2>
+          <p className="muted small">{t("mode.intro")}</p>
+          <ModeToggle />
         </Reveal>
       </div>
 
