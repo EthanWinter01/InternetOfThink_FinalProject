@@ -25,7 +25,7 @@ const PRESETS = [-30, -20, -10, 0, 10, 20, 30];
 const LEDS = ["red", "green", "off"];
 
 const STREAM_URL = import.meta.env.VITE_GATEWAY_STREAM_URL || "http://127.0.0.1:8000/stream";
-const GATEWAY_URL = import.meta.env.VITE_GATEWAY_URL || new URL(STREAM_URL).origin;
+const GATEWAY_URL = import.meta.env.VITE_GATEWAY_URL || new URL(STREAM_URL, window.location.href).origin;
 
 export default function Admin() {
   const { t } = useTranslation();
