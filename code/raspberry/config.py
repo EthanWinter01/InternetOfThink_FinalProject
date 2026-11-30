@@ -32,7 +32,29 @@ INFLUX_TOKEN = os.environ.get("INFLUX_TOKEN", "")
 INFLUX_ORG = os.environ.get("INFLUX_ORG", "bookcheckin")
 INFLUX_BUCKET = os.environ.get("INFLUX_BUCKET", "telemetry")
 
+# Empty-plate distance of the ultrasonic sensor. Only the FALLBACK: the real value
+# is measured by the Admin tab's "Calibrate empty plate" and saved in
+# calibration.json (gitignored), which wins whenever it exists.
 PLATE_BASELINE_MM = float(os.environ.get("PLATE_BASELINE_MM", "180"))
+CALIBRATION_PATH = Path(__file__).parent / "calibration.json"
+
+# ---- Book detection (presence_logic.py) — ultrasonic decides, PIR only wakes ----
+# A reading counts only inside [baseline - BOOK_MAX_MM, baseline + BOOK_ABOVE_TOL_MM];
+# the sensor's wide cone sometimes reports a near wall (~35 mm) and that is ignored.
+BOOK_ENTER_MM = float(os.environ.get("BOOK_ENTER_MM", "8"))     # closer than the floor by this = a book. Thinnest real book ~10+ mm
+BOOK_EXIT_MM = float(os.environ.get("BOOK_EXIT_MM", "4"))       # within this of the floor = empty (hysteresis vs ENTER)
+BOOK_MAX_MM = float(os.environ.get("BOOK_MAX_MM", "90"))
+BOOK_ABOVE_TOL_MM = float(os.environ.get("BOOK_ABOVE_TOL_MM", "10"))
+BOOK_PLACED_HOLD_S = float(os.environ.get("BOOK_PLACED_HOLD_S", "0.6"))   # book-like this long before settling starts
+BOOK_SETTLE_S = float(os.environ.get("BOOK_SETTLE_S", "1.0"))             # ...then still this long -> scan
+BOOK_SETTLE_SPREAD_MM = float(os.environ.get("BOOK_SETTLE_SPREAD_MM", "3"))
+BOOK_REARM_EMPTY_S = float(os.environ.get("BOOK_REARM_EMPTY_S", "1.5"))   # plate empty this long before the next scan
+BOOK_CHANGE_MM = float(os.environ.get("BOOK_CHANGE_MM", "12"))            # a step this big = a different stack
+# The PIR (ESP32) used to start every scan, and its 10 s heartbeat made a scan fire
+# every ~10 s while anyone stood there. Default: the PIR only reports "someone is
+# here"; the ultrasonic decides there is a book. Set true to also let a PIR RISING
+# edge start a scan (heartbeats never do).
+PIR_TRIGGERS_SCAN = os.environ.get("PIR_TRIGGERS_SCAN", "false").lower() in ("1", "true", "yes")
 
 # Below this, a cover read is treated as "not legible enough to act on":
 # it still gets stored on the scan event, but it won't be used to suggest a

@@ -119,6 +119,36 @@ touches them. Handy commands: `journalctl -u book-checkin-gateway -f`,
 If you start `gateway_app.py` by hand for debugging, stop the service first
 (`sudo systemctl stop book-checkin-gateway`) — both want port 8000 and the camera.
 
+## How a scan starts (book detection)
+
+The **ultrasonic sensor** decides when a book is on the plate, not the PIR (a PIR
+sees a warm body moving; a resting book is invisible to it). `raspberry/presence_logic.py`
+is a small state machine, fully unit-tested:
+
+| Step | Condition (defaults, all in `config.py` / `.env`) |
+|---|---|
+| Book placed | distance ≥ 8 mm closer than the empty plate, held 0.6 s |
+| Settled → **scan once** | readings within 3 mm of each other for 1.0 s (≈1.6–2.5 s after it lands; waits for the hand to leave) |
+| Same book stays | never scanned again |
+| Re-armed | plate back at the floor (within 4 mm) for 1.5 s; or the distance steps ≥ 12 mm (a different stack) |
+
+A reading only counts inside a window around the empty-plate distance
+(−90 mm … +10 mm), so the sensor's habit of sometimes reporting a near wall (~35 mm)
+instead of the plate (~363 mm) is ignored rather than averaged in. Thickness is the
+calibrated empty-plate distance minus the median reading, not one raw ping.
+
+**Calibrate the empty plate once** (and again if the sensor is moved): Admin tab →
+*Book detection* → **Calibrate empty plate**, with nothing on the plate. It measures
+for 8 s, refuses if the readings are unstable, and saves `raspberry/calibration.json`
+(gitignored). Until then it falls back to `PLATE_BASELINE_MM` and the Admin tab
+warns *Not calibrated*.
+
+The PIR now only reports "someone is here" (`PIR_TRIGGERS_SCAN=false`). Only a
+rising edge counts, never its 10 s heartbeat — that heartbeat was why scans fired
+every ~10 s while someone stood there. Set `PIR_TRIGGERS_SCAN=true` to let a PIR
+arrival also start a scan. PIR knobs (HC-SR501): sensitivity counter-clockwise,
+time-delay fully counter-clockwise; the Admin PIR test reports the hold time.
+
 ## Checking that everything works (self-test + logs)
 
 From `code/webapp` on the PC, on the same network as the Pi:

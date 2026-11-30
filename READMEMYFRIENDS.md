@@ -83,7 +83,8 @@ code/
 
 ```
 book on the runway
-  → PIR wakes the Pi
+  → ultrasonic sees it 8+ mm closer than the empty plate, and still for ~1.6–2.5 s
+    (the PIR only reports "someone is here"; it can't see a resting book)
   → light ring on; MG90S tilts the camera 0° → ±10° → ±20° → ±30°
     (MPU6050 on the camera plane confirms each angle) until a QR decodes
   → QR decoded  (fast, local, free)

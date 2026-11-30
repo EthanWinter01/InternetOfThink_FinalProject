@@ -91,7 +91,7 @@ export function useLiveTelemetry() {
       setState({
         [TOPICS.light]: { raw: Math.round(r(1500, 1600)), lux: r(310, 340), ts, __t },
         [TOPICS.presence]: { present, ts, __t },
-        [TOPICS.thickness]: { mm: range, thickness_mm: Math.max(0, 300 - range), ts, __t },
+        [TOPICS.thickness]: { mm: range, thickness_mm: Math.max(0, 300 - range), filtered_mm: range, baseline_mm: 300, calibrated: true, state: present ? "present" : "empty", ts, __t },
         [TOPICS.vibration]: { ax, ay, az, vibration: Math.abs(Math.hypot(ax, ay, az) - 1) + r(0, 0.02), tilt_deg: tilt, ts, __t },
         [TOPICS.actuatorState]: { ...node, ts, __t },
         [TOPICS.nodeStatus]: { fw: "demo", uptime_s: Math.round((Date.now() - t0) / 1000), rssi: -58, ssid: "demo", ip: "10.0.0.2", broker: "10.0.0.1", reset: "poweron", mqtt_connects: 1, mqtt_fails: 0, __t },

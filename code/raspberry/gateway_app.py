@@ -27,10 +27,11 @@ from flask import Flask, Response, jsonify, request
 import config
 import mqtt_topics
 from mqtt_client import BookCheckinMQTT
-from sensors.hcsr04_sensor import HCSR04Sensor, thickness_from_range
+from sensors.hcsr04_sensor import HCSR04Sensor
 from sensors.mpu6050_sensor import MPU6050Sensor
 from decision_engine import handle_scan
 from db import supabase_rest
+from presence_logic import BookDetector, calibrate, load_baseline, save_baseline
 from status_board import StatusBoard
 from vision.pipeline import scan_frame
 
@@ -54,6 +55,19 @@ _picam2 = None
 # When each part last proved it works — served at /api/status and summarised
 # into the journal once a minute (see sensor_poll_loop).
 board = StatusBoard()
+
+# Decides "is a book on the plate?" from the ultrasonic distance (see presence_logic.py).
+# The empty-plate distance comes from the Admin tab's calibration if there is one.
+_saved_baseline = load_baseline(config.CALIBRATION_PATH)
+presence = BookDetector(
+    _saved_baseline or config.PLATE_BASELINE_MM,
+    calibrated=_saved_baseline is not None,
+    enter_mm=config.BOOK_ENTER_MM, exit_mm=config.BOOK_EXIT_MM,
+    max_book_mm=config.BOOK_MAX_MM, above_tol_mm=config.BOOK_ABOVE_TOL_MM,
+    placed_hold_s=config.BOOK_PLACED_HOLD_S, settle_s=config.BOOK_SETTLE_S,
+    settle_spread_mm=config.BOOK_SETTLE_SPREAD_MM, rearm_empty_s=config.BOOK_REARM_EMPTY_S,
+    change_mm=config.BOOK_CHANGE_MM,
+)
 
 # The admin's "test mode" system lock (retained on system/lock). Held as a plain
 # dict swapped atomically by the MQTT thread; is_locked() also honours expires_at
@@ -226,6 +240,7 @@ def status():
             "sensor_size": list(config.CAMERA_SENSOR_SIZE),
         },
         "scanning": _scan_lock.locked(),
+        "presence": presence.snapshot(),
         "locked": is_locked(),
         "lock": _lock_info,
     }
@@ -260,6 +275,30 @@ def manual_trigger():
         threading.Thread(target=capture_and_process, kwargs={"dry_run": test}, daemon=True).start()
         return jsonify({"triggered": True, "test": test})
     return jsonify({"triggered": False, "reason": "scan already in progress"}), 409
+
+
+@app.route("/api/calibrate", methods=["POST"])
+def calibrate_plate():
+    """Measure the EMPTY plate for ~8 s and remember the distance as the baseline
+    (calibration.json). Refuses unless the readings are clean. The Admin tab's
+    "Calibrate empty plate" button calls this, after asking the admin to clear the plate."""
+    if hcsr04 is None:
+        return jsonify({"ok": False, "reason": "no ultrasonic sensor on this gateway"}), 503
+    if _scan_lock.locked():
+        return jsonify({"ok": False, "reason": "a scan is running — try again in a few seconds"}), 409
+    samples = []
+    for _ in range(80):
+        samples.append(hcsr04.read_mm())
+        time.sleep(0.1)
+    result = calibrate(samples)
+    if not result["ok"]:
+        log.warning("calibration refused: %s", result["reason"])
+        return jsonify(result), 422
+    save_baseline(config.CALIBRATION_PATH, result)
+    presence.set_baseline(result["baseline_mm"], calibrated=True)
+    log.info("calibrated: empty plate = %.1f mm (spread %.1f mm, %d samples)",
+             result["baseline_mm"], result["spread_mm"], result["valid"])
+    return jsonify(result)
 
 
 # ---- Capture + vision + decision ----
@@ -359,10 +398,10 @@ def capture_and_process(dry_run: bool = False) -> None:
     _actuate(light={"on": True, "brightness": config.SCAN_LIGHT_BRIGHTNESS})
     started = time.monotonic()
     try:
-        range_mm = hcsr04.read_mm() if hcsr04 else None
-        thickness_mm = (
-            thickness_from_range(config.PLATE_BASELINE_MM, range_mm) if range_mm is not None else None
-        )
+        # Thickness from the filtered, calibrated reading (median of the last ~1.5 s of
+        # readings inside the plausibility window) — not one raw ping that may have
+        # caught a wall instead of the plate.
+        thickness_mm = presence.thickness_mm() if hcsr04 else None
 
         frame, tilt_cmd, tilt_measured = sweep_for_qr()
         if frame is None:
@@ -406,9 +445,25 @@ def capture_and_process(dry_run: bool = False) -> None:
         _scan_lock.release()
 
 
+_prev_present = None
+
+
 def on_presence(payload: dict) -> None:
-    global _last_trigger_ts
-    if not payload.get("present"):
+    """The ESP32's PIR. Only a RISING edge (nobody -> someone) counts: the board
+    re-publishes its current state every 10 s as a heartbeat, and treating each
+    "present: true" as a new arrival is what made a scan fire every ~10 s while
+    anyone stood there. A PIR can't see a book at all, so by default it only
+    reports "someone is here" (config.PIR_TRIGGERS_SCAN=false); the ultrasonic
+    book detector decides when to scan."""
+    global _last_trigger_ts, _prev_present
+    present = bool(payload.get("present"))
+    rising = present and _prev_present is False
+    _prev_present = present
+    if not rising:
+        return
+    board.count("pir_arrivals")
+    log.info("PIR: someone arrived")
+    if not config.PIR_TRIGGERS_SCAN:
         return
     if is_locked():
         board.count("presence_ignored_locked")   # admin is testing: don't scan under their hands
@@ -418,6 +473,42 @@ def on_presence(payload: dict) -> None:
         return
     _last_trigger_ts = now
     threading.Thread(target=capture_and_process, daemon=True).start()
+
+
+def _scan_for_book() -> None:
+    """The book detector said a book has settled: scan it, then tell the detector
+    the scan is over so it can wait for the book to be taken away."""
+    try:
+        capture_and_process()
+    finally:
+        presence.scan_finished()
+
+
+def presence_loop() -> None:
+    """Feeds the ultrasonic distance to the book detector ~10x a second. While the
+    admin's test-mode lock is on it is held in reset, so nothing scans under a test."""
+    was_locked = False
+    while True:
+        try:
+            if hcsr04 is not None:
+                if is_locked():
+                    if not was_locked:
+                        presence.reset()
+                        was_locked = True
+                else:
+                    was_locked = False
+                    event = presence.feed(hcsr04.read_mm())
+                    if event == "settled":
+                        board.count("book_scans")
+                        log.info("book settled at %.0f mm (thickness %.0f mm) — scanning",
+                                 presence.snapshot()["settled_mm"] or 0, presence.thickness_mm() or 0)
+                        threading.Thread(target=_scan_for_book, daemon=True).start()
+                    elif event:
+                        log.info("book detector: %s", event)
+        except Exception:
+            board.count("presence_loop_errors")
+            log.exception("presence_loop iteration failed — will retry")
+        time.sleep(0.1)
 
 
 # ---- Background sensor polling ----
@@ -441,14 +532,18 @@ def sensor_poll_loop() -> None:
                 if range_mm is None:
                     board.count("hcsr04_no_echo")  # nothing came back: unplugged, or out of range
                 else:
-                    thickness_mm = thickness_from_range(config.PLATE_BASELINE_MM, range_mm)
-                    board.mark("hcsr04", {"mm": round(range_mm, 1), "thickness_mm": round(thickness_mm, 1)})
+                    snap = presence.snapshot()
+                    thickness_mm = snap["thickness_mm"] or 0.0
+                    board.mark("hcsr04", {"mm": round(range_mm, 1), "thickness_mm": thickness_mm})
                     mqttc.publish(
                         mqtt_topics.GATEWAY_THICKNESS,
-                        # "mm" is the raw sensor-to-surface range (near
-                        # PLATE_BASELINE_MM on an empty plate); "thickness_mm"
-                        # is the derived book thickness the dashboard should show.
-                        {"mm": range_mm, "thickness_mm": thickness_mm, "ts": time.time()},
+                        # "mm" is the RAW sensor-to-surface range (≈ baseline on an
+                        # empty plate) — kept raw on purpose so a beam that catches a
+                        # wall still shows as jumpy. "thickness_mm" is the filtered,
+                        # calibrated book thickness the dashboard should show.
+                        {"mm": range_mm, "thickness_mm": thickness_mm, "filtered_mm": snap["filtered_mm"],
+                         "baseline_mm": snap["baseline_mm"], "calibrated": snap["calibrated"],
+                         "state": snap["state"], "ts": time.time()},
                     )
             if mpu is not None:
                 reading = read_mpu()
@@ -467,7 +562,9 @@ def sensor_poll_loop() -> None:
             log.exception("sensor_poll_loop iteration failed — will retry next cycle")
         if time.monotonic() - last_health_log >= HEALTH_LOG_EVERY_S:
             last_health_log = time.monotonic()
-            log.info(board.summary_line())   # a minute-by-minute record in the journal
+            ps = presence.snapshot()
+            log.info("%s book=%s baseline=%.0fmm%s", board.summary_line(), ps["state"], ps["baseline_mm"],
+                     "" if ps["calibrated"] else " (NOT CALIBRATED)")   # a minute-by-minute record in the journal
         time.sleep(1.0)
 
 
@@ -500,6 +597,7 @@ def main() -> None:
         mqttc.on(topic, _node_marker(key))
 
     threading.Thread(target=sensor_poll_loop, daemon=True).start()
+    threading.Thread(target=presence_loop, daemon=True).start()
 
     app.run(host="0.0.0.0", port=8000, threaded=True)
 

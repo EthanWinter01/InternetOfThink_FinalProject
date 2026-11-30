@@ -107,8 +107,10 @@ constexpr unsigned long LED_GREEN_DURATION_MS = 3000;
 constexpr unsigned long LIGHT_PUBLISH_INTERVAL_MS = 2000;
 // PIR must read the SAME new value for this long before it's accepted —
 // not just "300ms since the last accepted change", which let a single
-// noisy sample through immediately.
-constexpr unsigned long PIR_STABLE_MS = 300;
+// noisy sample through immediately. 1 s (was 0.3 s): a person walking past the
+// desk is not someone standing at it. The Pi also only reacts to a RISING edge,
+// never to the 10 s heartbeat below, which just re-states the current value.
+constexpr unsigned long PIR_STABLE_MS = 1000;
 // HC-SR501-style PIR modules are known to fire randomly for the first
 // 30-60s after power-up while they calibrate — ignore the sensor until then.
 constexpr unsigned long PIR_IGNORE_BOOT_MS = 60000;

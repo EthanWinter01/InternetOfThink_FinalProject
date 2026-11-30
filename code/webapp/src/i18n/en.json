@@ -343,6 +343,25 @@
         "name": "Motion sensor (MPU6050)",
         "what": "Checks gravity reads about 1 g, then tap the box to see it register."
       }
+    },
+    "book": {
+      "title": "Book detection (ultrasonic)",
+      "hint": "The ultrasonic sensor decides when a book is on the plate: it must sit still for about 1.6–2.5 s, then it is scanned once; nothing scans again until the plate has been empty for 1.5 s.",
+      "state": "State",
+      "distance": "Distance now",
+      "baseline": "Empty plate",
+      "thickness": "Thickness",
+      "calibrate": "Calibrate empty plate",
+      "confirm": "Is the plate completely EMPTY (no book, no hand)? It measures for 8 seconds.",
+      "calibrating": "Measuring the empty plate for 8 s…",
+      "done": "Saved: empty plate = {{mm}} mm",
+      "notCalibrated": "Not calibrated yet — press “Calibrate empty plate” with nothing on the plate.",
+      "states": {
+        "empty": "Empty",
+        "settling": "Book placed — waiting for it to settle",
+        "scanning": "Scanning",
+        "present": "Book present (scanned)"
+      }
     }
   },
   "mode": {

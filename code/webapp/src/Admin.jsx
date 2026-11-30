@@ -198,6 +198,12 @@ export default function Admin() {
           {trigger && <p className={`small tone-${trigger.tone}`}>{trigger.msg}</p>}
         </Reveal>
 
+        {/* ---------- book detection: the ultrasonic decides when a book is there ---------- */}
+        <Reveal className="panel" delay={0.17}>
+          <h2 className="panel-title"><Icon name="ruler" /> {t("admin.book.title")}</h2>
+          <BookDetect payload={state[TOPICS.thickness]} connected={connected} />
+        </Reveal>
+
         {/* ---------- test each component ---------- */}
         <Reveal className="panel panel-wide" delay={0.18}>
           <h2 className="panel-title"><Icon name="check" /> {t("admin.tests.title")}</h2>
@@ -217,6 +223,51 @@ export default function Admin() {
         <CameraFeed compact />
       </Reveal>
     </main>
+  );
+}
+
+const BOOK_TONE = { empty: "ok", settling: "warn", scanning: "info", present: "info" };
+
+/** The ultrasonic book detector's live state, and the one-button calibration of the empty plate. */
+function BookDetect({ payload, connected }) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+  const fresh = payload && payload.__t && Date.now() - payload.__t < 6000;
+  const has = (k) => fresh && typeof payload[k] === "number";
+
+  async function calibrate() {
+    if (!window.confirm(t("admin.book.confirm"))) return;
+    setBusy(true);
+    setMsg({ tone: "muted", text: t("admin.book.calibrating") });
+    try {
+      const res = await fetch(`${GATEWAY_URL}/api/calibrate`, { method: "POST" });
+      const body = await res.json().catch(() => null);
+      setMsg(res.ok
+        ? { tone: "ok", text: t("admin.book.done", { mm: Number(body.baseline_mm).toFixed(1) }) }
+        : { tone: "err", text: body?.reason || `HTTP ${res.status}` });
+    } catch {
+      setMsg({ tone: "err", text: t("admin.scanUnreachable") });
+    }
+    setBusy(false);
+  }
+
+  return (
+    <>
+      <p className="muted small">{t("admin.book.hint")}</p>
+      <dl className="tilt-read">
+        <dt>{t("admin.book.state")}</dt>
+        <dd>{fresh && payload.state ? <span className={`pill pill-${BOOK_TONE[payload.state] || "neutral"}`}>{t(`admin.book.states.${payload.state}`)}</span> : "—"}</dd>
+        <dt>{t("admin.book.distance")}</dt><dd className="num">{has("mm") ? `${payload.mm.toFixed(0)} mm` : "—"}</dd>
+        <dt>{t("admin.book.baseline")}</dt><dd className="num">{has("baseline_mm") ? `${payload.baseline_mm.toFixed(0)} mm` : "—"}</dd>
+        <dt>{t("admin.book.thickness")}</dt><dd className="num">{has("thickness_mm") ? `${payload.thickness_mm.toFixed(0)} mm` : "—"}</dd>
+      </dl>
+      {fresh && payload.calibrated === false && <div className="banner banner-warn"><Icon name="alert" /> {t("admin.book.notCalibrated")}</div>}
+      <div className="actions">
+        <button className="btn btn-sm" disabled={!connected || busy} onClick={calibrate}>{t("admin.book.calibrate")}</button>
+      </div>
+      {msg && <p className={`small tone-${msg.tone}`}>{msg.text}</p>}
+    </>
   );
 }
 

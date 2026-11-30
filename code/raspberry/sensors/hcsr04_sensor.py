@@ -25,6 +25,7 @@ first good read ever lands).
 """
 from __future__ import annotations
 import threading
+import time
 
 
 class HCSR04Sensor:
@@ -51,6 +52,10 @@ class HCSR04Sensor:
                 mm = None
             with self._lock:
                 self._latest_mm = mm
+            # gpiozero hands back its cached median instantly when it is healthy, so
+            # without a pause this loop spins a whole CPU core for nothing. 20 Hz is
+            # faster than the 10 Hz the book detector samples at.
+            time.sleep(0.05)
 
     def read_mm(self) -> float | None:
         """Always returns immediately — the last value the background

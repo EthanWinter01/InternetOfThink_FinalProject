@@ -141,9 +141,11 @@ export function createTests(io) {
       io.say("");
       if (!mm.length) return fail("no valid readings in 8 s — no echo: ECHO divider/wiring, or nothing in range (HC-SR04 reads 2–400 cm)");
       const lo = Math.min(...mm), hi = Math.max(...mm), med = median(mm);
-      const line = `${mm.length} readings · median ${f1(med)} mm · min ${f1(lo)} · max ${f1(hi)} → set PLATE_BASELINE_MM≈${Math.round(med)} for an empty plate`;
-      if (hi - lo > 50) return warn(`${line} — readings JUMP by ${f1(hi - lo)} mm: the beam is catching something off-axis`);
+      const base = io.latest(TOPIC.thickness)?.baseline_mm;
+      const line = `${mm.length} readings · median ${f1(med)} mm · min ${f1(lo)} · max ${f1(hi)} · calibrated empty plate ${f1(base)} mm`;
+      if (hi - lo > 50) return warn(`${line} — readings JUMP by ${f1(hi - lo)} mm: the beam is catching something off-axis (the book detector ignores these, but a tube/shroud around the sensor fixes it)`);
       if (med < 40) return warn(`${line} — an object only ${f1(med)} mm away dominates: shroud/relocate the sensor`);
+      if (Number.isFinite(base) && Math.abs(med - base) > 15) return warn(`${line} — differs from the calibrated empty plate by ${f1(Math.abs(med - base))} mm: a book is on the plate, or press "Calibrate empty plate" with nothing on it`);
       return pass(line);
     },
 

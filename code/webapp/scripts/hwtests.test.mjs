@@ -126,10 +126,18 @@ test("judgeServo: calibrated rig has no suggestion needed", () => {
   assert.equal(j.movedOk, true); assert.equal(j.calibrated, true); assert.equal(j.axis, "x"); assert.equal(j.sign, 1);
 });
 
-test("sonar: steady readings pass and name the baseline", async () => {
+test("sonar: steady readings pass", async () => {
   const r = await rig().tests.sonar();
   assert.equal(r.status, "pass");
-  assert.match(r.detail, /PLATE_BASELINE_MM≈363/);
+  assert.match(r.detail, /median 363\.0/);
+});
+
+test("sonar: a reading far from the calibrated empty plate warns to recalibrate", async () => {
+  const { io, tests } = rig({ sonar: [313, 313, 314, 313] });     // a 50 mm book sits on the plate
+  const orig = io.latest; io.latest = (t) => (t === TOPIC.thickness ? { baseline_mm: 363 } : orig.call(io, t));
+  const r = await tests.sonar();
+  assert.equal(r.status, "warn");
+  assert.match(r.detail, /Calibrate empty plate/);
 });
 
 test("sonar: readings that jump between near and far warn (the 'swiping' symptom)", async () => {

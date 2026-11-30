@@ -138,6 +138,17 @@ if (st) {
   const noEcho = st.counts?.hcsr04_no_echo || 0;
   check("HC-SR04 (Pi)", part("hcsr04").state === "ok" ? "PASS" : "WARN",
     part("hcsr04").last ? `${line("hcsr04")} · range ${part("hcsr04").last.mm} mm` : `${line("hcsr04")} · ${noEcho} no-echo reads since start — wiring (ECHO divider) or nothing in range`);
+  if (st.presence) {
+    const pr = st.presence;
+    const off = Number.isFinite(pr.filtered_mm) ? Math.abs(pr.filtered_mm - pr.baseline_mm) : NaN;
+    const line = `state ${pr.state} · empty plate ${pr.baseline_mm} mm · now ${pr.filtered_mm ?? "no valid reading"} mm · valid ${pr.valid_ratio == null ? "n/a" : Math.round(pr.valid_ratio * 100) + "%"} · trigger at ≥${pr.enter_mm} mm closer`;
+    check("book detection (ultrasonic)",
+      !pr.calibrated ? "WARN" : pr.state === "empty" && off > 10 ? "WARN" : pr.valid_ratio != null && pr.valid_ratio < 0.5 ? "WARN" : "PASS",
+      !pr.calibrated ? `${line} — NOT CALIBRATED: Admin tab → "Calibrate empty plate" with nothing on it`
+        : pr.state === "empty" && off > 10 ? `${line} — empty-state reading is ${f1(off)} mm off the baseline: recalibrate, or something is on the plate`
+        : pr.valid_ratio != null && pr.valid_ratio < 0.5 ? `${line} — under half the readings are usable: the beam keeps catching something off-axis`
+        : line);
+  }
   check("MQTT (Pi → broker)", st.mqtt_connected ? "PASS" : "FAIL", st.mqtt_connected ? "connected" : "gateway is not connected to the broker");
   check("Supabase (Pi)", st.supabase_configured ? "PASS" : "WARN",
     st.supabase_configured ? "configured" : "SUPABASE_URL / SUPABASE_SERVICE_KEY missing in the Pi's .env — scans are NOT being recorded");
