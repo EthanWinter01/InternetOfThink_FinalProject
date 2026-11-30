@@ -4,7 +4,10 @@
  *
  *   npm run selftest                       passive: look, don't touch (safe any time)
  *   npm run selftest -- --active           also drive servo / light ring / LED and verify
- *   npm run selftest -- --active --scan    ...and run one real scan end to end
+ *   npm run selftest -- --active --scan    ...and run one test scan (full sweep + QR, nothing saved)
+ *
+ * --active locks the system (the Admin tab's test mode) while it runs and puts
+ * the lock back afterwards, so the PIR can't start a scan under it.
  *   npm run selftest -- --host 10.1.2.3    override the Pi's address
  *   npm run selftest -- --listen 20        listen to the broker longer (seconds, default 14)
  *
@@ -176,6 +179,19 @@ if (client?.connected) {
   const all = [...(function* () { for (const [t, c] of cache) if (t.startsWith("bookcheckin/")) yield `${t} ×${n(t)}${c.retained ? " (retained)" : ""}`; })()];
   check("topics seen", "INFO", all.join(" · ") || "none");
 
+  // The admin's test-mode lock, and what the Admin tab's component tests last found.
+  const lk = last("bookcheckin/system/lock");
+  const lkLeft = lk?.locked ? Math.round((lk.expires_at || 0) - Date.now() / 1000) : 0;
+  check("system lock", "INFO", lkLeft > 0 ? `LOCKED for testing (${lk.reason}), ${Math.ceil(lkLeft / 60)} min left — kiosk paused, PIR scans ignored`
+    : lk?.locked ? "a lock is set but has EXPIRED (treated as unlocked)" : "unlocked — normal operation");
+  const rep = last("bookcheckin/system/test_report");
+  if (rep?.tests) {
+    const ageMin = Math.round((Date.now() / 1000 - rep.ts) / 60);
+    for (const [id, r] of Object.entries(rep.tests)) {
+      check(`admin test · ${id}`, "INFO", `${String(r.status).toUpperCase()} — ${r.detail || ""} (${ageMin} min ago, from the Admin tab)`);
+    }
+  } else check("admin component tests", "INFO", "none run yet from the Admin tab");
+
   // Pi sensors
   const v = last("bookcheckin/gateway/vibration");
   if (n("bookcheckin/gateway/vibration") >= Math.floor(LISTEN_S * 0.5) && v) {
@@ -225,6 +241,13 @@ if (client?.connected) {
   } else {
     const CMD = "bookcheckin/actuator/cmd";
     const send = (o) => client.publish(CMD, JSON.stringify({ ...o, ts: Date.now() / 1000 }), { qos: 1 });
+    // Lock the system while hardware moves, so a PIR trigger can't start a scan
+    // mid-test. It expires by itself after 10 min even if this script dies.
+    const LOCK = "bookcheckin/system/lock";
+    const prevLock = last(LOCK);
+    const setLock = (o) => client.publish(LOCK, JSON.stringify(o), { qos: 1, retain: true });
+    setLock({ locked: true, reason: "selftest", by: "selftest", ts: Date.now() / 1000, expires_at: Date.now() / 1000 + 600 });
+    await sleep(800);
     const until = async (fn, ms) => { const e = Date.now() + ms; while (Date.now() < e) { if (fn()) return true; await sleep(100); } return false; };
     const state = () => cache.get("bookcheckin/node/actuator_state")?.p || {};
     const init = { ...state() };
@@ -299,22 +322,28 @@ if (client?.connected) {
       `${seq.join(", ")} — software can only see the echo: by eye it should have gone red, green, off`);
     send({ led: init.led || "off", manual: !!init.led_manual });
 
-    // -- one real scan ------------------------------------------------------------
+    // -- one test scan (full tilt sweep + QR decode; nothing is saved) -------------------
     if (SCAN) {
       try {
         const before = (await getJson(`${GATEWAY}/api/status`)).body?.last_scan?.at ?? 0;
-        const r = await fetch(`${GATEWAY}/api/trigger`, { method: "POST", signal: AbortSignal.timeout(8000) });
+        const r = await fetch(`${GATEWAY}/api/trigger?test=1`, { method: "POST", signal: AbortSignal.timeout(8000) });
         let done = null; const e = Date.now() + 90000;
         while (Date.now() < e && !done) {
           await sleep(2500);
           const ls = (await getJson(`${GATEWAY}/api/status`)).body?.last_scan;
           if (ls && ls.at > before) done = ls;
         }
-        check("real scan (tilt sweep + QR)", done && done.outcome !== "error" ? "PASS" : "FAIL",
-          done ? `HTTP ${r.status} · outcome ${done.outcome} · tilt ${done.tilt_cmd}° (MPU ${f1(done.tilt_measured)}°) · ${done.duration_s}s · QR ${done.qr_variant || done.qr_reason || "—"}` : "no scan result within 90 s");
-      } catch (e) { check("real scan (tilt sweep + QR)", "FAIL", e.message); }
+        const ok = done && done.outcome !== "error";
+        check("test scan (tilt sweep + QR, nothing saved)", !ok ? "FAIL" : done.bookid ? "PASS" : "WARN",
+          done ? `HTTP ${r.status} · ${done.bookid ? "decoded " + done.bookid : "sweep ran, no QR in view (" + done.qr_reason + ")"} · last tilt ${done.tilt_cmd}° (MPU ${f1(done.tilt_measured)}°) · ${done.duration_s}s` : "no scan result within 90 s");
+      } catch (e) { check("test scan (tilt sweep + QR, nothing saved)", "FAIL", e.message); }
     }
     await sleep(500);
+    // Put the lock back the way we found it.
+    setLock(prevLock?.locked && (prevLock.expires_at || 0) > Date.now() / 1000
+      ? prevLock
+      : { locked: false, reason: "selftest finished", by: "selftest", ts: Date.now() / 1000, expires_at: 0 });
+    await sleep(300);
   }
   client.end(true);
 }

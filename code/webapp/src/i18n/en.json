@@ -2,7 +2,9 @@
   "app": {
     "name": "Book Check-In",
     "tagline": "Islamic collection · Chulalongkorn University",
-    "demo": "Demo data — no database connected"
+    "demo": "Demo data — no database connected",
+    "locked": "System locked for testing — the kiosk is paused ({{m}} min left)",
+    "lockedLink": "Open Admin"
   },
   "nav": {
     "kiosk": "Kiosk",
@@ -87,6 +89,10 @@
       "librarian": "A librarian confirms payment before the book can be returned.",
       "button": "Payment received — return",
       "done": "Paid and returned. Thank you."
+    },
+    "locked": {
+      "title": "Temporarily unavailable",
+      "body": "The desk is being tested. Please ask a librarian, or try again in a few minutes."
     }
   },
   "book": {
@@ -258,7 +264,86 @@
     "scanStarted": "Scan started — watch the preview and the Kiosk.",
     "scanBusy": "A scan is already running.",
     "scanUnreachable": "Couldn't reach the Pi — check VITE_GATEWAY_URL.",
-    "preview": "Camera preview"
+    "preview": "Camera preview",
+    "lock": {
+      "title": "System lock (test mode)",
+      "hint": "Lock the system before testing a component, so the automation doesn't move or scan underneath you.",
+      "on": "Locked · {{m}} min left",
+      "off": "Unlocked · normal operation",
+      "lock": "Lock for testing",
+      "unlock": "Unlock",
+      "extend": "Extend 30 min",
+      "e1": "The kiosk shows a “temporarily unavailable” screen.",
+      "e2": "The PIR can't start a scan, and real scans are refused (the test scan below still works).",
+      "e3": "Releases itself after 30 minutes, so a forgotten lock can't block the desk. This page has no login — the lock is a convenience, not security."
+    },
+    "lockedScan": "The system is locked — use “Test scan” below, or unlock first.",
+    "tests": {
+      "title": "Test each component",
+      "lead": "Each test checks one part on its own and says what to fix. Results are saved here and published so they can be read remotely.",
+      "run": "Run",
+      "runAuto": "Run automatic tests",
+      "copy": "Copy report",
+      "copied": "Copied",
+      "needsLock": "Lock the system first.",
+      "runningNow": "Running…",
+      "autoNote": "Unlocked: only the read-only tests run. Lock the system to include the servo, light ring and test scan.",
+      "hands": "needs you",
+      "yes": "Yes, I saw it",
+      "no": "No",
+      "status": {
+        "pass": "Pass",
+        "warn": "Warning",
+        "fail": "Fail",
+        "running": "Running",
+        "never": "Not run"
+      },
+      "esp": {
+        "name": "ESP32 board",
+        "what": "Is it online, which firmware, Wi-Fi signal, why it last rebooted."
+      },
+      "pi": {
+        "name": "Pi gateway",
+        "what": "Gateway, broker connection, camera, MPU6050 and Supabase as the Pi sees them."
+      },
+      "camera": {
+        "name": "Camera",
+        "what": "A fresh frame is arriving; checks size and brightness."
+      },
+      "sonar": {
+        "name": "Ultrasonic (HC-SR04)",
+        "what": "Samples 8 s: how steady the readings are, and the empty-plate baseline."
+      },
+      "servo": {
+        "name": "Tilt servo + MPU6050",
+        "what": "Tilts 0° → +12° → −12° → 0° and checks the plane really moved, then suggests MPU settings."
+      },
+      "ring": {
+        "name": "Light ring",
+        "what": "Switches it on and off and checks the camera sees the scene brighten."
+      },
+      "led": {
+        "name": "Status LED (HW-480)",
+        "what": "Cycles red, green, off, then asks you to confirm what you saw.",
+        "ask": "Did the status LED go red, then green, then off?"
+      },
+      "qr": {
+        "name": "Test scan (QR)",
+        "what": "Runs the full tilt sweep and QR decode. Nothing is saved."
+      },
+      "pir": {
+        "name": "PIR motion sensor",
+        "what": "Wave your hand: does it fire, and how long does it stay on afterwards?"
+      },
+      "ldr": {
+        "name": "Light sensor (LDR)",
+        "what": "Cover it with your hand: does the reading change?"
+      },
+      "mpu": {
+        "name": "Motion sensor (MPU6050)",
+        "what": "Checks gravity reads about 1 g, then tap the box to see it register."
+      }
+    }
   },
   "mode": {
     "heading": "Cover reading mode",

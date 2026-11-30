@@ -126,8 +126,21 @@ From `code/webapp` on the PC, on the same network as the Pi:
 ```bash
 npm run selftest                        # passive: looks, doesn't touch anything
 npm run selftest -- --active            # also moves the servo, lights the ring, cycles the LED
-npm run selftest -- --active --scan     # ...and runs one real scan end to end
+npm run selftest -- --active --scan     # ...and one test scan (full sweep + QR, nothing saved)
 ```
+
+**Admin tab: system lock + component tests.** `/admin` has a **system lock (test
+mode)**. While it is on, the kiosk shows "temporarily unavailable", the PIR can't
+start a scan, and real scans are refused (HTTP 423) — so nothing moves under you.
+It releases itself after 30 minutes. Below it, **Test each component** has one
+button per part (ESP32, Pi gateway, camera, ultrasonic, tilt servo + MPU6050,
+light ring, status LED, test scan, PIR, LDR, MPU6050); each says PASS / WARN /
+FAIL and what to fix. Tests that move hardware or could trigger a scan need the
+lock. The results are published (retained) on `bookcheckin/system/test_report`,
+so `npm run selftest` prints them too. The lock is a convenience, not security —
+this page has no login. The lock itself is `bookcheckin/system/lock`.
+The test logic is `src/lib/hwtests.js`; `node --test scripts/hwtests.test.mjs`
+proves it against a simulated rig (no hardware needed).
 
 Each check ends in **PASS / WARN / FAIL / SKIP** with the reason. It covers the
 gateway, camera, MPU6050, HC-SR04, MQTT, Supabase and every ESP32 topic. With

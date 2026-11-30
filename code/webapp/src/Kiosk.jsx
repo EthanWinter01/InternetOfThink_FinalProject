@@ -10,6 +10,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { SCREEN, useLatestScan } from "./useLatestScan";
 import { registerCopy, borrowCopy, returnCopy } from "./supabase";
+import { useSystemLock } from "./mqtt";
 import { BookTitle, Icon, IdBadge } from "./components/bits";
 import ResearchedRecord from "./components/ResearchedRecord";
 import { fmtDate, fmtMoney } from "./lib/format";
@@ -106,6 +107,7 @@ export default function Kiosk() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const { screen, scan, book, loan, error, setError, dismiss } = useLatestScan();
+  const { locked } = useSystemLock();
   const [busy, setBusy] = useState(false);
   const [borrower, setBorrower] = useState("");
   const [title, setTitle] = useState("");
@@ -164,6 +166,22 @@ export default function Kiosk() {
 
   const working = <>{t("kiosk.working")}</>;
   const key = done ? `done-${scan?.id}` : `${screen}-${scan?.id ?? "none"}`;
+
+  // The admin has the system locked for component testing: the Pi isn't
+  // scanning, so show why instead of a screen that can't do anything.
+  if (locked) {
+    return (
+      <main className="page kiosk">
+        <Screen k="locked" tone="screen-idle">
+          <div className="idle-copy">
+            <span className="eyebrow">{t("kiosk.eyebrow")}</span>
+            <h1 className="display">{t("kiosk.locked.title")}</h1>
+            <p className="lead">{t("kiosk.locked.body")}</p>
+          </div>
+        </Screen>
+      </main>
+    );
+  }
 
   return (
     <main className="page kiosk">

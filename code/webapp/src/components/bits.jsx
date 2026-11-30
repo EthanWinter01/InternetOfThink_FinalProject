@@ -46,6 +46,7 @@ const PATHS = {
   axes: "M4 20V4m0 16h16M4 20l9-9",
   search: "M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zm9 16l-4-4",
   x: "M6 6l12 12M18 6L6 18",
+  lock: "M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6zM12 15v2",
   tilt: "M4 20h16M6 20a10 10 0 0 1 4.5-8.4M12 20L6.5 8.5M14.5 6.5l3-3 3 3",
   sliders: "M4 6h10m4 0h2M4 12h4m4 0h8M4 18h12m4 0h0M14 4v4M8 10v4M16 16v4",
 };

@@ -22,6 +22,9 @@ export const TOPICS = {
   vision: "bookcheckin/vision/result",
   actuator: "bookcheckin/actuator/cmd",
   actuatorState: "bookcheckin/node/actuator_state",
+  nodeStatus: "bookcheckin/node/status",
+  lock: "bookcheckin/system/lock",
+  testReport: "bookcheckin/system/test_report",
 };
 
 /** Mechanical range of the MG90S camera tilt — the ESP32 clamps to this too. */
@@ -54,8 +57,53 @@ export function publishActuator(cmd) {
   );
 }
 
+/** The admin's "test mode" lock, RETAINED so every page and the Pi see it, even
+ *  one that connects later. While it is on, the Pi ignores PIR triggers and
+ *  refuses real scans, and the kiosk shows a maintenance screen.
+ *  expires_at (epoch s) makes a forgotten lock release itself. */
+export function publishLock(locked, minutes = 30, reason = "component testing") {
+  const now = Date.now() / 1000;
+  getClient().publish(
+    TOPICS.lock,
+    JSON.stringify({ locked, reason, by: "admin", ts: now, expires_at: locked ? now + minutes * 60 : 0 }),
+    { qos: 1, retain: true }
+  );
+}
+
+/** The last "Component tests" results, retained so they can be read from outside
+ *  the browser (webapp/scripts/selftest.mjs prints them). */
+export function publishTestReport(report) {
+  getClient().publish(TOPICS.testReport, JSON.stringify({ ...report, ts: Date.now() / 1000 }), { qos: 1, retain: true });
+}
+
+/** { locked, info, secondsLeft }. Re-evaluated every 10 s so an expired lock
+ *  clears on screen without another message arriving. */
+export function useSystemLock() {
+  const [info, setInfo] = useState(null);
+  const [now, setNow] = useState(() => Date.now() / 1000);
+
+  useEffect(() => {
+    const c = getClient();
+    const onConnect = () => c.subscribe(TOPICS.lock, { qos: 1 });
+    const onMessage = (topic, buf) => {
+      if (topic !== TOPICS.lock) return;
+      try { setInfo(JSON.parse(buf.toString())); } catch { /* ignore a malformed lock */ }
+    };
+    if (c.connected) onConnect();
+    c.on("connect", onConnect);
+    c.on("message", onMessage);
+    const tick = setInterval(() => setNow(Date.now() / 1000), 10000);
+    return () => { c.off("connect", onConnect); c.off("message", onMessage); clearInterval(tick); };
+  }, []);
+
+  const secondsLeft = info?.locked ? Math.max(0, Math.round((info.expires_at || 0) - now)) : 0;
+  return { locked: secondsLeft > 0, info, secondsLeft };
+}
+
 /** Latest payload per topic, for the dashboard's live tiles. Replaces the
- *  old 3-second polling loop -- readings now arrive as they're published. */
+ *  old 3-second polling loop -- readings now arrive as they're published.
+ *  Every payload object also carries __t, the browser's receipt time (ms), so
+ *  callers can tell a fresh reading from a stale one. */
 export function useLiveTelemetry() {
   const [state, setState] = useState({});
   const [connected, setConnected] = useState(false);
@@ -69,6 +117,7 @@ export function useLiveTelemetry() {
       TOPICS.vibration,
       TOPICS.vision,
       TOPICS.actuatorState,
+      TOPICS.nodeStatus,
     ];
 
     const onConnect = () => {
@@ -83,6 +132,7 @@ export function useLiveTelemetry() {
       } catch {
         return; // non-JSON on a topic we don't own; ignore rather than crash
       }
+      if (payload && typeof payload === "object") payload.__t = Date.now();
       setState((prev) => ({ ...prev, [topic]: payload }));
     };
 

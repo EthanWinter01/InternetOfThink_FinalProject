@@ -12,6 +12,17 @@ NODE_ACTUATOR_STATE = "bookcheckin/node/actuator_state"
 # "reset":"BROWNOUT" means the supply sagged under the servo / light ring.
 NODE_STATUS = "bookcheckin/node/status"
 
+# Website (Admin tab) -> everyone, RETAINED. The "test mode" system lock:
+#   {"locked": bool, "reason": str, "by": "admin", "ts": epoch, "expires_at": epoch}
+# While locked (and not past expires_at) the gateway ignores PIR triggers and
+# refuses real scans, and the kiosk shows a maintenance screen, so an admin can
+# exercise each component without the automation moving things underneath them.
+# expires_at makes a forgotten lock release itself.
+SYSTEM_LOCK = "bookcheckin/system/lock"
+# Website (Admin tab) -> broker, RETAINED: the last "Component tests" results, so
+# they can be read from outside the browser (webapp/scripts/selftest.mjs prints them).
+SYSTEM_TEST_REPORT = "bookcheckin/system/test_report"
+
 GATEWAY_THICKNESS = "bookcheckin/gateway/thickness"   # Pi -> broker: {"mm": float, "ts": float} (HC-SR04)
 # Pi -> broker: {"ax","ay","az","gx","gy","gz","vibration","tilt_deg","ts"}
 # tilt_deg is the camera plane's measured angle (the MPU6050 rides on it).
@@ -36,6 +47,8 @@ ALL_TOPICS = [
     NODE_PRESENCE,
     NODE_ACTUATOR_STATE,
     NODE_STATUS,
+    SYSTEM_LOCK,
+    SYSTEM_TEST_REPORT,
     GATEWAY_THICKNESS,
     GATEWAY_VIBRATION,
     VISION_RESULT,

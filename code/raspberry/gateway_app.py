@@ -22,7 +22,7 @@ import logging
 import threading
 
 import cv2
-from flask import Flask, Response, jsonify
+from flask import Flask, Response, jsonify, request
 
 import config
 import mqtt_topics
@@ -54,6 +54,24 @@ _picam2 = None
 # When each part last proved it works — served at /api/status and summarised
 # into the journal once a minute (see sensor_poll_loop).
 board = StatusBoard()
+
+# The admin's "test mode" system lock (retained on system/lock). Held as a plain
+# dict swapped atomically by the MQTT thread; is_locked() also honours expires_at
+# so a lock the admin forgot about releases itself.
+_lock_info: dict = {"locked": False}
+
+
+def is_locked() -> bool:
+    info = _lock_info
+    return bool(info.get("locked")) and time.time() < float(info.get("expires_at") or 0)
+
+
+def on_lock(payload: dict) -> None:
+    global _lock_info
+    _lock_info = payload if isinstance(payload, dict) else {"locked": False}
+    left = int(float(_lock_info.get("expires_at") or 0) - time.time())
+    log.info("system lock %s (%s)%s", "ON" if is_locked() else "off", _lock_info.get("reason", ""),
+             f", expires in {left} s" if is_locked() else "")
 
 hcsr04: HCSR04Sensor | None = None
 mpu: MPU6050Sensor | None = None
@@ -208,6 +226,8 @@ def status():
             "sensor_size": list(config.CAMERA_SENSOR_SIZE),
         },
         "scanning": _scan_lock.locked(),
+        "locked": is_locked(),
+        "lock": _lock_info,
     }
     with _latest_frame_lock:
         frame = _latest_frame
@@ -229,9 +249,16 @@ def manual_trigger():
     this. Remove or gate behind auth before a public demo —
     it's unauthenticated. Much cheaper than it used to be (a known QR costs
     nothing), but an unknown code still triggers a paid Claude call."""
+    # ?test=1 is the Admin tab's component test: the full tilt sweep + QR decode,
+    # but NOTHING is written to the database and no paid OCR call is made. It is
+    # allowed whether or not the system is locked. A real scan is refused (423)
+    # while the admin's test-mode lock is on.
+    test = request.args.get("test") == "1"
+    if not test and is_locked():
+        return jsonify({"triggered": False, "reason": "system locked for testing"}), 423
     if not _scan_lock.locked():
-        threading.Thread(target=capture_and_process, daemon=True).start()
-        return jsonify({"triggered": True})
+        threading.Thread(target=capture_and_process, kwargs={"dry_run": test}, daemon=True).start()
+        return jsonify({"triggered": True, "test": test})
     return jsonify({"triggered": False, "reason": "scan already in progress"}), 409
 
 
@@ -321,7 +348,10 @@ def sweep_for_qr():
     return frame, angle, measured
 
 
-def capture_and_process() -> None:
+def capture_and_process(dry_run: bool = False) -> None:
+    """One scan. dry_run (the Admin tab's component test) does the whole tilt
+    sweep and QR decode but writes nothing and spends no OCR money — it just
+    reports what was found in last_scan."""
     if not _scan_lock.acquire(blocking=False):
         log.info("Scan already in progress — dropping this trigger")
         return
@@ -337,6 +367,18 @@ def capture_and_process() -> None:
         frame, tilt_cmd, tilt_measured = sweep_for_qr()
         if frame is None:
             log.warning("Triggered but the camera isn't ready yet")
+            return
+
+        if dry_run:
+            qr = scan_frame(frame)
+            board.set_last_scan({
+                "outcome": "test_decoded" if qr["bookid"] else "test_no_qr",
+                "bookid": qr["bookid"], "qr_variant": qr.get("qr_variant"), "qr_reason": qr["qr_reason"],
+                "tilt_cmd": tilt_cmd, "tilt_measured": tilt_measured, "test": True,
+                "duration_s": round(time.monotonic() - started, 1),
+            })
+            log.info("TEST scan done in %.1fs: %s at tilt %s", time.monotonic() - started,
+                     qr["bookid"] or qr["qr_reason"], tilt_cmd)
             return
 
         # handle_scan records what was seen and decides nothing. An
@@ -367,6 +409,9 @@ def capture_and_process() -> None:
 def on_presence(payload: dict) -> None:
     global _last_trigger_ts
     if not payload.get("present"):
+        return
+    if is_locked():
+        board.count("presence_ignored_locked")   # admin is testing: don't scan under their hands
         return
     now = time.time()
     if now - _last_trigger_ts < TRIGGER_COOLDOWN_S:
@@ -445,6 +490,7 @@ def main() -> None:
     mqttc = BookCheckinMQTT(client_id="gateway")
     mqttc.connect()
     mqttc.on(mqtt_topics.NODE_PRESENCE, on_presence)
+    mqttc.on(mqtt_topics.SYSTEM_LOCK, on_lock, qos=1)   # retained: current state arrives on subscribe
     for topic, key in (
         (mqtt_topics.NODE_LIGHT, "node_light"),
         (mqtt_topics.NODE_PRESENCE, "node_presence"),

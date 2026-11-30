@@ -249,6 +249,14 @@ export async function registerCopy({ bookid, title, thickness }) {
   if (error) throw error;
   return data;
 }
+// Cover-reading mode (the Admin tab's basic/rich toggle). Demo mode has no
+// app_setting table, so the choice just lives in memory for the session.
+let demoResearchMode = "basic";
+export async function fetchResearchMode() { return demoResearchMode; }
+export async function setResearchMode(mode) {
+  demoResearchMode = mode === "rich" ? "rich" : "basic";
+  return demoResearchMode;
+}
 export async function borrowCopy({ bookid, borrower }) {
   const { data, error } = await supabase.rpc("borrow_copy", { p_bookid: bookid, p_borrower: borrower });
   if (error) throw error;

@@ -14,9 +14,10 @@
  */
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { TILT_MAX, TILT_MIN, TOPICS, publishActuator, useLiveTelemetry } from "./mqtt";
+import { TILT_MAX, TILT_MIN, TOPICS, publishActuator, publishLock, useLiveTelemetry, useSystemLock } from "./mqtt";
 import { Icon, Reveal } from "./components/bits";
 import ModeToggle from "./components/ModeToggle";
+import ComponentTests from "./ComponentTests";
 import { CameraFeed } from "./Kiosk";
 
 // Commanded vs MPU-measured tilt further apart than this gets flagged.
@@ -31,6 +32,7 @@ const GATEWAY_URL = import.meta.env.VITE_GATEWAY_URL || new URL(STREAM_URL, wind
 export default function Admin() {
   const { t } = useTranslation();
   const { state, connected } = useLiveTelemetry();
+  const lock = useSystemLock();
   const node = state[TOPICS.actuatorState];
   const measured = state[TOPICS.vibration]?.tilt_deg;
 
@@ -62,7 +64,9 @@ export default function Admin() {
       const res = await fetch(`${GATEWAY_URL}/api/trigger`, { method: "POST" });
       setTrigger(res.ok
         ? { tone: "ok", msg: t("admin.scanStarted") }
-        : { tone: "warn", msg: t("admin.scanBusy") });
+        : res.status === 423
+          ? { tone: "warn", msg: t("admin.lockedScan") }
+          : { tone: "warn", msg: t("admin.scanBusy") });
     } catch {
       setTrigger({ tone: "err", msg: t("admin.scanUnreachable") });
     }
@@ -83,6 +87,30 @@ export default function Admin() {
         <span className={`chip ${connected ? "chip-live" : "chip-muted"}`}>
           <span className="chip-dot" /> {connected ? t("admin.mqttOn") : t("admin.mqttOff")}
         </span>
+      </Reveal>
+
+      {/* ---------- system lock: test mode ---------- */}
+      <Reveal className={`panel lockpanel ${lock.locked ? "is-locked" : ""}`}>
+        <h2 className="panel-title"><Icon name="lock" /> {t("admin.lock.title")}</h2>
+        <p className="muted small">{t("admin.lock.hint")}</p>
+        <div className="lock-row">
+          <span className={`pill ${lock.locked ? "pill-warn" : "pill-ok"}`}>
+            {lock.locked ? t("admin.lock.on", { m: Math.max(1, Math.ceil(lock.secondsLeft / 60)) }) : t("admin.lock.off")}
+          </span>
+          {lock.locked ? (
+            <>
+              <button className="btn btn-sm" disabled={!connected} onClick={() => publishLock(true, 30)}>{t("admin.lock.extend")}</button>
+              <button className="btn btn-sm btn-primary" disabled={!connected} onClick={() => publishLock(false)}>{t("admin.lock.unlock")}</button>
+            </>
+          ) : (
+            <button className="btn btn-sm btn-primary" disabled={!connected} onClick={() => publishLock(true, 30)}>{t("admin.lock.lock")}</button>
+          )}
+        </div>
+        <ul className="lock-effects muted small">
+          <li>{t("admin.lock.e1")}</li>
+          <li>{t("admin.lock.e2")}</li>
+          <li>{t("admin.lock.e3")}</li>
+        </ul>
       </Reveal>
 
       <div className="admin-grid">
@@ -164,9 +192,16 @@ export default function Admin() {
           <h2 className="panel-title"><Icon name="scan" /> {t("admin.scanTitle")}</h2>
           <p className="muted small">{t("admin.scanHint")}</p>
           <div className="actions">
-            <button className="btn" onClick={runSweep}>{t("admin.scanButton")}</button>
+            <button className="btn" disabled={lock.locked} onClick={runSweep}>{t("admin.scanButton")}</button>
           </div>
+          {lock.locked && <p className="small tone-warn">{t("admin.lockedScan")}</p>}
           {trigger && <p className={`small tone-${trigger.tone}`}>{trigger.msg}</p>}
+        </Reveal>
+
+        {/* ---------- test each component ---------- */}
+        <Reveal className="panel panel-wide" delay={0.18}>
+          <h2 className="panel-title"><Icon name="check" /> {t("admin.tests.title")}</h2>
+          <ComponentTests locked={lock.locked} connected={connected} gatewayUrl={GATEWAY_URL} />
         </Reveal>
 
         {/* ---------- how deeply a new book's cover is read ---------- */}

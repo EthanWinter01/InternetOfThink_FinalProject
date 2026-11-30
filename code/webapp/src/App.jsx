@@ -10,6 +10,7 @@ import Diagnostics from "./Diagnostics";
 import Admin from "./Admin";
 import Wiring from "./Wiring";
 import { configured } from "./supabase";
+import { useSystemLock } from "./mqtt";
 import { LANGS } from "./i18n";
 import { Icon } from "./components/bits";
 
@@ -83,6 +84,7 @@ export default function App() {
   const { isDark, toggle } = useTheme();
   const location = useLocation();
   const reduce = useReducedMotion();
+  const lock = useSystemLock();
 
   return (
     <div className="app">
@@ -109,6 +111,14 @@ export default function App() {
       </header>
 
       {__DEMO__ && <div className="demo-banner">{t("app.demo")}</div>}
+
+      {lock.locked && (
+        <div className="lock-banner" role="status">
+          <Icon name="lock" size={16} />
+          <span>{t("app.locked", { m: Math.max(1, Math.ceil(lock.secondsLeft / 60)) })}</span>
+          <NavLink to="/admin">{t("app.lockedLink")}</NavLink>
+        </div>
+      )}
 
       {!configured ? (
         <main className="page setup">
