@@ -95,6 +95,27 @@ export function QrThumb({ value, size = 72 }) {
   );
 }
 
+/** How a scanned title is read aloud and what it means, in Thai and in English
+ *  (the cover is usually Arabic). Renders nothing when the scan has none. */
+export function TitleReadings({ scan }) {
+  const rows = [
+    ["TH", scan?.ocr_title_th, scan?.ocr_meaning_th],
+    ["EN", scan?.ocr_title_en, scan?.ocr_meaning_en],
+  ].filter(([, reading, meaning]) => reading || meaning);
+  if (!rows.length) return null;
+  return (
+    <div className="title-readings">
+      {rows.map(([code, reading, meaning]) => (
+        <p key={code} className="muted small" lang={code.toLowerCase()}>
+          <strong>{code}</strong> {reading}
+          {reading && meaning ? " — " : ""}
+          {meaning && <em>{meaning}</em>}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 /** Title in its own script. dir="auto" lets Arabic run RTL inside an English page. */
 export function BookTitle({ title, className = "" }) {
   const { t } = useTranslation();

@@ -12,7 +12,7 @@ import { useTranslation } from "react-i18next";
 import { useLiveTelemetry, TOPICS } from "./mqtt";
 import { supabase, fetchBooks, fetchRecentLoans, fetchRecentScans, fetchTelemetry } from "./supabase";
 import LineChart from "./components/LineChart";
-import { BookTitle, Icon, IdBadge, Reveal, StatusPill } from "./components/bits";
+import { BookTitle, Icon, IdBadge, Reveal, StatusPill, TitleReadings } from "./components/bits";
 import { fmtDate, fmtMoney, fmtNum, fmtTime } from "./lib/format";
 
 const REFRESH_MS = 8000;
@@ -158,7 +158,7 @@ export default function Dashboard() {
               fmtTime(s.created_at, lang),
               s.bookid ? <IdBadge key="i" id={s.bookid} size="sm" /> : "—",
               s.raw_qr ? <code key="r" dir="ltr">{s.raw_qr}</code> : "—",
-              s.ocr_title ? <BookTitle key="o" title={s.ocr_title} /> : "—",
+              s.ocr_title ? <span key="o"><BookTitle title={s.ocr_title} /><TitleReadings scan={s} /></span> : "—",
               s.note ? <StatusPill key="n" value={s.note} /> : "—",
             ],
           }))}

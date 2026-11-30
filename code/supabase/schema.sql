@@ -99,6 +99,10 @@ create table scan_event (
   raw_qr         text,                          -- exactly what the decoder returned
   ocr_title      text,                          -- Claude's cover read (may arrive later)
   ocr_confidence real,
+  ocr_title_th   text,                          -- the title read aloud, in Thai script
+  ocr_title_en   text,                          -- the title read aloud, in English letters
+  ocr_meaning_th text,                          -- what the title means, in Thai
+  ocr_meaning_en text,                          -- what the title means, in English
   research       jsonb,                         -- rich mode: see comment below
   thickness_mm   real,
   note           text,                          -- e.g. 'qr_unreadable', 'title_mismatch'

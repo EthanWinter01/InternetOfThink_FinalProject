@@ -146,15 +146,29 @@ def insert_scan_event(**fields) -> int | None:
         log.info("scan of %s: row %s is still waiting for the kiosk — not adding a duplicate",
                  payload["raw_qr"], pending)
         return pending
-    response = requests.post(
+    response = _post_scan_event(payload)
+    if response.status_code == 400 and any(k in payload for k in READING_COLUMNS):
+        # The reading/translation columns come from migration_title_readings.sql.
+        # If it has not been run yet, losing the extras is better than losing the scan.
+        log.warning("scan_event has no reading columns yet (run migration_title_readings.sql) "
+                    "— saving the scan without them")
+        payload = {k: v for k, v in payload.items() if k not in READING_COLUMNS}
+        response = _post_scan_event(payload)
+    response.raise_for_status()
+    rows = response.json()
+    return rows[0]["id"] if rows else None
+
+
+READING_COLUMNS = ("ocr_title_th", "ocr_title_en", "ocr_meaning_th", "ocr_meaning_en")
+
+
+def _post_scan_event(payload: dict):
+    return requests.post(
         _url("scan_event"),
         headers=_headers({"Prefer": "return=representation"}),
         json=payload,
         timeout=TIMEOUT_S,
     )
-    response.raise_for_status()
-    rows = response.json()
-    return rows[0]["id"] if rows else None
 
 
 def insert_telemetry(points: list[dict]) -> None:

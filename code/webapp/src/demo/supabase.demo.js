@@ -298,7 +298,10 @@ export const demoScans = {
     return l ? { bookid: l.bookid, thickness_mm: 55 } : null;
   },
   unknown: () => ({ raw_qr: `CU-69015${String(950 + Math.floor(Math.random() * 49))}`, note: "unknown_qr",
-                    ocr_title: "بداية المجتهد ونهاية المقتصد", ocr_confidence: 0.86, thickness_mm: 34 }),
+                    ocr_title: "بداية المجتهد ونهاية المقتصد", ocr_confidence: 0.86, thickness_mm: 34,
+                    ocr_title_th: "บิดายะตุลมุจญ์ตะฮิด วะนิฮายะตุลมุกตะศิด", ocr_title_en: "Bidayat al-Mujtahid wa Nihayat al-Muqtasid",
+                    ocr_meaning_th: "จุดเริ่มต้นของนักวินิจฉัยและจุดสิ้นสุดของผู้ประหยัด",
+                    ocr_meaning_en: "The Beginning for the Diligent Jurist and the End for the Moderate" }),
   none: () => ({ note: "no_qr_found", thickness_mm: 30 }),
   two: () => ({ note: "multiple_qr_in_frame" }),
 };

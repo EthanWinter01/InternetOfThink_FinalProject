@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import { SCREEN, useLatestScan } from "./useLatestScan";
 import { registerCopy, borrowCopy, returnCopy } from "./supabase";
 import { useSystemLock } from "./mqtt";
-import { BookTitle, Icon, IdBadge } from "./components/bits";
+import { BookTitle, Icon, IdBadge, TitleReadings } from "./components/bits";
 import ResearchedRecord from "./components/ResearchedRecord";
 import { fmtDate, fmtMoney } from "./lib/format";
 
@@ -266,6 +266,7 @@ export default function Kiosk() {
                         {typeof scan.ocr_confidence === "number" && ` (${t("kiosk.b.confidence", { c: scan.ocr_confidence.toFixed(2) })})`}
                       </p>
                     )}
+                    <TitleReadings scan={scan} />
                   </>
                 )}
                 <div className="actions">

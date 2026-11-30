@@ -61,6 +61,10 @@ def read_cover_title(frame_bgr: np.ndarray) -> dict:
     ocr = _claude_read_title(prepared)
     return {
         "title": ocr.get("title"),
+        "title_th": ocr.get("title_th"),
+        "title_en": ocr.get("title_en"),
+        "meaning_th": ocr.get("meaning_th"),
+        "meaning_en": ocr.get("meaning_en"),
         "confidence": ocr.get("confidence") or 0.0,
         "reason_if_unclear": ocr.get("reason_if_unclear"),
         "ocr_latency_s": ocr.get("latency_s"),

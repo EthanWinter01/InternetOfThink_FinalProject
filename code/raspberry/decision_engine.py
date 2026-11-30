@@ -170,14 +170,21 @@ def _handle_unknown_qr(frame_bgr, scan: dict, bookid: str,
     event_id = supabase_rest.insert_scan_event(
         raw_qr=bookid,
         ocr_title=ocr["title"],
+        ocr_title_th=ocr.get("title_th"),
+        ocr_title_en=ocr.get("title_en"),
+        ocr_meaning_th=ocr.get("meaning_th"),
+        ocr_meaning_en=ocr.get("meaning_en"),
         ocr_confidence=ocr["confidence"],
         thickness_mm=thickness_mm,
         note="unknown_qr",
     )
-    log.info("scan -> unknown QR %r, suggested title %r", bookid, ocr["title"])
+    log.info("scan -> unknown QR %r, suggested title %r (TH %r, EN %r; means %r)",
+             bookid, ocr["title"], ocr.get("title_th"), ocr.get("title_en"), ocr.get("meaning_en"))
     return {**scan, "outcome": "unknown_qr", "scan_event_id": event_id,
             "thickness_mm": thickness_mm, "research_mode": "basic",
             "ocr_title": ocr["title"], "ocr_confidence": ocr["confidence"],
+            "ocr_title_th": ocr.get("title_th"), "ocr_title_en": ocr.get("title_en"),
+            "ocr_meaning_th": ocr.get("meaning_th"), "ocr_meaning_en": ocr.get("meaning_en"),
             "ocr_latency_s": ocr["ocr_latency_s"]}
 
 

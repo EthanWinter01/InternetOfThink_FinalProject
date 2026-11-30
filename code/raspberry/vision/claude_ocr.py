@@ -37,6 +37,45 @@ _TOOL = {
                     "isn't really there just because a list was offered."
                 ),
             },
+            "title_th": {
+                "type": ["string", "null"],
+                "description": (
+                    "How the title above is READ ALOUD, written in Thai script "
+                    "(ถอดเสียงเป็นอักษรไทย), so a Thai reader can pronounce it. "
+                    "Example: بداية المجتهد -> บิดายะตุลมุจญ์ตะฮิด. This is a "
+                    "reading, not a translation. Null if the title is null."
+                ),
+            },
+            "title_en": {
+                "type": ["string", "null"],
+                "description": (
+                    "How the title above is READ ALOUD, written in plain English "
+                    "letters with no diacritics (romanization), so an English "
+                    "reader can pronounce it. Example: بداية المجتهد -> Bidayat "
+                    "al-Mujtahid. This is a reading, not a translation. If the "
+                    "title is already in English, repeat it. Null if the title "
+                    "is null."
+                ),
+            },
+            "meaning_th": {
+                "type": ["string", "null"],
+                "description": (
+                    "A short TRANSLATION of the title into Thai (คำแปลภาษาไทย): "
+                    "what the title means. Example: بداية المجتهد ونهاية المقتصد "
+                    "-> จุดเริ่มต้นของผู้ใช้ความพยายามและจุดสิ้นสุดของผู้ประหยัด. "
+                    "Null if the title is null."
+                ),
+            },
+            "meaning_en": {
+                "type": ["string", "null"],
+                "description": (
+                    "A short TRANSLATION of the title into English: what the "
+                    "title means. Example: بداية المجتهد ونهاية المقتصد -> The "
+                    "Beginning for the Diligent Jurist and the End for the "
+                    "Moderate. If the title is already English, repeat it. "
+                    "Null if the title is null."
+                ),
+            },
             "confidence": {
                 "type": "number",
                 "description": "0.0-1.0 confidence that the title above is correct and complete.",
@@ -102,7 +141,12 @@ def read_cover_title(image_bgr: np.ndarray) -> dict:
     prompt = (
         "This image shows a book cover. Call record_book_reading with the "
         "title you read. Be literal — report exactly the characters printed, "
-        "don't guess at a real book title if the text is unclear."
+        "don't guess at a real book title if the text is unclear. "
+        "Also give title_th and title_en: how that same title is read aloud, "
+        "in Thai script and in English letters (readings, not translations). "
+        "And give meaning_th and meaning_en: a short translation of what the "
+        "title means. All four describe the title you transcribed — never a "
+        "guess at a different title."
         f"{catalog_prompt_block()}"
     )
 
@@ -143,6 +187,10 @@ def read_cover_title(image_bgr: np.ndarray) -> dict:
         if block.type == "tool_use" and block.name == "record_book_reading":
             result = dict(block.input)
             result.setdefault("title", None)
+            result.setdefault("title_th", None)
+            result.setdefault("title_en", None)
+            result.setdefault("meaning_th", None)
+            result.setdefault("meaning_en", None)
             result.setdefault("reason_if_unclear", None)
             result["latency_s"] = latency_s
             return result

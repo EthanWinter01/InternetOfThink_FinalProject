@@ -54,5 +54,30 @@ class ScanDedupe(unittest.TestCase):
         self.assertEqual(sr.insert_scan_event(raw_qr="CU-1"), 23)
 
 
+class ReadingColumnsFallback(unittest.TestCase):
+    def setUp(self):
+        for target, val in (("SUPABASE_URL", "https://x.supabase.co"), ("SUPABASE_SERVICE_KEY", "sb_secret_abc")):
+            m = mock.patch.object(config, target, val); m.start(); self.addCleanup(m.stop)
+        self.get = mock.patch.object(sr.requests, "get", create=True).start()
+        self.post = mock.patch.object(sr.requests, "post", create=True).start()
+        self.addCleanup(mock.patch.stopall)
+        self.get.return_value = _resp([])
+
+    def test_readings_are_sent_when_the_columns_exist(self):
+        ok = _resp([{"id": 30}]); ok.status_code = 201
+        self.post.return_value = ok
+        self.assertEqual(sr.insert_scan_event(raw_qr="CU-9", ocr_title="ar", ocr_title_th="th", ocr_meaning_en="en"), 30)
+        sent = self.post.call_args.kwargs["json"]
+        self.assertEqual((sent["ocr_title_th"], sent["ocr_meaning_en"]), ("th", "en"))
+
+    def test_missing_columns_do_not_lose_the_scan(self):
+        bad = _resp([]); bad.status_code = 400
+        good = _resp([{"id": 31}]); good.status_code = 201
+        self.post.side_effect = [bad, good]
+        self.assertEqual(sr.insert_scan_event(raw_qr="CU-9", ocr_title="ar", ocr_title_th="th"), 31)
+        retry = self.post.call_args_list[1].kwargs["json"]
+        self.assertEqual(retry, {"raw_qr": "CU-9", "ocr_title": "ar"})
+
+
 if __name__ == "__main__":
     unittest.main()
