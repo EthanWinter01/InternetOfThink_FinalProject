@@ -124,6 +124,50 @@ export function TitleReadings({ scan }) {
   );
 }
 
+/** Same two cards as TitleReadings, but editable -- the registration screen's
+ *  version. Seeded from whatever this scan read (basic mode fills it in;
+ *  rich mode's own research never computes these, so they start blank there,
+ *  same as a cover Claude couldn't read at all) and always confirmable by
+ *  hand before Save, same as the title field.
+ *
+ *  `values` is {titleTh, titleEn, meaningTh, meaningEn}; `onChange` receives
+ *  the whole next object, same calling convention as ResearchedRecord's
+ *  onChange, so Kiosk.jsx can hold all of a registration's editable fields
+ *  in one state object. */
+export function ReadingFields({ values, onChange }) {
+  const { t } = useTranslation();
+  const set = (key) => (e) => onChange({ ...values, [key]: e.target.value });
+  const CARDS = [
+    { code: "th", readingKey: "titleTh", meaningKey: "meaningTh" },
+    { code: "en", readingKey: "titleEn", meaningKey: "meaningEn" },
+  ];
+  return (
+    <div className="readings readings-editable">
+      {CARDS.map(({ code, readingKey, meaningKey }) => (
+        <div key={code} className={`reading-card reading-${code}`}>
+          <span className="reading-badge" lang={code} aria-hidden="true">{code.toUpperCase()}</span>
+          <div className="reading-body">
+            <label className="reading-label" htmlFor={`reading-${readingKey}`}>{t(`reading.${code}`)}</label>
+            <input
+              id={`reading-${readingKey}`} className="reading-input" dir="auto" lang={code}
+              value={values[readingKey] ?? ""} onChange={set(readingKey)}
+              placeholder={t(`reading.${code}Placeholder`)}
+            />
+            <label className="reading-label reading-label-sub" htmlFor={`reading-${meaningKey}`}>
+              {t(`reading.meaning${code === "th" ? "Th" : "En"}`)}
+            </label>
+            <input
+              id={`reading-${meaningKey}`} className="reading-input reading-input-meaning" dir="auto" lang={code}
+              value={values[meaningKey] ?? ""} onChange={set(meaningKey)}
+              placeholder={t(`reading.meaning${code === "th" ? "Th" : "En"}Placeholder`)}
+            />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Title in its own script. dir="auto" lets Arabic run RTL inside an English page. */
 export function BookTitle({ title, className = "" }) {
   const { t } = useTranslation();

@@ -47,6 +47,7 @@ const db = {
     // (rich mode leaves them null in basic-registered rows), and code
     // elsewhere reads book.author/book.research unconditionally.
     author: null, publisher: null, research: null,
+    title_th: null, title_en: null, meaning_th: null, meaning_en: null,
     registered_at: iso(now() - (30 - i) * DAY),
   })),
   borrow: [],
@@ -169,7 +170,8 @@ function err(message) { return { data: null, error: { message } }; }
 
 const RPC = {
   register_copy({ p_bookid, p_title, p_thickness = null, p_copy_label = null,
-                  p_author = null, p_publisher = null, p_research = null }) {
+                  p_author = null, p_publisher = null, p_research = null,
+                  p_title_th = null, p_title_en = null, p_meaning_th = null, p_meaning_en = null }) {
     const id = String(p_bookid ?? "").trim();
     if (!id) return err("bookid (QR value) is required");
     if (db.book.some((b) => b.bookid === id)) return err('duplicate key value violates unique constraint "book_pkey"');
@@ -177,6 +179,10 @@ const RPC = {
                   author: p_author?.trim() || null,
                   publisher: p_publisher?.trim() || null,
                   research: p_research ?? null,
+                  title_th: p_title_th?.trim() || null,
+                  title_en: p_title_en?.trim() || null,
+                  meaning_th: p_meaning_th?.trim() || null,
+                  meaning_en: p_meaning_en?.trim() || null,
                   book_status: "available", registered_at: iso(now()) };
     db.book.push(row);
     return { data: row, error: null };
@@ -256,11 +262,14 @@ export async function markScanHandled(id) {
 }
 export async function registerCopy({
   bookid, title, thickness, author = null, publisher = null, research = null,
+  titleTh = null, titleEn = null, meaningTh = null, meaningEn = null,
 }) {
   const { data, error } = await supabase.rpc("register_copy", {
     p_bookid: bookid, p_title: title, p_thickness: thickness ?? null,
     p_author: author?.trim() || null, p_publisher: publisher?.trim() || null,
     p_research: research ?? null,
+    p_title_th: titleTh?.trim() || null, p_title_en: titleEn?.trim() || null,
+    p_meaning_th: meaningTh?.trim() || null, p_meaning_en: meaningEn?.trim() || null,
   });
   if (error) throw error;
   return data;

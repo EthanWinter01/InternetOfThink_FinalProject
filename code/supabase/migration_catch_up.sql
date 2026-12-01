@@ -10,10 +10,13 @@
 --
 -- Every statement here is guarded (IF NOT EXISTS / CREATE OR REPLACE / DROP
 -- IF EXISTS), so it is safe to run on a database in ANY of those partial
--- states, and safe to run more than once. Paste the whole thing into
--- Supabase -> SQL Editor -> Run. The verify block at the end reports OK /
--- MISSING for every piece, so you can see exactly what was missing before
--- this ran, and confirm nothing is left out afterwards.
+-- states, and safe to run more than once -- including re-running this SAME
+-- file again after an earlier run, which is exactly how the register_copy
+-- 7-arg -> 11-arg upgrade below gets applied to a project that already
+-- caught up once. Paste the whole thing into Supabase -> SQL Editor -> Run.
+-- The verify block at the end reports OK / MISSING for every piece, so you
+-- can see exactly what was missing before this ran, and confirm nothing is
+-- left out afterwards.
 --
 -- Also fixes one thing none of the three migrations touched: diagnose() --
 -- the function the webapp's Check tab calls -- still hardcoded its table
@@ -24,9 +27,16 @@
 
 
 -- ---------------------------------------------------------- book columns --
-alter table book add column if not exists author    text;
-alter table book add column if not exists publisher text;
-alter table book add column if not exists research  jsonb;
+alter table book add column if not exists author     text;
+alter table book add column if not exists publisher  text;
+alter table book add column if not exists research   jsonb;
+-- The reading a librarian confirmed at registration -- separate from
+-- scan_event's own ocr_title_th etc., which is what one particular scan
+-- happened to read, not what ended up saved.
+alter table book add column if not exists title_th    text;
+alter table book add column if not exists title_en    text;
+alter table book add column if not exists meaning_th  text;
+alter table book add column if not exists meaning_en  text;
 
 
 -- ----------------------------------------------------- scan_event columns --
@@ -73,12 +83,14 @@ $$;
 
 
 -- ----------------------------------------------------------- register_copy --
--- The old 4-argument version must be DROPPED, not just replaced: adding
--- defaulted parameters produces an OVERLOAD (both the 4-arg and 7-arg
--- versions existing at once), and a 4-arg call then fails PGRST203 "could
--- not choose the best candidate function" -- which reads like a client bug
--- and is really two functions answering to one name.
+-- EVERY prior signature must be DROPPED, not just replaced: adding defaulted
+-- parameters produces an OVERLOAD (two versions of register_copy existing at
+-- once), and a call built for the shorter one then fails PGRST203 "could not
+-- choose the best candidate function" -- which reads like a client bug and
+-- is really two functions answering to one name. Covers a database at
+-- either the pre-rich-mode (4-arg) or first-catch-up (7-arg) signature.
 drop function if exists register_copy(text, text, real, text);
+drop function if exists register_copy(text, text, real, text, text, text, jsonb);
 
 create or replace function register_copy(
   p_bookid     text,
@@ -87,7 +99,11 @@ create or replace function register_copy(
   p_copy_label text    default null,
   p_author     text    default null,
   p_publisher  text    default null,
-  p_research   jsonb   default null
+  p_research   jsonb   default null,
+  p_title_th   text    default null,
+  p_title_en   text    default null,
+  p_meaning_th text    default null,
+  p_meaning_en text    default null
 ) returns book language plpgsql security definer set search_path = public as $$
 declare v_row book;
 begin
@@ -96,14 +112,19 @@ begin
   end if;
 
   insert into book (bookid, title, thickness_mm, copy_label,
-                    author, publisher, research)
+                    author, publisher, research,
+                    title_th, title_en, meaning_th, meaning_en)
   values (trim(p_bookid),
           nullif(trim(p_title), ''),
           p_thickness,
           nullif(trim(p_copy_label), ''),
           nullif(trim(p_author), ''),
           nullif(trim(p_publisher), ''),
-          p_research)
+          p_research,
+          nullif(trim(p_title_th), ''),
+          nullif(trim(p_title_en), ''),
+          nullif(trim(p_meaning_th), ''),
+          nullif(trim(p_meaning_en), ''))
   returning * into v_row;
 
   return v_row;
@@ -156,6 +177,14 @@ select 'book.publisher',        (select count(*) from information_schema.columns
 union all
 select 'book.research',         (select count(*) from information_schema.columns where table_name='book' and column_name='research') > 0
 union all
+select 'book.title_th',         (select count(*) from information_schema.columns where table_name='book' and column_name='title_th') > 0
+union all
+select 'book.title_en',         (select count(*) from information_schema.columns where table_name='book' and column_name='title_en') > 0
+union all
+select 'book.meaning_th',       (select count(*) from information_schema.columns where table_name='book' and column_name='meaning_th') > 0
+union all
+select 'book.meaning_en',       (select count(*) from information_schema.columns where table_name='book' and column_name='meaning_en') > 0
+union all
 select 'scan_event.research',   (select count(*) from information_schema.columns where table_name='scan_event' and column_name='research') > 0
 union all
 select 'scan_event.ocr_title_th',   (select count(*) from information_schema.columns where table_name='scan_event' and column_name='ocr_title_th') > 0
@@ -172,11 +201,11 @@ select 'app_setting seed row',  exists(select 1 from app_setting where key = 're
 union all
 select 'app_setting RLS on',    coalesce((select relrowsecurity from pg_class where relname='app_setting'), false)
 union all
-select 'register_copy is 7-arg, not duplicated',
+select 'register_copy is 11-arg, not duplicated',
        (select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace
         where n.nspname='public' and p.proname='register_copy') = 1
        and (select pronargs from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-            where n.nspname='public' and p.proname='register_copy' limit 1) = 7
+            where n.nspname='public' and p.proname='register_copy' limit 1) = 11
 union all
 select 'set_research_mode() exists',
        exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace

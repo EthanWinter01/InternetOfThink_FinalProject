@@ -788,3 +788,17 @@ tr.row-err td:first-child { box-shadow: inset 3px 0 0 var(--err); }
 .reading-label { display: block; font-size: .72rem; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .reading-text { margin: .2rem 0 0; font-family: var(--font-display); font-size: 1.2rem; font-weight: 600; color: var(--ink); line-height: 1.3; }
 .reading-meaning { margin: .25rem 0 0; font-size: .96rem; color: var(--ink-2); font-style: italic; line-height: 1.4; }
+
+/* ---- editable variant of the reading cards (Kiosk registration screen) --- */
+.readings-editable .reading-card { align-items: stretch; }
+.readings-editable .reading-body { width: 100%; }
+.reading-label-sub { margin-block-start: .65rem; }
+.reading-input {
+  display: block; width: 100%; margin-block-start: .2rem;
+  padding: .35rem 0; border: none; border-block-end: 1px solid var(--line-2);
+  background: transparent; color: var(--ink); font: inherit;
+  font-family: var(--font-display); font-size: 1.15rem; font-weight: 600;
+}
+.reading-input-meaning { font-family: var(--font-ui); font-size: .96rem; font-weight: 400; font-style: italic; color: var(--ink-2); }
+.reading-input:focus { outline: none; border-block-end-color: var(--pink); }
+.reading-input::placeholder { font-style: normal; font-weight: 400; color: var(--muted); opacity: .8; }

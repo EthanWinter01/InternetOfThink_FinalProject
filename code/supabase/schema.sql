@@ -24,6 +24,7 @@ drop function if exists set_research_mode (text)                  cascade;
 -- four-argument call ambiguous (PGRST203), which reads like a client bug.
 drop function if exists register_copy     (text, text, real, text) cascade;
 drop function if exists register_copy     (text, text, real, text, text, text, jsonb) cascade;
+drop function if exists register_copy     (text, text, real, text, text, text, jsonb, text, text, text, text) cascade;
 drop function if exists fine_for          (timestamptz)           cascade;
 drop function if exists days_overdue      (timestamptz)           cascade;
 drop table    if exists app_setting       cascade;
@@ -45,7 +46,17 @@ create table book (
   thickness_mm  real,                        -- measured at registration; used as a sanity check
   book_status   text not null default 'available'
                 check (book_status in ('available', 'checkout')),
-  registered_at timestamptz not null default now()
+  registered_at timestamptz not null default now(),
+  -- Both modes compute these (claude_ocr.py's title_th/title_en/meaning_th/
+  -- meaning_en), shown editable on the registration screen and confirmed by
+  -- the person registering, same as title/author/publisher. Separate from
+  -- scan_event's own ocr_title_th etc. columns on purpose: those are what
+  -- THIS SCAN read, a historical record; these are what the librarian
+  -- actually confirmed, which may differ and is what the catalog shows.
+  title_th      text,                        -- the title read aloud, in Thai script
+  title_en      text,                        -- the title read aloud, in English letters
+  meaning_th    text,                        -- what the title means, in Thai
+  meaning_en    text                         -- what the title means, in English
 );
 
 comment on table  book is
@@ -58,6 +69,9 @@ comment on column book.research is
   'see later WHY a field was accepted, and audit it. JSONB rather than twelve '
   'flat columns because nothing in SQL filters on the inner values -- the web '
   'page renders them -- and the shape changes whenever a field is added.';
+comment on column book.title_th is
+  'Thai-script reading of the title, confirmed at registration -- not the raw '
+  'scan_event.ocr_title_th, which is what one particular scan happened to read.';
 
 
 -- ============================================================================
@@ -201,12 +215,12 @@ where b.borrow_status = 'open';
 -- that enforces the rules, and `set search_path` stops the usual
 -- definer-function hijack.
 --
--- The author/publisher/research arguments are all defaulted, so basic mode
--- calls this with four arguments exactly as before. If you are upgrading an
--- existing database, DROP the old four-argument version first -- adding
--- defaulted parameters produces an overload rather than a replacement, and a
--- four-argument call then fails with PGRST203 "could not choose the best
--- candidate function". migration_rich_mode.sql does this for you.
+-- Every argument past p_title is defaulted, so basic mode's original 4-arg
+-- call still works unchanged. If you are upgrading an existing database,
+-- DROP every prior signature first -- adding defaulted parameters produces
+-- an OVERLOAD rather than a replacement, and an old call then fails
+-- PGRST203 "could not choose the best candidate function".
+-- migration_catch_up.sql does this for you.
 create or replace function register_copy(
   p_bookid     text,
   p_title      text,
@@ -214,7 +228,11 @@ create or replace function register_copy(
   p_copy_label text    default null,
   p_author     text    default null,
   p_publisher  text    default null,
-  p_research   jsonb   default null
+  p_research   jsonb   default null,
+  p_title_th   text    default null,
+  p_title_en   text    default null,
+  p_meaning_th text    default null,
+  p_meaning_en text    default null
 ) returns book language plpgsql security definer set search_path = public as $$
 declare v_row book;
 begin
@@ -223,14 +241,19 @@ begin
   end if;
 
   insert into book (bookid, title, thickness_mm, copy_label,
-                    author, publisher, research)
+                    author, publisher, research,
+                    title_th, title_en, meaning_th, meaning_en)
   values (trim(p_bookid),
           nullif(trim(p_title), ''),
           p_thickness,
           nullif(trim(p_copy_label), ''),
           nullif(trim(p_author), ''),
           nullif(trim(p_publisher), ''),
-          p_research)
+          p_research,
+          nullif(trim(p_title_th), ''),
+          nullif(trim(p_title_en), ''),
+          nullif(trim(p_meaning_th), ''),
+          nullif(trim(p_meaning_en), ''))
   returning * into v_row;
 
   return v_row;

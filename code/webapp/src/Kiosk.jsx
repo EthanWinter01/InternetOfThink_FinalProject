@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import { SCREEN, useLatestScan } from "./useLatestScan";
 import { registerCopy, borrowCopy, returnCopy } from "./supabase";
 import { useSystemLock } from "./mqtt";
-import { BookTitle, Icon, IdBadge, TitleReadings } from "./components/bits";
+import { BookTitle, Icon, IdBadge, ReadingFields } from "./components/bits";
 import ResearchedRecord from "./components/ResearchedRecord";
 import ScanNowButton from "./components/ScanNowButton";
 import { fmtDate, fmtMoney } from "./lib/format";
@@ -113,9 +113,15 @@ export default function Kiosk() {
   const [borrower, setBorrower] = useState("");
   const [title, setTitle] = useState("");
   const [done, setDone] = useState(null);
-  // Rich mode's two extra fields. Held separately from `title` so basic mode
-  // behaves exactly as before and submits them as null.
-  const [extra, setExtra] = useState({ title: "", author: "", publisher: "" });
+  // Rich mode's two extra fields, plus the Thai/English reading + meaning --
+  // these last four are independent of basic/rich: both modes show and save
+  // them, since both can seed from this SCAN's own ocr_title_th etc. (rich
+  // mode's research never computes them, so they simply start blank there,
+  // the same as a cover Claude couldn't read at all in basic mode).
+  const [extra, setExtra] = useState({
+    title: "", author: "", publisher: "",
+    titleTh: "", titleEn: "", meaningTh: "", meaningEn: "",
+  });
 
   // A scan carries a research record only when the Pi was in rich mode at
   // the moment it ran. So the screen follows the SCAN, not the current
@@ -140,6 +146,10 @@ export default function Kiosk() {
       title: seed?.title?.value ?? scan?.ocr_title ?? "",
       author: seed?.author?.value ?? "",
       publisher: seed?.publisher?.value ?? "",
+      titleTh: scan?.ocr_title_th ?? "",
+      titleEn: scan?.ocr_title_en ?? "",
+      meaningTh: scan?.ocr_meaning_th ?? "",
+      meaningEn: scan?.ocr_meaning_en ?? "",
     });
     setDone(null);
   }, [scan?.id, Boolean(scan?.research)]);
@@ -268,9 +278,11 @@ export default function Kiosk() {
                         {typeof scan.ocr_confidence === "number" && ` (${t("kiosk.b.confidence", { c: scan.ocr_confidence.toFixed(2) })})`}
                       </p>
                     )}
-                    <TitleReadings scan={scan} />
                   </>
                 )}
+                {/* Editable in both modes: rich mode's own research never
+                    computes these, so they simply start blank there. */}
+                {!researching && <ReadingFields values={extra} onChange={setExtra} />}
                 <div className="actions">
                   <button
                     className="btn btn-primary"
@@ -285,6 +297,8 @@ export default function Kiosk() {
                           author: research ? extra.author : null,
                           publisher: research ? extra.publisher : null,
                           research,
+                          titleTh: extra.titleTh, titleEn: extra.titleEn,
+                          meaningTh: extra.meaningTh, meaningEn: extra.meaningEn,
                         }),
                         t("kiosk.b.done")
                       )

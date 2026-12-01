@@ -480,6 +480,12 @@
   },
   "reading": {
     "th": "Thai Pronunciation",
-    "en": "English Pronunciation"
+    "en": "English Pronunciation",
+    "meaningTh": "Thai Meaning",
+    "meaningEn": "English Meaning",
+    "thPlaceholder": "Thai-script reading",
+    "enPlaceholder": "English-letter reading",
+    "meaningThPlaceholder": "What the title means, in Thai",
+    "meaningEnPlaceholder": "What the title means, in English"
   }
 }

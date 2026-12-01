@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { fetchBooks, fetchOpenLoan } from "./supabase";
-import { BookTitle, Icon, IdBadge, QrThumb, Reveal, StatusPill } from "./components/bits";
+import { BookTitle, Icon, IdBadge, QrThumb, Reveal, StatusPill, TitleReadings } from "./components/bits";
 import { fmtDate, fmtNum } from "./lib/format";
 
 export default function Catalog() {
@@ -113,6 +113,13 @@ function Drawer({ book, onClose }) {
         <div className="drawer-qr"><QrThumb value={book.bookid} size={168} /></div>
         <IdBadge id={book.bookid} size="lg" />
         <BookTitle title={book.title} className="drawer-title" />
+        {/* TitleReadings reads a scan_event-shaped object (ocr_title_th etc.);
+            the book row names the same four values without the ocr_ prefix,
+            since they're what a librarian confirmed, not what one scan read. */}
+        <TitleReadings scan={{
+          ocr_title_th: book.title_th, ocr_title_en: book.title_en,
+          ocr_meaning_th: book.meaning_th, ocr_meaning_en: book.meaning_en,
+        }} />
         <dl className="facts-list">
           <dt>{t("book.status")}</dt><dd><StatusPill value={book.book_status} /></dd>
           {book.copy_label && <><dt>{t("book.copyLabel")}</dt><dd dir="auto">{book.copy_label}</dd></>}

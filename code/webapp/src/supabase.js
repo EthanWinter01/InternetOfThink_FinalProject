@@ -49,9 +49,18 @@ export async function markScanHandled(id) {
  *  `research` is the whole record as the Pi returned it, stored verbatim so
  *  a librarian can later see WHY a field was accepted, not just what. The
  *  values saved are the ones the human confirmed on screen, which may differ
- *  from what the record proposed -- that is the point of the screen. */
+ *  from what the record proposed -- that is the point of the screen.
+ *
+ *  title_th/title_en/meaning_th/meaning_en are the Thai-script reading, the
+ *  English-letter reading, and a short translation in each language -- shown
+ *  editable on the registration screen regardless of mode (rich mode's own
+ *  research never computes them, so they start blank there, same as a cover
+ *  Claude couldn't read at all in basic mode). Separate from scan_event's
+ *  own ocr_title_th etc.: those record what THIS SCAN read; these are what
+ *  the librarian actually confirmed, and what the catalog shows. */
 export async function registerCopy({
   bookid, title, thickness, author = null, publisher = null, research = null,
+  titleTh = null, titleEn = null, meaningTh = null, meaningEn = null,
 }) {
   const { data, error } = await supabase.rpc("register_copy", {
     p_bookid: bookid,
@@ -60,6 +69,10 @@ export async function registerCopy({
     p_author: author?.trim() || null,
     p_publisher: publisher?.trim() || null,
     p_research: research ?? null,
+    p_title_th: titleTh?.trim() || null,
+    p_title_en: titleEn?.trim() || null,
+    p_meaning_th: meaningTh?.trim() || null,
+    p_meaning_en: meaningEn?.trim() || null,
   });
   if (error) throw error;
   return data;
