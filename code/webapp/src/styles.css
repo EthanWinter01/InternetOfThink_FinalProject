@@ -738,3 +738,53 @@ tr.row-err td:first-child { box-shadow: inset 3px 0 0 var(--err); }
 .wiring-legend { list-style: none; padding: 0; margin: .9rem 0 0; display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; font-size: .88rem; color: var(--ink-2); }
 .wiring-table-title { font-size: 1rem; margin: 0 0 .6rem; }
 .wiring-notes { margin: 0; padding-inline-start: 1.2rem; display: grid; gap: .6rem; color: var(--ink-2); line-height: 1.65; max-width: 80ch; }
+
+/* ===========================================================================
+   Scan-now hero button — shared between the Admin tab and the kiosk idle
+   screen. Deliberately much louder than every other button on the page:
+   this is the one action that actually makes the rig do something.
+   =========================================================================== */
+.scan-now-hero { display: flex; flex-direction: column; align-items: flex-start; gap: .4rem; margin-block-end: 1.5rem; }
+.idle-copy .scan-now-hero { align-items: flex-start; margin-block: .25rem 1.1rem; }
+.btn-scan {
+  display: inline-flex; align-items: center; gap: .65rem;
+  padding: 1rem 2.1rem; font: inherit; font-size: 1.05rem; font-weight: 700;
+  color: #fff; background: linear-gradient(135deg, var(--pink), var(--pink-ink));
+  border: none; border-radius: 999px; cursor: pointer;
+  box-shadow: 0 10px 26px -10px var(--pink-glow), var(--shadow-lift);
+  transition: transform .18s, box-shadow .18s;
+}
+.btn-scan:hover:not(:disabled) { transform: translateY(-3px) scale(1.015); box-shadow: 0 16px 34px -10px var(--pink-glow), var(--shadow-lift); }
+.btn-scan:active:not(:disabled) { transform: translateY(-1px) scale(.99); }
+.btn-scan:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-scan .icon { animation: scan-pulse 2.2s ease-in-out infinite; }
+@keyframes scan-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .6; transform: scale(.88); } }
+@media (prefers-reduced-motion: reduce) { .btn-scan .icon { animation: none; } }
+.scan-now-hint { max-width: 32rem; }
+
+/* ===========================================================================
+   Thai / English pronunciation + meaning — shown the moment a cover is read.
+   Was one muted line, easy to miss exactly when a librarian who can't read
+   Arabic needs it most; now a card per language, badge-coded, set in the
+   display face so it reads as a first-class answer, not a footnote.
+   =========================================================================== */
+.readings { display: flex; flex-direction: column; gap: .55rem; margin-block: .85rem; }
+.reading-card {
+  display: flex; gap: .85rem; align-items: flex-start;
+  padding: .85rem 1.05rem; border-radius: var(--radius-sm);
+  background: var(--surface-2); border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--line-2);
+}
+.reading-card.reading-th { border-inline-start-color: var(--gold); }
+.reading-card.reading-en { border-inline-start-color: var(--info); }
+.reading-badge {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 2.3rem; height: 2.3rem; border-radius: 999px;
+  font-family: var(--font-mono); font-weight: 700; font-size: .82rem;
+}
+.reading-th .reading-badge { background: var(--gold-soft); color: var(--gold); }
+.reading-en .reading-badge { background: var(--info-soft); color: var(--info); }
+.reading-body { min-width: 0; }
+.reading-label { display: block; font-size: .72rem; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.reading-text { margin: .2rem 0 0; font-family: var(--font-display); font-size: 1.2rem; font-weight: 600; color: var(--ink); line-height: 1.3; }
+.reading-meaning { margin: .25rem 0 0; font-size: .96rem; color: var(--ink-2); font-style: italic; line-height: 1.4; }

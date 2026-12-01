@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import Kiosk from "./Kiosk";
@@ -28,6 +28,22 @@ const TABS = [
 ];
 
 const THEME_KEY = "bookcheckin.theme";
+const ROLE_KEY = "bookcheckin.role";
+// Tabs a librarian never needs day to day: wiring diagrams, the hardware
+// self-test suite, and the architecture write-up are for whoever is building
+// or debugging the rig, not for someone checking books in and out.
+const DEVELOPER_ONLY_TABS = new Set(["/about", "/wiring", "/check"]);
+
+function useRoleMode() {
+  const [role, setRole] = useState(() => {
+    try { return localStorage.getItem(ROLE_KEY) === "librarian" ? "librarian" : "developer"; }
+    catch { return "developer"; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem(ROLE_KEY, role); } catch { /* private mode */ }
+  }, [role]);
+  return [role, setRole];
+}
 
 function useTheme() {
   const [theme, setTheme] = useState(() => {
@@ -79,19 +95,51 @@ function LangSwitch() {
   );
 }
 
+const ROLES = ["developer", "librarian"];
+
+function RoleSwitch({ role, setRole }) {
+  const { t } = useTranslation();
+  return (
+    <div className="seg" role="group" aria-label={t("role.label")}>
+      {ROLES.map((r) => (
+        <button key={r} aria-pressed={role === r}
+                className={role === r ? "on" : ""} onClick={() => setRole(r)}>
+          {role === r && <motion.span layoutId="role-pill" className="seg-pill" />}
+          <span className="seg-label">{t(`role.${r}`)}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function App() {
   const { t } = useTranslation();
   const { isDark, toggle } = useTheme();
+  const [role, setRole] = useRoleMode();
   const location = useLocation();
+  const navigate = useNavigate();
   const reduce = useReducedMotion();
   const lock = useSystemLock();
+
+  const visibleTabs = role === "librarian"
+    ? TABS.filter(([to]) => !DEVELOPER_ONLY_TABS.has(to))
+    : TABS;
+
+  // A librarian switching modes while sitting on a now-hidden page (or a
+  // bookmark pointing at one) would otherwise be stranded with no tab back
+  // to it -- send them somewhere the librarian view actually shows.
+  useEffect(() => {
+    if (role === "librarian" && DEVELOPER_ONLY_TABS.has(location.pathname)) {
+      navigate("/kiosk", { replace: true });
+    }
+  }, [role, location.pathname, navigate]);
 
   return (
     <div className="app">
       <header className="topbar">
         <Brand />
         <nav className="tabs" aria-label="Main">
-          {TABS.map(([to, key]) => (
+          {visibleTabs.map(([to, key]) => (
             <NavLink key={to} to={to} className={({ isActive }) => `tab ${isActive ? "on" : ""}`}>
               {({ isActive }) => (
                 <>
@@ -103,6 +151,7 @@ export default function App() {
           ))}
         </nav>
         <div className="topbar-tools">
+          <RoleSwitch role={role} setRole={setRole} />
           <LangSwitch />
           <button className="icon-btn" onClick={toggle} aria-label={t("theme.toggle")} title={t("theme.toggle")}>
             <Icon name={isDark ? "sun" : "moon"} />

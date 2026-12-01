@@ -13,6 +13,7 @@ import { registerCopy, borrowCopy, returnCopy } from "./supabase";
 import { useSystemLock } from "./mqtt";
 import { BookTitle, Icon, IdBadge, TitleReadings } from "./components/bits";
 import ResearchedRecord from "./components/ResearchedRecord";
+import ScanNowButton from "./components/ScanNowButton";
 import { fmtDate, fmtMoney } from "./lib/format";
 
 const STREAM_URL = import.meta.env.VITE_GATEWAY_STREAM_URL || "http://127.0.0.1:8000/stream";
@@ -202,6 +203,7 @@ export default function Kiosk() {
                 <span className="eyebrow">{t("kiosk.eyebrow")}</span>
                 <h1 className="display">{t("kiosk.idleTitle")}</h1>
                 <p className="lead">{t("kiosk.idleHint")}</p>
+                <ScanNowButton />
                 <ol className="steps">
                   {["step1", "step2", "step3"].map((s, i) => (
                     <li key={s} style={{ animationDelay: `${0.15 + i * 0.12}s` }}>

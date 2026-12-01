@@ -97,20 +97,28 @@ export function QrThumb({ value, size = 72 }) {
 
 /** How a scanned title is read aloud and what it means, in Thai and in English
  *  (the cover is usually Arabic). Renders nothing when the scan has none. */
+/** How Claude read the title aloud, in Thai and English, plus what it means --
+ *  for a librarian who may not read Arabic at all. Was a single muted line,
+ *  easy to miss exactly when it matters most; now a card per language so it
+ *  reads as a first-class part of the registration screen, not a footnote. */
 export function TitleReadings({ scan }) {
+  const { t } = useTranslation();
   const rows = [
-    ["TH", scan?.ocr_title_th, scan?.ocr_meaning_th],
-    ["EN", scan?.ocr_title_en, scan?.ocr_meaning_en],
+    ["th", scan?.ocr_title_th, scan?.ocr_meaning_th],
+    ["en", scan?.ocr_title_en, scan?.ocr_meaning_en],
   ].filter(([, reading, meaning]) => reading || meaning);
   if (!rows.length) return null;
   return (
-    <div className="title-readings">
+    <div className="readings">
       {rows.map(([code, reading, meaning]) => (
-        <p key={code} className="muted small" lang={code.toLowerCase()}>
-          <strong>{code}</strong> {reading}
-          {reading && meaning ? " — " : ""}
-          {meaning && <em>{meaning}</em>}
-        </p>
+        <div key={code} className={`reading-card reading-${code}`}>
+          <span className="reading-badge" lang={code} aria-hidden="true">{code.toUpperCase()}</span>
+          <div className="reading-body">
+            <span className="reading-label">{t(`reading.${code}`)}</span>
+            {reading && <p className="reading-text" lang={code} dir="auto">{reading}</p>}
+            {meaning && <p className="reading-meaning" lang={code} dir="auto">{meaning}</p>}
+          </div>
+        </div>
       ))}
     </div>
   );

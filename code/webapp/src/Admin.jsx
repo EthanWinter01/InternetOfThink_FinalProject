@@ -17,7 +17,9 @@ import {
   PIR_WINDOW_DEFAULT_MIN, PIR_WINDOW_MAX_MIN, PIR_WINDOW_MIN_MIN, TILT_MAX, TILT_MIN, TOPICS,
   publishActuator, publishLock, publishSettings, useLiveTelemetry, useSettings, useSystemLock,
 } from "./mqtt";
+import { GATEWAY_URL } from "./lib/gateway";
 import { Icon, Reveal } from "./components/bits";
+import ScanNowButton from "./components/ScanNowButton";
 import ModeToggle from "./components/ModeToggle";
 import ComponentTests from "./ComponentTests";
 import { CameraFeed } from "./Kiosk";
@@ -30,9 +32,6 @@ const PRESETS = [-30, -20, -10, 0, 10, 20, 30];
 // higher would just be dead travel. Measured with the LDR: every step down is genuinely dimmer.
 const LIGHT_MAX = 120;
 
-const STREAM_URL = import.meta.env.VITE_GATEWAY_STREAM_URL || "http://127.0.0.1:8000/stream";
-const GATEWAY_URL = import.meta.env.VITE_GATEWAY_URL || new URL(STREAM_URL, window.location.href).origin;
-
 export default function Admin() {
   const { t } = useTranslation();
   const { state, connected } = useLiveTelemetry();
@@ -43,7 +42,6 @@ export default function Admin() {
   const [tilt, setTilt] = useState(0);
   const [lightOn, setLightOn] = useState(false);
   const [brightness, setBrightness] = useState(120);
-  const [trigger, setTrigger] = useState(null);
   const [synced, setSynced] = useState(false);
 
   // Seed the controls from the board's own report the first time it arrives,
@@ -58,20 +56,6 @@ export default function Admin() {
 
   const sendTilt = (deg) => { setTilt(deg); publishActuator({ tilt: deg }); };
   const sendLight = (on, b = brightness) => { setLightOn(on); publishActuator({ light: { on, brightness: b } }); };
-
-  async function runSweep() {
-    setTrigger({ tone: "muted", msg: t("admin.scanSending") });
-    try {
-      const res = await fetch(`${GATEWAY_URL}/api/trigger`, { method: "POST" });
-      setTrigger(res.ok
-        ? { tone: "ok", msg: t("admin.scanStarted") }
-        : res.status === 423
-          ? { tone: "warn", msg: t("admin.lockedScan") }
-          : { tone: "warn", msg: t("admin.scanBusy") });
-    } catch {
-      setTrigger({ tone: "err", msg: t("admin.scanUnreachable") });
-    }
-  }
 
   const reported = typeof node?.tilt === "number" ? node.tilt : null;
   const gap = typeof measured === "number" && reported != null ? measured - reported : null;
@@ -88,6 +72,11 @@ export default function Admin() {
         <span className={`chip ${connected ? "chip-live" : "chip-muted"}`}>
           <span className="chip-dot" /> {connected ? t("admin.mqttOn") : t("admin.mqttOff")}
         </span>
+      </Reveal>
+
+      {/* ---------- the one button that matters most: trigger a scan ---------- */}
+      <Reveal>
+        <ScanNowButton locked={lock.locked} />
       </Reveal>
 
       {/* ---------- system lock: test mode ---------- */}
@@ -173,19 +162,8 @@ export default function Admin() {
           <p className="muted small">{t("admin.brightnessCap")}</p>
         </Reveal>
 
-        {/* ---------- auto sweep ---------- */}
-        <Reveal className="panel" delay={0.1}>
-          <h2 className="panel-title"><Icon name="scan" /> {t("admin.scanTitle")}</h2>
-          <p className="muted small">{t("admin.scanHint")}</p>
-          <div className="actions">
-            <button className="btn" disabled={lock.locked} onClick={runSweep}>{t("admin.scanButton")}</button>
-          </div>
-          {lock.locked && <p className="small tone-warn">{t("admin.lockedScan")}</p>}
-          {trigger && <p className={`small tone-${trigger.tone}`}>{trigger.msg}</p>}
-        </Reveal>
-
         {/* ---------- book detection: the ultrasonic decides when a book is there ---------- */}
-        <Reveal className="panel" delay={0.17}>
+        <Reveal className="panel" delay={0.1}>
           <h2 className="panel-title"><Icon name="ruler" /> {t("admin.book.title")}</h2>
           <BookDetect payload={state[TOPICS.thickness]} connected={connected} />
         </Reveal>

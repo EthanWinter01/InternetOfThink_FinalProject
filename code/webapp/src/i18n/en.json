@@ -472,5 +472,14 @@
       "slack": "The camera and the MPU6050 ride on the plane the servo tilts. Leave slack in the ribbon cable and the I2C wires for the full ±30° swing.",
       "verify": "This page is drawn from the code's pin map (main.cpp, config.py). If anything on the real box differs, change the code and this page together."
     }
+  },
+  "role": {
+    "label": "View as",
+    "developer": "Developer",
+    "librarian": "Librarian"
+  },
+  "reading": {
+    "th": "Thai Pronunciation",
+    "en": "English Pronunciation"
   }
 }
