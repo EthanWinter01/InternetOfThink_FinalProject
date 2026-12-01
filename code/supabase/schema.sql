@@ -494,7 +494,7 @@ returns table (
   from pg_class c
   join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public'
-    and c.relname in ('book', 'borrow', 'scan_event', 'telemetry')
+    and c.relname in ('book', 'borrow', 'scan_event', 'telemetry', 'app_setting')
   order by c.relname;
 $$;
 
