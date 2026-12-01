@@ -149,11 +149,43 @@ for 8 s, refuses if the readings are unstable, and saves `raspberry/calibration.
 (gitignored). Until then it falls back to `PLATE_BASELINE_MM` and the Admin tab
 warns *Not calibrated*.
 
-The PIR now only reports "someone is here" (`PIR_TRIGGERS_SCAN=false`). Only a
-rising edge counts, never its 10 s heartbeat — that heartbeat was why scans fired
-every ~10 s while someone stood there. Set `PIR_TRIGGERS_SCAN=true` to let a PIR
-arrival also start a scan. PIR knobs (HC-SR501): sensitivity counter-clockwise,
-time-delay fully counter-clockwise; the Admin PIR test reports the hold time.
+### The PIR's job: "did a person just arrive?"
+
+A PIR can't see a book, but a person puts it there. So a book that has settled is
+only scanned if the PIR saw someone **arrive** (rising edge, nobody -> someone — never
+its 10 s heartbeat) within the last **arrival window**: **5 min by default**, changed
+live from the Admin tab (*Scan rules*, 1–10 min; retained topic `system/settings`,
+`PIR_WINDOW_S` in `.env` is only the start value). A long window on purpose: people
+often stand around a while after placing a book.
+
+- Book settled, nobody seen recently -> the detector waits in `waiting_pir` (shown in the
+  Admin tab) and scans the moment the PIR sees someone. If the book is taken away first,
+  everything re-arms.
+- Before shooting it waits up to `PIR_HAND_CLEAR_S` (4 s) for the PIR to go quiet so a hand
+  is not in the picture, then scans anyway — the PIR is twitchy and must never block forever.
+- `PIR_GATES_SCAN=false` turns the gate off (the ultrasonic alone decides).
+  `PIR_TRIGGERS_SCAN=true` additionally lets a PIR arrival start a scan by itself.
+- A passer-by opens the window too; that is the trade-off of a long window.
+
+PIR knobs (HC-SR501): sensitivity counter-clockwise, time-delay fully counter-clockwise;
+the Admin PIR test reports the hold time.
+
+## Finding the real title after the QR
+
+The frame that decoded the QR is often crooked or cropped (the camera plane is mechanically
+tilted), so for a code that isn't registered yet the title is **not** read from that frame:
+
+1. extra frames are taken at the other tilt angles (`TITLE_SWEEP`, at most `TITLE_SWEEP_MAX`
+   beyond the QR frame; skipped if the QR frame already shows a whole, sharp cover);
+2. each is scored without any network call (`vision/cover_frame.py`: whole cover in view, large,
+   sharp, upright) and the best are straightened — only a cover found at ≥ 20 % of the frame
+   is trusted, otherwise the frame goes to OCR unchanged;
+3. the best frame is read; if the read is not confident, the next-best is read too — **at most
+   two paid OCR calls**, the more confident one is kept.
+
+The frame that was read is saved to `code/logs/title-latest.jpg` (gitignored) so you can look
+at the framing. Known copies keep the fast path (`TITLE_SWEEP_ON_KNOWN=true` to change that).
+The extra frames add about 8–10 s, only for unregistered QRs.
 
 ## Checking that everything works (self-test + logs)
 

@@ -16,11 +16,31 @@ export const TOPICS = {
   actuatorState: "bookcheckin/node/actuator_state",
   nodeStatus: "bookcheckin/node/status",
   lock: "bookcheckin/system/lock",
+  settings: "bookcheckin/system/settings",
   testReport: "bookcheckin/system/test_report",
 };
 
 export const TILT_MIN = -30;
 export const TILT_MAX = 30;
+export const PIR_WINDOW_MIN_MIN = 1;
+export const PIR_WINDOW_MAX_MIN = 10;
+export const PIR_WINDOW_DEFAULT_MIN = 5;
+
+// The demo's "Pi": the PIR window the admin picked, and a person seen 40 s ago.
+let settingsInfo = { pir_window_s: PIR_WINDOW_DEFAULT_MIN * 60 };
+export function publishSettings(settings) {
+  settingsInfo = { ...settingsInfo, ...settings };
+  window.dispatchEvent(new CustomEvent("demo:settings"));
+}
+export function useSettings() {
+  const [s, setS] = useState(settingsInfo);
+  useEffect(() => {
+    const on = () => setS({ ...settingsInfo });
+    window.addEventListener("demo:settings", on);
+    return () => window.removeEventListener("demo:settings", on);
+  }, []);
+  return s;
+}
 
 export function getClient() {
   return { publish() {}, subscribe() {}, on() {}, off() {}, connected: true };
@@ -90,7 +110,8 @@ export function useLiveTelemetry() {
       setState({
         [TOPICS.light]: { raw: Math.round(r(1500, 1600)), lux: r(310, 340), ts, __t },
         [TOPICS.presence]: { present, ts, __t },
-        [TOPICS.thickness]: { mm: range, thickness_mm: Math.max(0, 300 - range), filtered_mm: range, baseline_mm: 300, calibrated: true, state: present ? "present" : "empty", ts, __t },
+        [TOPICS.thickness]: { mm: range, thickness_mm: Math.max(0, 300 - range), filtered_mm: range, baseline_mm: 300, calibrated: true, state: present ? "present" : "empty",
+          pir: { window_s: settingsInfo.pir_window_s, present, last_arrival_age_s: 40, allows: 40 <= settingsInfo.pir_window_s }, ts, __t },
         [TOPICS.vibration]: { ax, ay, az, vibration: Math.abs(Math.hypot(ax, ay, az) - 1) + r(0, 0.02), tilt_deg: tilt, ts, __t },
         [TOPICS.actuatorState]: { ...node, ts, __t },
         [TOPICS.nodeStatus]: { fw: "demo", uptime_s: Math.round((Date.now() - t0) / 1000), rssi: -58, ssid: "demo", ip: "10.0.0.2", broker: "10.0.0.1", reset: "poweron", mqtt_connects: 1, mqtt_fails: 0, __t },

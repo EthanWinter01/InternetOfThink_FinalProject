@@ -13,7 +13,10 @@
  */
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { TILT_MAX, TILT_MIN, TOPICS, publishActuator, publishLock, useLiveTelemetry, useSystemLock } from "./mqtt";
+import {
+  PIR_WINDOW_DEFAULT_MIN, PIR_WINDOW_MAX_MIN, PIR_WINDOW_MIN_MIN, TILT_MAX, TILT_MIN, TOPICS,
+  publishActuator, publishLock, publishSettings, useLiveTelemetry, useSettings, useSystemLock,
+} from "./mqtt";
 import { Icon, Reveal } from "./components/bits";
 import ModeToggle from "./components/ModeToggle";
 import ComponentTests from "./ComponentTests";
@@ -187,6 +190,12 @@ export default function Admin() {
           <BookDetect payload={state[TOPICS.thickness]} connected={connected} />
         </Reveal>
 
+        {/* ---------- scan rules: how long after someone arrives (PIR) a book may still be scanned ---------- */}
+        <Reveal className="panel" delay={0.175}>
+          <h2 className="panel-title"><Icon name="clock" /> {t("admin.rules.title")}</h2>
+          <ScanRules payload={state[TOPICS.thickness]} connected={connected} />
+        </Reveal>
+
         {/* ---------- test each component ---------- */}
         <Reveal className="panel panel-wide" delay={0.18}>
           <h2 className="panel-title"><Icon name="check" /> {t("admin.tests.title")}</h2>
@@ -209,7 +218,50 @@ export default function Admin() {
   );
 }
 
-const BOOK_TONE = { empty: "ok", settling: "warn", scanning: "info", present: "info" };
+const BOOK_TONE = { empty: "ok", settling: "warn", scanning: "info", present: "info", waiting_pir: "warn" };
+
+/** The PIR's job: a settled book is only scanned if someone was seen ARRIVING within this window.
+ *  The slider publishes on release (retained), the Pi applies it live and clamps it to 1-10 min. */
+function ScanRules({ payload, connected }) {
+  const { t } = useTranslation();
+  const settings = useSettings();
+  const fresh = payload && payload.__t && Date.now() - payload.__t < 6000;
+  const pir = fresh ? payload.pir : null;
+  const fromPi = pir && typeof pir.window_s === "number" ? Math.round(pir.window_s / 60) : null;
+  const shared = settings && typeof settings.pir_window_s === "number" ? Math.round(settings.pir_window_s / 60) : null;
+  const [minutes, setMinutes] = useState(null);
+  const shown = minutes ?? shared ?? fromPi ?? PIR_WINDOW_DEFAULT_MIN;
+  const send = (m) => { setMinutes(m); publishSettings({ pir_window_s: m * 60 }); };
+
+  const age = pir && typeof pir.last_arrival_age_s === "number" ? pir.last_arrival_age_s : null;
+  const ageText = age == null ? t("admin.rules.never")
+    : age < 90 ? t("admin.rules.secondsAgo", { n: Math.round(age) }) : t("admin.rules.minutesAgo", { n: Math.round(age / 60) });
+
+  return (
+    <>
+      <p className="muted small">{t("admin.rules.hint")}</p>
+      <dl className="tilt-read">
+        <dt>{t("admin.rules.window")}</dt><dd className="num">{t("admin.rules.minutes", { n: shown })}</dd>
+        <dt>{t("admin.rules.lastSeen")}</dt><dd className="num">{pir ? ageText : "—"}</dd>
+        <dt>{t("admin.rules.pir")}</dt>
+        <dd>{pir ? <span className={`pill pill-${pir.present ? "info" : "neutral"}`}>{t(pir.present ? "admin.rules.high" : "admin.rules.low")}</span> : "—"}</dd>
+        <dt>{t("admin.rules.allows")}</dt>
+        <dd>{pir ? <span className={`pill pill-${pir.allows ? "ok" : "warn"}`}>{t(pir.allows ? "admin.rules.yes" : "admin.rules.no")}</span> : "—"}</dd>
+      </dl>
+      {fresh && payload.state === "waiting_pir" && <div className="banner banner-warn"><Icon name="alert" /> {t("admin.rules.waiting")}</div>}
+      <label className="range">
+        <span className="sr-only">{t("admin.rules.window")}</span>
+        <input
+          type="range" min={PIR_WINDOW_MIN_MIN} max={PIR_WINDOW_MAX_MIN} step={1} value={shown} disabled={!connected}
+          onChange={(e) => setMinutes(Number(e.target.value))}
+          onPointerUp={(e) => send(Number(e.currentTarget.value))}
+          onKeyUp={(e) => send(Number(e.currentTarget.value))}
+        />
+        <span className="range-ends"><span>{PIR_WINDOW_MIN_MIN} {t("admin.rules.min")}</span><span>{PIR_WINDOW_MAX_MIN} {t("admin.rules.min")}</span></span>
+      </label>
+    </>
+  );
+}
 
 /** The ultrasonic book detector's live state, and the one-button calibration of the empty plate. */
 function BookDetect({ payload, connected }) {

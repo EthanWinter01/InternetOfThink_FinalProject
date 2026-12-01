@@ -34,6 +34,64 @@ from collections import deque
 from pathlib import Path
 
 EMPTY, SETTLING, SCANNING, PRESENT = "empty", "settling", "scanning", "present"
+WAITING_PIR = "waiting_pir"   # a book has settled, but nobody was seen arriving recently (see PirGate)
+
+
+class PirGate:
+    """The PIR's job in the scan decision: "did a person recently arrive?".
+
+    A PIR cannot see a book, but a book is put there by a person. So a settled book
+    only gets scanned if the PIR saw someone ARRIVE (rising edge, nobody -> someone)
+    within the last `window_s` seconds. The window is long on purpose (default 5 min,
+    set from the Admin tab, 1-10 min): people often stand around a while after placing
+    a book, and a short window would refuse a real one.
+
+    It also tells the gateway whether the PIR has been quiet for a moment, so a scan
+    can wait for the hand to leave the picture — but that wait always has a time limit
+    (the PIR is noisy), see allows_hand_clear().
+    """
+
+    def __init__(self, now=time.monotonic):
+        self._now = now
+        self.present = False
+        self._known = False            # has any PIR state been seen yet?
+        self._last_arrival = None      # monotonic time of the last rising edge
+        self._low_since = None         # when the PIR last went (or started) low
+
+    def update(self, present: bool) -> bool:
+        """Feed the PIR state. Returns True on a rising edge (an arrival)."""
+        t = self._now()
+        present = bool(present)
+        # The ESP32 repeats its current state every 10 s, so only a low -> high change is an
+        # arrival, and the very first message (nothing known before it) is not one.
+        rising = present and self._known and not self.present
+        if rising:
+            self._last_arrival = t
+        if present:
+            self._low_since = None
+        elif self.present or not self._known:
+            self._low_since = t
+        self.present = present
+        self._known = True
+        return rising
+
+    def last_arrival_age_s(self):
+        return None if self._last_arrival is None else self._now() - self._last_arrival
+
+    def allows(self, window_s: float) -> bool:
+        age = self.last_arrival_age_s()
+        return age is not None and age <= window_s
+
+    def quiet_for_s(self) -> float:
+        """How long the PIR has been low (0 while it is high)."""
+        if self.present or self._low_since is None:
+            return 0.0
+        return self._now() - self._low_since
+
+    def snapshot(self, window_s: float) -> dict:
+        age = self.last_arrival_age_s()
+        return {"window_s": window_s, "present": self.present,
+                "last_arrival_age_s": None if age is None else round(age, 1), "allows": self.allows(window_s)}
 
 
 class BookDetector:
@@ -71,6 +129,20 @@ class BookDetector:
         self.baseline_mm = float(baseline_mm)
         self.calibrated = calibrated
         self.reset()
+
+    def hold_for_pir(self) -> None:
+        """The detector said "settled" but the PIR gate refused: wait. The book still
+        has to stay: if the plate empties meanwhile, feed() returns to EMPTY."""
+        if self.state == SCANNING:
+            self.state = WAITING_PIR
+            self._empty_since = None
+
+    def release(self) -> bool:
+        """The gate now allows it: WAITING_PIR -> SCANNING. The caller starts the scan."""
+        if self.state == WAITING_PIR:
+            self.state = SCANNING
+            return True
+        return False
 
     def scan_finished(self) -> None:
         """The scan the detector asked for is over (any outcome)."""
@@ -155,6 +227,22 @@ class BookDetector:
                         return "placed"
                 else:
                     self._change_since = None
+            return None
+
+        if self.state == WAITING_PIR:
+            # Waiting for the PIR gate. The book is only "gone" after the plate has been
+            # seen empty for the same time as after a scan; then everything re-arms.
+            if floor_like:
+                if self._empty_since is None:
+                    self._empty_since = t
+                if t - self._empty_since >= self.rearm_empty_s:
+                    self.state = EMPTY
+                    self._cand_since = None
+                    self._empty_since = None
+                    self._last_scanned_mm = None
+                    return "removed"
+            elif valid:
+                self._empty_since = None
             return None
 
         return None   # SCANNING: ignore readings until scan_finished()

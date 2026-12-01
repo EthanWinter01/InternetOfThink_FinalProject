@@ -20,8 +20,11 @@ import difflib
 import logging
 import threading
 
+import cv2
+
 import config
 from db import supabase_rest
+from vision import cover_frame
 from vision.pipeline import scan_frame, read_cover_title, research_cover
 
 log = logging.getLogger("decision_engine")
@@ -114,8 +117,51 @@ def _verify_title_in_background(frame_bgr, event_id: int | None, expected_title:
     threading.Thread(target=run, daemon=True).start()
 
 
+def _save_title_frame(image) -> None:
+    """Keep the frame that went to OCR so the framing can be looked at afterwards.
+    Debug aid only: never lets a disk problem affect the scan."""
+    try:
+        config.TITLE_FRAME_PATH.parent.mkdir(parents=True, exist_ok=True)
+        cv2.imwrite(str(config.TITLE_FRAME_PATH), image, [cv2.IMWRITE_JPEG_QUALITY, 85])
+    except Exception:
+        log.debug("could not save the title frame", exc_info=True)
+
+
+def _pick_title_frame(frame_bgr, title_frames):
+    """Frames to read the title from, best first, each straightened: [(image, meta)].
+    meta = {"tilt_cmd", "tilt_measured", "score"}. With no provider (or if it fails)
+    the QR frame itself is the only candidate, which is the old behaviour."""
+    cands = []
+    if title_frames is not None:
+        try:
+            cands = list(title_frames() or [])
+        except Exception:
+            log.exception("could not collect title frames — reading the QR frame instead")
+    if not cands:
+        return [(frame_bgr, {"tilt_cmd": None, "tilt_measured": None, "score": None})]
+    return [(cover_frame.straighten(c["frame"], c["info"]),
+             {"tilt_cmd": c["tilt_cmd"], "tilt_measured": c["tilt_measured"], "score": c["info"]["score"]})
+            for c in cands]
+
+
+def _read_title_best(frame_bgr, title_frames):
+    """OCR the best-scored frame; if the read is not confident, try the next-best one.
+    AT MOST TWO paid reads. Returns (ocr_result, meta, frames_tried)."""
+    cands = _pick_title_frame(frame_bgr, title_frames)
+    best, best_meta, tried = None, None, 0
+    for image, meta in cands[:2]:
+        ocr = read_cover_title(image)
+        tried += 1
+        if best is None or (ocr.get("confidence") or 0.0) > (best.get("confidence") or 0.0):
+            best, best_meta = ocr, meta
+            _save_title_frame(image)
+        if (ocr.get("confidence") or 0.0) >= config.MIN_SCAN_CONFIDENCE and ocr.get("title"):
+            break
+    return best, best_meta, tried
+
+
 def _handle_unknown_qr(frame_bgr, scan: dict, bookid: str,
-                       thickness_mm: float | None) -> dict:
+                       thickness_mm: float | None, title_frames=None) -> dict:
     """Register-a-new-copy path, in whichever depth the operator selected.
 
     basic — one cover read. Title and confidence only, ~3s.
@@ -153,7 +199,10 @@ def _handle_unknown_qr(frame_bgr, scan: dict, bookid: str,
         # searching" screen (keyed on exactly that note) would then hang
         # indefinitely with no way to recover short of a human editing the
         # row by hand.
-        record = research_cover(frame_bgr)
+        # Rich mode researches ONE frame (it is the ~$0.19 call): the best-scored one.
+        best_image, best_meta = _pick_title_frame(frame_bgr, title_frames)[0]
+        _save_title_frame(best_image)
+        record = research_cover(best_image)
         title_field = record["title"]
         try:
             supabase_rest.update_scan_event(
@@ -184,6 +233,7 @@ def _handle_unknown_qr(frame_bgr, scan: dict, bookid: str,
                 "thickness_mm": thickness_mm, "research_mode": "rich",
                 "ocr_title": title_field["value"],
                 "ocr_confidence": title_field["confidence"],
+                "title_tilt": best_meta["tilt_cmd"], "title_score": best_meta["score"],
                 "ocr_latency_s": record["research_latency_s"]}
 
     # Unlike research_cover(), read_cover_title() has no internal try/except --
@@ -196,12 +246,13 @@ def _handle_unknown_qr(frame_bgr, scan: dict, bookid: str,
     # manually-fillable title box -- exactly what an unreadable cover
     # already looks like to the kiosk.
     try:
-        ocr = read_cover_title(frame_bgr)
+        ocr, title_meta, tried = _read_title_best(frame_bgr, title_frames)
     except Exception:
         log.exception("cover read failed for unknown QR %r — registering "
-                       "with no suggested title", bookid)
+                      "with no suggested title", bookid)
         ocr = {"title": None, "confidence": 0.0, "title_th": None, "title_en": None,
                "meaning_th": None, "meaning_en": None, "ocr_latency_s": None}
+        title_meta, tried = {"tilt_cmd": None, "score": None}, 0
 
     event_id = supabase_rest.insert_scan_event(
         raw_qr=bookid,
@@ -214,19 +265,26 @@ def _handle_unknown_qr(frame_bgr, scan: dict, bookid: str,
         thickness_mm=thickness_mm,
         note="unknown_qr",
     )
-    log.info("scan -> unknown QR %r, suggested title %r (TH %r, EN %r; means %r)",
-             bookid, ocr["title"], ocr.get("title_th"), ocr.get("title_en"), ocr.get("meaning_en"))
+    log.info("scan -> unknown QR %r, suggested title %r (TH %r, EN %r; means %r) from tilt %s, %d read(s)",
+             bookid, ocr["title"], ocr.get("title_th"), ocr.get("title_en"), ocr.get("meaning_en"),
+             title_meta["tilt_cmd"], tried)
     return {**scan, "outcome": "unknown_qr", "scan_event_id": event_id,
             "thickness_mm": thickness_mm, "research_mode": "basic",
+            "title_tilt": title_meta["tilt_cmd"], "title_score": title_meta["score"], "title_frames_tried": tried,
             "ocr_title": ocr["title"], "ocr_confidence": ocr["confidence"],
             "ocr_title_th": ocr.get("title_th"), "ocr_title_en": ocr.get("title_en"),
             "ocr_meaning_th": ocr.get("meaning_th"), "ocr_meaning_en": ocr.get("meaning_en"),
             "ocr_latency_s": ocr.get("ocr_latency_s")}
 
 
-def handle_scan(frame_bgr, thickness_mm: float | None) -> dict:
+def handle_scan(frame_bgr, thickness_mm: float | None, title_frames=None) -> dict:
     """One call per camera trigger. Returns a summary dict that the caller
-    publishes to MQTT for InfluxDB."""
+    publishes to MQTT for InfluxDB.
+
+    title_frames: optional callable returning candidate frames for reading the TITLE
+    (gateway_app.collect_title_candidates). The QR frame is often crooked or cropped,
+    so for a code we don't know yet the title is read from the best of several frames
+    instead. Known copies keep the fast path (config.TITLE_SWEEP_ON_KNOWN to change)."""
     scan = scan_frame(frame_bgr)
     bookid = scan["bookid"]
 
@@ -256,7 +314,7 @@ def handle_scan(frame_bgr, thickness_mm: float | None) -> dict:
     # chooses the depth from the website; basic is the default and the
     # fallback for anything unexpected.
     if book is None:
-        return _handle_unknown_qr(frame_bgr, scan, bookid, thickness_mm)
+        return _handle_unknown_qr(frame_bgr, scan, bookid, thickness_mm, title_frames)
 
     # --- Known copy: the fast path. No API call before the screen appears. ---
     event_id = supabase_rest.insert_scan_event(
@@ -267,7 +325,10 @@ def handle_scan(frame_bgr, thickness_mm: float | None) -> dict:
     log.info("scan -> %s (%s) in %.0f ms", bookid, book.get("book_status"),
              scan["scan_latency_s"] * 1000)
 
-    _verify_title_in_background(frame_bgr, event_id, book.get("title"))
+    verify_image = frame_bgr
+    if config.TITLE_SWEEP_ON_KNOWN and title_frames is not None and config.VERIFY_TITLES:
+        verify_image = _pick_title_frame(frame_bgr, title_frames)[0][0]
+    _verify_title_in_background(verify_image, event_id, book.get("title"))
 
     return {**scan, "outcome": "known", "scan_event_id": event_id,
             "thickness_mm": thickness_mm, "book_status": book.get("book_status")}

@@ -351,8 +351,27 @@
         "empty": "Empty",
         "settling": "Book placed — waiting for it to settle",
         "scanning": "Scanning",
-        "present": "Book present (scanned)"
+        "present": "Book present (scanned)",
+        "waiting_pir": "Book settled — waiting for someone to be seen arriving"
       }
+    },
+    "rules": {
+      "title": "Scan rules (PIR)",
+      "hint": "A PIR can't see a book, but a person puts it there. A settled book is only scanned if the PIR saw someone arrive within this time. People often wait a while after placing a book, so keep it generous.",
+      "window": "Arrival window",
+      "minutes": "{{n}} min",
+      "min": "min",
+      "lastSeen": "Someone last seen",
+      "never": "not since start",
+      "secondsAgo": "{{n}} s ago",
+      "minutesAgo": "{{n}} min ago",
+      "pir": "PIR now",
+      "high": "motion",
+      "low": "quiet",
+      "allows": "Scan allowed now",
+      "yes": "yes",
+      "no": "no",
+      "waiting": "A book is on the plate but nobody was seen arriving within the window — it will be scanned as soon as the PIR sees someone."
     }
   },
   "mode": {

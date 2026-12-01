@@ -31,8 +31,9 @@ from sensors.hcsr04_sensor import HCSR04Sensor
 from sensors.mpu6050_sensor import MPU6050Sensor
 from decision_engine import handle_scan
 from db import supabase_rest
-from presence_logic import BookDetector, calibrate, load_baseline, save_baseline
+from presence_logic import WAITING_PIR, BookDetector, PirGate, calibrate, load_baseline, save_baseline
 from status_board import StatusBoard
+from vision import cover_frame
 from vision.pipeline import scan_frame
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
@@ -86,6 +87,22 @@ def on_lock(payload: dict) -> None:
     left = int(float(_lock_info.get("expires_at") or 0) - time.time())
     log.info("system lock %s (%s)%s", "ON" if is_locked() else "off", _lock_info.get("reason", ""),
              f", expires in {left} s" if is_locked() else "")
+
+# The PIR's job: a settled book is only scanned if someone was seen ARRIVING within the
+# last _pir_window_s seconds (set from the Admin tab on the retained system/settings topic).
+pir_gate = PirGate()
+_pir_window_s = float(min(max(config.PIR_WINDOW_S, config.PIR_WINDOW_MIN_S), config.PIR_WINDOW_MAX_S))
+
+
+def on_settings(payload: dict) -> None:
+    global _pir_window_s
+    try:
+        value = float(payload["pir_window_s"])
+    except (TypeError, ValueError, KeyError):
+        return
+    _pir_window_s = float(min(max(value, config.PIR_WINDOW_MIN_S), config.PIR_WINDOW_MAX_S))
+    log.info("PIR window set to %.0f s (%.0f min)", _pir_window_s, _pir_window_s / 60)
+
 
 hcsr04: HCSR04Sensor | None = None
 mpu: MPU6050Sensor | None = None
@@ -241,6 +258,8 @@ def status():
         },
         "scanning": _scan_lock.locked(),
         "presence": presence.snapshot(),
+        "pir": {**pir_gate.snapshot(_pir_window_s), "gates_scan": config.PIR_GATES_SCAN,
+                "waiting": presence.state == WAITING_PIR},
         "locked": is_locked(),
         "lock": _lock_info,
     }
@@ -393,6 +412,43 @@ def move_tilt(angle: int) -> float | None:
     return measured
 
 
+def _capture_at(angle: int):
+    """Tilt to `angle` (gently), refocus, and take one fresh high-resolution frame.
+    Returns (frame_or_None, measured_tilt_deg)."""
+    measured = move_tilt(angle)
+    try:
+        if _picam2 is not None:
+            _picam2.autofocus_cycle()  # distance to the cover changes with the angle
+    except Exception:
+        log.debug("autofocus_cycle unsupported on this camera — continuing without it")
+    return get_ocr_frame_bgr(), measured
+
+
+def collect_title_candidates(start_angle: int, qr_frame):
+    """After the QR is found: frames likely to show the cover TITLE, best first.
+
+    The frame that decoded the QR is often crooked or cropped (the camera plane is
+    mechanically tilted), so a few more are taken at other tilt angles, nearest to the
+    current one first. Each is scored cheaply (vision/cover_frame.py: whole cover in
+    view, large, sharp, upright) — no network, no OCR money — so the caller can send
+    only the best one or two to OCR. Returns [{"frame", "info", "tilt_cmd", "tilt_measured"}]."""
+    def entry(frame, angle, measured):
+        return {"frame": frame, "info": cover_frame.analyze(frame), "tilt_cmd": angle, "tilt_measured": measured}
+
+    cands = [entry(qr_frame, start_angle, None)]
+    if cands[0]["info"]["score"] < config.TITLE_GOOD_SCORE:
+        angles = sorted((a for a in config.TITLE_SWEEP if a != start_angle), key=lambda a: abs(a - start_angle))
+        for angle in angles[:config.TITLE_SWEEP_MAX]:
+            frame, measured = _capture_at(angle)
+            if frame is None:
+                break
+            cands.append(entry(frame, angle, measured))
+    cands.sort(key=lambda c: c["info"]["score"], reverse=True)
+    log.info("title frames (tilt:score): %s",
+             ", ".join(f"{c['tilt_cmd']}:{c['info']['score']:.2f}" for c in cands))
+    return cands
+
+
 def sweep_for_qr():
     """Step the camera through TILT_SWEEP until a QR decodes. Returns
     (frame, tilt_cmd, tilt_measured, qr) for the first angle that decoded, or
@@ -405,13 +461,7 @@ def sweep_for_qr():
     measured = None
     qr = None
     for angle in config.TILT_SWEEP:
-        measured = move_tilt(angle)
-        try:
-            if _picam2 is not None:
-                _picam2.autofocus_cycle()  # distance to the cover changes with the angle
-        except Exception:
-            log.debug("autofocus_cycle unsupported on this camera — continuing without it")
-        frame = get_ocr_frame_bgr()
+        frame, measured = _capture_at(angle)
         if frame is None:
             return None, angle, measured, None
         qr = scan_frame(frame)
@@ -457,7 +507,8 @@ def capture_and_process(dry_run: bool = False) -> None:
         # unreadable frame is a normal outcome (the kiosk shows "try
         # again"), not something to suppress before it reaches the DB —
         # those rows are the raw material for the 9.2 write-up.
-        result = handle_scan(frame, thickness_mm)
+        result = handle_scan(frame, thickness_mm,
+                             title_frames=lambda: collect_title_candidates(tilt_cmd, frame))
         result["tilt_cmd"] = tilt_cmd
         result["tilt_measured"] = tilt_measured
         mqttc.publish(mqtt_topics.VISION_RESULT, result)
@@ -486,20 +537,15 @@ def capture_and_process(dry_run: bool = False) -> None:
         _scan_lock.release()
 
 
-_prev_present = None
-
-
 def on_presence(payload: dict) -> None:
     """The ESP32's PIR. Only a RISING edge (nobody -> someone) counts: the board
     re-publishes its current state every 10 s as a heartbeat, and treating each
     "present: true" as a new arrival is what made a scan fire every ~10 s while
-    anyone stood there. A PIR can't see a book at all, so by default it only
-    reports "someone is here" (config.PIR_TRIGGERS_SCAN=false); the ultrasonic
-    book detector decides when to scan."""
-    global _last_trigger_ts, _prev_present
-    present = bool(payload.get("present"))
-    rising = present and _prev_present is False
-    _prev_present = present
+    anyone stood there. A PIR can't see a book at all, so it does not decide that
+    there is one (the ultrasonic does); its job is to say a PERSON recently arrived,
+    and a settled book is only scanned while that is true (pir_gate, presence_loop)."""
+    global _last_trigger_ts
+    rising = pir_gate.update(bool(payload.get("present")))
     if not rising:
         return
     board.count("pir_arrivals")
@@ -520,9 +566,32 @@ def _scan_for_book() -> None:
     """The book detector said a book has settled: scan it, then tell the detector
     the scan is over so it can wait for the book to be taken away."""
     try:
+        _wait_for_hand_to_leave()
         capture_and_process()
     finally:
         presence.scan_finished()
+
+
+def _wait_for_hand_to_leave() -> None:
+    """Let the PIR go quiet for ~1 s before shooting, so a hand is not in the picture.
+    Bounded by PIR_HAND_CLEAR_S: the PIR is twitchy, and a scan must never be blocked
+    forever by it. 0 turns this off."""
+    limit = config.PIR_HAND_CLEAR_S
+    if limit <= 0:
+        return
+    t0 = time.monotonic()
+    while pir_gate.quiet_for_s() < 1.0 and time.monotonic() - t0 < limit:
+        time.sleep(0.2)
+    if pir_gate.quiet_for_s() < 1.0:
+        log.info("PIR still busy after %.0f s — scanning anyway", limit)
+        board.count("pir_hand_clear_timeouts")
+
+
+def _start_book_scan() -> None:
+    board.count("book_scans")
+    log.info("book settled at %.0f mm (thickness %.0f mm) — scanning",
+             presence.snapshot()["settled_mm"] or 0, presence.thickness_mm() or 0)
+    threading.Thread(target=_scan_for_book, daemon=True).start()
 
 
 def presence_loop() -> None:
@@ -539,13 +608,21 @@ def presence_loop() -> None:
                 else:
                     was_locked = False
                     event = presence.feed(hcsr04.read_mm())
+                    gated = config.PIR_GATES_SCAN
                     if event == "settled":
-                        board.count("book_scans")
-                        log.info("book settled at %.0f mm (thickness %.0f mm) — scanning",
-                                 presence.snapshot()["settled_mm"] or 0, presence.thickness_mm() or 0)
-                        threading.Thread(target=_scan_for_book, daemon=True).start()
+                        if gated and not pir_gate.allows(_pir_window_s):
+                            presence.hold_for_pir()
+                            board.count("book_scans_waiting_pir")
+                            log.info("book settled, but nobody was seen arriving in the last %.0f min — "
+                                     "waiting for the PIR", _pir_window_s / 60)
+                        else:
+                            _start_book_scan()
                     elif event:
                         log.info("book detector: %s", event)
+                    elif presence.state == WAITING_PIR and pir_gate.allows(_pir_window_s):
+                        if presence.release():
+                            log.info("PIR saw someone arrive — scanning the waiting book")
+                            _start_book_scan()
         except Exception:
             board.count("presence_loop_errors")
             log.exception("presence_loop iteration failed — will retry")
@@ -584,7 +661,7 @@ def sensor_poll_loop() -> None:
                         # calibrated book thickness the dashboard should show.
                         {"mm": range_mm, "thickness_mm": thickness_mm, "filtered_mm": snap["filtered_mm"],
                          "baseline_mm": snap["baseline_mm"], "calibrated": snap["calibrated"],
-                         "state": snap["state"], "ts": time.time()},
+                         "state": snap["state"], "pir": pir_gate.snapshot(_pir_window_s), "ts": time.time()},
                     )
             if mpu is not None:
                 reading = read_mpu()
@@ -629,6 +706,7 @@ def main() -> None:
     mqttc.connect()
     mqttc.on(mqtt_topics.NODE_PRESENCE, on_presence)
     mqttc.on(mqtt_topics.SYSTEM_LOCK, on_lock, qos=1)   # retained: current state arrives on subscribe
+    mqttc.on(mqtt_topics.SYSTEM_SETTINGS, on_settings, qos=1)   # retained: the Admin tab's PIR window
     for topic, key in (
         (mqtt_topics.NODE_LIGHT, "node_light"),
         (mqtt_topics.NODE_PRESENCE, "node_presence"),

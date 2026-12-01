@@ -21,11 +21,18 @@ NODE_STATUS = "bookcheckin/node/status"
 # exercise each component without the automation moving things underneath them.
 # expires_at makes a forgotten lock release itself.
 SYSTEM_LOCK = "bookcheckin/system/lock"
+# Website (Admin tab) -> everyone, RETAINED: scan rules the admin can change live.
+#   {"pir_window_s": 60..600}   how long after the PIR saw someone arrive a settled book
+#                               may still be scanned (default 300 = 5 min). The gateway
+#                               clamps it to 1-10 min. See presence_logic.PirGate.
+SYSTEM_SETTINGS = "bookcheckin/system/settings"
 # Website (Admin tab) -> broker, RETAINED: the last "Component tests" results, so
 # they can be read from outside the browser (webapp/scripts/selftest.mjs prints them).
 SYSTEM_TEST_REPORT = "bookcheckin/system/test_report"
 
-GATEWAY_THICKNESS = "bookcheckin/gateway/thickness"   # Pi -> broker: {"mm": float, "ts": float} (HC-SR04)
+# Pi -> broker: {"mm","thickness_mm","filtered_mm","baseline_mm","calibrated","state",
+#   "pir":{"window_s","present","last_arrival_age_s","allows"},"ts"} (HC-SR04 + book detector + PIR gate)
+GATEWAY_THICKNESS = "bookcheckin/gateway/thickness"
 # Pi -> broker: {"ax","ay","az","gx","gy","gz","vibration","tilt_deg","ts"}
 # tilt_deg is the camera plane's measured angle (the MPU6050 rides on it).
 GATEWAY_VIBRATION = "bookcheckin/gateway/vibration"
@@ -46,6 +53,7 @@ ALL_TOPICS = [
     NODE_ACTUATOR_STATE,
     NODE_STATUS,
     SYSTEM_LOCK,
+    SYSTEM_SETTINGS,
     SYSTEM_TEST_REPORT,
     GATEWAY_THICKNESS,
     GATEWAY_VIBRATION,

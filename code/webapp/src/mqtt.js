@@ -24,6 +24,7 @@ export const TOPICS = {
   actuatorState: "bookcheckin/node/actuator_state",
   nodeStatus: "bookcheckin/node/status",
   lock: "bookcheckin/system/lock",
+  settings: "bookcheckin/system/settings",
   testReport: "bookcheckin/system/test_report",
 };
 
@@ -68,6 +69,35 @@ export function publishLock(locked, minutes = 30, reason = "component testing") 
     JSON.stringify({ locked, reason, by: "admin", ts: now, expires_at: locked ? now + minutes * 60 : 0 }),
     { qos: 1, retain: true }
   );
+}
+
+/** Scan rules the admin changes live, RETAINED so the Pi gets them after a restart.
+ *    { pir_window_s: 60..600 }   how long after the PIR saw someone arrive a settled
+ *                                book may still be scanned (the Pi clamps it to 1-10 min) */
+export const PIR_WINDOW_MIN_MIN = 1;
+export const PIR_WINDOW_MAX_MIN = 10;
+export const PIR_WINDOW_DEFAULT_MIN = 5;
+
+export function publishSettings(settings) {
+  getClient().publish(TOPICS.settings, JSON.stringify({ ...settings, ts: Date.now() / 1000 }), { qos: 1, retain: true });
+}
+
+/** The retained scan rules, or null until they arrive (then the Pi's default applies). */
+export function useSettings() {
+  const [settings, setSettings] = useState(null);
+  useEffect(() => {
+    const c = getClient();
+    const onConnect = () => c.subscribe(TOPICS.settings, { qos: 1 });
+    const onMessage = (topic, buf) => {
+      if (topic !== TOPICS.settings) return;
+      try { setSettings(JSON.parse(buf.toString())); } catch { /* ignore a malformed message */ }
+    };
+    if (c.connected) onConnect();
+    c.on("connect", onConnect);
+    c.on("message", onMessage);
+    return () => { c.off("connect", onConnect); c.off("message", onMessage); };
+  }, []);
+  return settings;
 }
 
 /** The last "Component tests" results, retained so they can be read from outside

@@ -56,6 +56,26 @@ BOOK_CHANGE_MM = float(os.environ.get("BOOK_CHANGE_MM", "12"))            # a st
 # edge start a scan (heartbeats never do).
 PIR_TRIGGERS_SCAN = os.environ.get("PIR_TRIGGERS_SCAN", "false").lower() in ("1", "true", "yes")
 
+# The PIR's job (presence_logic.PirGate): a settled book is only scanned if the PIR saw
+# someone ARRIVE within the last PIR_WINDOW_S seconds. A PIR can't see a book, but a
+# person puts it there, and people stand around a while afterwards, so the window is
+# long. The Admin tab changes it live (1-10 min, retained topic system/settings).
+PIR_GATES_SCAN = os.environ.get("PIR_GATES_SCAN", "true").lower() in ("1", "true", "yes")
+PIR_WINDOW_S = float(os.environ.get("PIR_WINDOW_S", "300"))
+PIR_WINDOW_MIN_S, PIR_WINDOW_MAX_S = 60.0, 600.0
+# Before shooting, wait up to this long for the PIR to go quiet so a hand is not in the
+# picture; then scan anyway (the PIR is noisy, it must never block a scan forever). 0 = off.
+PIR_HAND_CLEAR_S = float(os.environ.get("PIR_HAND_CLEAR_S", "4"))
+
+# After the QR: look for the real title. The QR frame is often crooked/cropped (the camera
+# plane is mechanically tilted), so extra frames are taken at these angles, scored cheaply
+# (vision/cover_frame.py) and only the best one or two go to the paid OCR read.
+TITLE_SWEEP = [int(a) for a in os.environ.get("TITLE_SWEEP", "0,-10,10,20,-20").split(",")]
+TITLE_SWEEP_MAX = int(os.environ.get("TITLE_SWEEP_MAX", "4"))             # extra angles tried after the QR frame
+TITLE_SWEEP_ON_KNOWN = os.environ.get("TITLE_SWEEP_ON_KNOWN", "false").lower() in ("1", "true", "yes")
+TITLE_GOOD_SCORE = float(os.environ.get("TITLE_GOOD_SCORE", "0.85"))     # the QR frame already shows the whole cover: no extra frames
+TITLE_FRAME_PATH = Path(__file__).parent.parent / "logs" / "title-latest.jpg"   # the frame that went to OCR, to look at (gitignored)
+
 # Below this, a cover read is treated as "not legible enough to act on":
 # it still gets stored on the scan event, but it won't be used to suggest a
 # title or to raise a title_mismatch warning. It can no longer cause a
