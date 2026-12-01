@@ -186,6 +186,22 @@ void connectWiFi() {
     // finish. Issue begin() exactly once...
     Serial.printf("[wifi] connecting to \"%s\" ...\n", WIFI_SSID);
     WiFi.mode(WIFI_STA);
+
+    // One-time scan (blocks ~2-4 s at boot) so the log shows exactly what
+    // the board can see: is the target SSID there, how strong, which channel.
+    Serial.println("[wifi] scanning 2.4 GHz networks...");
+    int n = WiFi.scanNetworks();
+    bool found = false;
+    for (int i = 0; i < n; i++) {
+      bool match = WiFi.SSID(i) == WIFI_SSID;
+      found = found || match;
+      Serial.printf("[wifi-scan] %s \"%s\"  rssi=%d dBm  ch=%d\n", match ? "->" : "  ",
+                    WiFi.SSID(i).c_str(), WiFi.RSSI(i), WiFi.channel(i));
+    }
+    if (n <= 0) Serial.println("[wifi-scan] no networks seen at all (antenna/power problem?)");
+    else if (!found) Serial.printf("[wifi-scan] \"%s\" NOT in the list (5 GHz-only, hidden, or out of range)\n", WIFI_SSID);
+    WiFi.scanDelete();
+
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
     wifiBeginIssued = true;
   } else {
