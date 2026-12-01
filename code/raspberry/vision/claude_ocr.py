@@ -92,7 +92,10 @@ _TOOL = {
                 ),
             },
         },
-        "required": ["confidence"],
+        # All four reading/translation fields are REQUIRED (each may still be null when the
+        # title can't be read). Optional, the model sometimes left meaning_th out, so the
+        # kiosk's Thai card had a reading but no translation while the English one had both.
+        "required": ["title", "title_th", "title_en", "meaning_th", "meaning_en", "confidence"],
     },
 }
 
