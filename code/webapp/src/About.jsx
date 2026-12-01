@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Icon, Reveal } from "./components/bits";
 
 const FLOW = [
-  ["pir", "person", "node"],
+  ["pir", "ruler", "pi"],
   ["esp", "wave", "node"],
   ["tilt", "tilt", "node"],
   ["pi", "scan", "pi"],
@@ -18,11 +18,14 @@ const FLOW = [
 const TOPIC_ROWS = [
   ["bookcheckin/node/light", "light"],
   ["bookcheckin/node/presence", "presence"],
+  ["bookcheckin/node/status", "status"],
   ["bookcheckin/gateway/thickness", "thickness"],
   ["bookcheckin/gateway/vibration", "vibration"],
   ["bookcheckin/vision/result", "vision"],
   ["bookcheckin/actuator/cmd", "actuator"],
   ["bookcheckin/node/actuator_state", "actuatorState"],
+  ["bookcheckin/system/lock", "lock"],
+  ["bookcheckin/system/test_report", "testReport"],
 ];
 
 export default function About() {

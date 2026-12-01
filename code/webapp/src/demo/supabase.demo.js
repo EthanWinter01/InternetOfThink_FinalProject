@@ -13,6 +13,8 @@
  * never collide with a real printed card.
  */
 
+import { DEMO_RESEARCH } from "../lib/demoResearch.js";
+
 const DAY = 86_400_000;
 const now = () => Date.now();
 const iso = (ms) => new Date(ms).toISOString();
@@ -41,6 +43,10 @@ let seq = { borrow: 1, scan: 1, tel: 1 };
 const db = {
   book: SEED.map(([bookid, title, copy_label, thickness_mm], i) => ({
     bookid, title, copy_label, thickness_mm, book_status: "available",
+    // null, not omitted: the real book rows always carry these columns
+    // (rich mode leaves them null in basic-registered rows), and code
+    // elsewhere reads book.author/book.research unconditionally.
+    author: null, publisher: null, research: null,
     registered_at: iso(now() - (30 - i) * DAY),
   })),
   borrow: [],
@@ -162,11 +168,15 @@ class Query {
 function err(message) { return { data: null, error: { message } }; }
 
 const RPC = {
-  register_copy({ p_bookid, p_title, p_thickness = null, p_copy_label = null }) {
+  register_copy({ p_bookid, p_title, p_thickness = null, p_copy_label = null,
+                  p_author = null, p_publisher = null, p_research = null }) {
     const id = String(p_bookid ?? "").trim();
     if (!id) return err("bookid (QR value) is required");
     if (db.book.some((b) => b.bookid === id)) return err('duplicate key value violates unique constraint "book_pkey"');
     const row = { bookid: id, title: (p_title ?? "").trim() || null, copy_label: p_copy_label, thickness_mm: p_thickness,
+                  author: p_author?.trim() || null,
+                  publisher: p_publisher?.trim() || null,
+                  research: p_research ?? null,
                   book_status: "available", registered_at: iso(now()) };
     db.book.push(row);
     return { data: row, error: null };
@@ -190,7 +200,7 @@ const RPC = {
   },
   fine_for({ p_due_at }) { return { data: fineFor(p_due_at), error: null }; },
   diagnose() {
-    return { data: ["book", "borrow", "scan_event", "telemetry"].map((t) => ({
+    return { data: ["book", "borrow", "scan_event", "telemetry", "app_setting"].map((t) => ({
       table_name: t, rls_enabled: true, policies: t === "scan_event" ? 3 : 1, anon_select: true, anon_insert: t === "scan_event",
     })), error: null };
   },
@@ -244,8 +254,14 @@ export async function markScanHandled(id) {
   if (!id) return;
   await supabase.from("scan_event").update({ handled: true }).eq("id", id);
 }
-export async function registerCopy({ bookid, title, thickness }) {
-  const { data, error } = await supabase.rpc("register_copy", { p_bookid: bookid, p_title: title, p_thickness: thickness ?? null });
+export async function registerCopy({
+  bookid, title, thickness, author = null, publisher = null, research = null,
+}) {
+  const { data, error } = await supabase.rpc("register_copy", {
+    p_bookid: bookid, p_title: title, p_thickness: thickness ?? null,
+    p_author: author?.trim() || null, p_publisher: publisher?.trim() || null,
+    p_research: research ?? null,
+  });
   if (error) throw error;
   return data;
 }
@@ -302,6 +318,13 @@ export const demoScans = {
                     ocr_title_th: "บิดายะตุลมุจญ์ตะฮิด วะนิฮายะตุลมุกตะศิด", ocr_title_en: "Bidayat al-Mujtahid wa Nihayat al-Muqtasid",
                     ocr_meaning_th: "จุดเริ่มต้นของนักวินิจฉัยและจุดสิ้นสุดของผู้ประหยัด",
                     ocr_meaning_en: "The Beginning for the Diligent Jurist and the End for the Moderate" }),
+  // Rich mode, so `npm run demo` can rehearse the researched registration
+  // screen too, not just basic mode — same canned record the real Check
+  // tab uses (code/eval/research_results.json, photo 114808), and the same
+  // two-phase write the Pi really does: note="researching" first, then a
+  // second write landing the record a moment later.
+  researched: () => ({ raw_qr: `CU-69015${String(950 + Math.floor(Math.random() * 49))}`,
+                       note: "researching", thickness_mm: 25, __research: true }),
   none: () => ({ note: "no_qr_found", thickness_mm: 30 }),
   two: () => ({ note: "multiple_qr_in_frame" }),
 };
@@ -309,5 +332,17 @@ export async function demoScan(kind) {
   const row = demoScans[kind]?.();
   if (!row) return;
   if (row.bookid) row.raw_qr = row.bookid;
+  if (row.__research) {
+    delete row.__research;
+    const { data } = await supabase.from("scan_event").insert(row);
+    const id = data?.[0]?.id;
+    setTimeout(async () => {
+      await supabase.from("scan_event").update({
+        ocr_title: DEMO_RESEARCH.title.value, ocr_confidence: DEMO_RESEARCH.title.confidence,
+        research: DEMO_RESEARCH, note: "unknown_qr",
+      }).eq("id", id);
+    }, 8000);
+    return;
+  }
   await supabase.from("scan_event").insert(row);
 }

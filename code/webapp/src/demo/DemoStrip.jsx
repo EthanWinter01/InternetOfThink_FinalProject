@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { demoScan } from "./supabase.demo.js";
 import { Icon } from "../components/bits";
 
-const KINDS = ["known", "onLoan", "overdue", "unknown", "none", "two"];
+const KINDS = ["known", "onLoan", "overdue", "unknown", "researched", "none", "two"];
 
 export default function DemoStrip() {
   const { t } = useTranslation();

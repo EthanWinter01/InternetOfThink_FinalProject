@@ -181,8 +181,8 @@
     "lead": "The Pi only reports what it saw. Nothing about a loan changes until a person presses a button on the kiosk.",
     "flowTitle": "From the runway to the screen",
     "flow": {
-      "pir": "PIR sees someone at the desk",
-      "esp": "ESP32 publishes presence over MQTT",
+      "pir": "Ultrasonic sensor confirms a book has settled on the plate — a motion sensor alone can't see a resting object",
+      "esp": "ESP32 relays its sensors to the broker over WiFi",
       "tilt": "Servo tilts the camera between −30° and +30° until the book is in view, checked against the MPU6050",
       "pi": "Pi captures a frame and decodes the QR",
       "db": "One scan_event row in Supabase",
@@ -212,7 +212,10 @@
       "vibration": "Pi → MPU6050 motion and camera-plane tilt",
       "vision": "Pi → scan result and timing",
       "actuator": "Pi / Admin → camera tilt servo, light ring",
-      "actuatorState": "ESP32 → what the servo and lights are actually set to"
+      "actuatorState": "ESP32 → what the servo and lights are actually set to",
+      "status": "ESP32 → firmware version, Wi-Fi signal, uptime (heartbeat)",
+      "lock": "Admin → pauses real scans while a component is being tested",
+      "testReport": "Admin → the 10 component self-test results, readable outside the browser"
     }
   },
   "check": {
@@ -228,7 +231,8 @@
     "overdue": "Scan an overdue copy",
     "unknown": "Scan a new code",
     "none": "Scan with no code",
-    "two": "Scan with two codes"
+    "two": "Scan with two codes",
+    "researched": "Scan a new code (rich mode)"
   },
   "admin": {
     "eyebrow": "Staff only",

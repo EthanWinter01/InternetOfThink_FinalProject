@@ -144,19 +144,39 @@ def _handle_unknown_qr(frame_bgr, scan: dict, bookid: str,
             note="researching",
         )
 
+        # research_cover() always returns its own safe "blank" record on
+        # failure (timeout, refusal, malformed response) -- it never raises.
+        # The one thing in this branch that CAN still throw is the PATCH
+        # below: a Supabase network blip here, previously unguarded, left
+        # the row stuck at note="researching" forever, since nothing else
+        # was ever going to write to it again. The kiosk's "still
+        # searching" screen (keyed on exactly that note) would then hang
+        # indefinitely with no way to recover short of a human editing the
+        # row by hand.
         record = research_cover(frame_bgr)
         title_field = record["title"]
-
-        supabase_rest.update_scan_event(
-            event_id,
-            # ocr_title/ocr_confidence stay populated in rich mode too, so the
-            # dashboard, the title-mismatch check and the 9.1 scorer keep
-            # working against one field regardless of mode.
-            ocr_title=title_field["value"],
-            ocr_confidence=title_field["confidence"],
-            research=record,
-            note="unknown_qr",
-        )
+        try:
+            supabase_rest.update_scan_event(
+                event_id,
+                # ocr_title/ocr_confidence stay populated in rich mode too, so the
+                # dashboard, the title-mismatch check and the 9.1 scorer keep
+                # working against one field regardless of mode.
+                ocr_title=title_field["value"],
+                ocr_confidence=title_field["confidence"],
+                research=record,
+                note="unknown_qr",
+            )
+        except Exception:
+            log.exception("could not save the researched record for scan %s — "
+                           "unsticking it with a plain unknown_qr note so the "
+                           "kiosk falls back to manual entry instead of hanging",
+                           event_id)
+            try:
+                supabase_rest.update_scan_event(event_id, note="unknown_qr")
+            except Exception:
+                log.exception("could not even unstick scan %s — it will stay on "
+                               "the researching screen until a human intervenes",
+                               event_id)
         log.info("scan -> unknown QR %r, researched %r (%d searches, %.0fs)",
                  bookid, title_field["value"], record["searches"],
                  record["research_latency_s"])
@@ -166,7 +186,23 @@ def _handle_unknown_qr(frame_bgr, scan: dict, bookid: str,
                 "ocr_confidence": title_field["confidence"],
                 "ocr_latency_s": record["research_latency_s"]}
 
-    ocr = read_cover_title(frame_bgr)
+    # Unlike research_cover(), read_cover_title() has no internal try/except --
+    # a Claude timeout/5xx here used to propagate all the way up to
+    # gateway_app.py's broad catch-all, which never writes a scan_event at
+    # all. On this, the default registration path, that meant a single API
+    # hiccup made the whole scan vanish: no row, no kiosk feedback, nothing
+    # for the patron or operator to act on or even notice. Caught here
+    # instead, so a failed read still produces screen B with an empty,
+    # manually-fillable title box -- exactly what an unreadable cover
+    # already looks like to the kiosk.
+    try:
+        ocr = read_cover_title(frame_bgr)
+    except Exception:
+        log.exception("cover read failed for unknown QR %r — registering "
+                       "with no suggested title", bookid)
+        ocr = {"title": None, "confidence": 0.0, "title_th": None, "title_en": None,
+               "meaning_th": None, "meaning_en": None, "ocr_latency_s": None}
+
     event_id = supabase_rest.insert_scan_event(
         raw_qr=bookid,
         ocr_title=ocr["title"],
@@ -185,7 +221,7 @@ def _handle_unknown_qr(frame_bgr, scan: dict, bookid: str,
             "ocr_title": ocr["title"], "ocr_confidence": ocr["confidence"],
             "ocr_title_th": ocr.get("title_th"), "ocr_title_en": ocr.get("title_en"),
             "ocr_meaning_th": ocr.get("meaning_th"), "ocr_meaning_en": ocr.get("meaning_en"),
-            "ocr_latency_s": ocr["ocr_latency_s"]}
+            "ocr_latency_s": ocr.get("ocr_latency_s")}
 
 
 def handle_scan(frame_bgr, thickness_mm: float | None) -> dict:

@@ -107,13 +107,25 @@ def get_research_mode() -> str:
 DUPLICATE_WINDOW_S = 60
 
 
-def _pending_scan_id(raw_qr: str | None) -> int | None:
-    """Id of a scan of the same QR that the kiosk has not handled yet and that is
-    less than DUPLICATE_WINDOW_S old, else None. Scanning the same book again
-    while its first scan is still on screen must not stack a second row. Once the
-    kiosk has handled a scan (handled=true) the next scan is a new action (e.g. the
-    return after a borrow) and gets its own row. Any lookup failure means "no
-    duplicate": recording a scan matters more than de-duplicating it."""
+# The only values decision_engine itself ever writes as a scan's OWN outcome
+# marker. "title_mismatch" is deliberately NOT here: _verify_title_in_background
+# sets it independently, after the row already exists, and a dedupe-refresh of
+# that row must never erase it -- see _pending_scan() below.
+OUTCOME_NOTES = {"researching", "unknown_qr"}
+
+
+def _pending_scan(raw_qr: str | None) -> dict | None:
+    """{"id", "note"} of a scan of the same QR that the kiosk has not handled yet
+    and that is less than DUPLICATE_WINDOW_S old, else None. Scanning the same book
+    again while its first scan is still on screen must not stack a second row. Once
+    the kiosk has handled a scan (handled=true) the next scan is a new action (e.g.
+    the return after a borrow) and gets its own row. Any lookup failure means "no
+    duplicate": recording a scan matters more than de-duplicating it.
+
+    `note` rides along so the caller can tell a scan's OWN stale outcome marker
+    (safe to clear once a later scan supersedes it) apart from an annotation a
+    different process added afterwards (not safe to clear just because this scan
+    didn't ask for one)."""
     if not raw_qr:
         return None
     since = datetime.now(timezone.utc) - timedelta(seconds=DUPLICATE_WINDOW_S)
@@ -123,12 +135,12 @@ def _pending_scan_id(raw_qr: str | None) -> int | None:
             headers=_headers(),
             params={"raw_qr": f"eq.{raw_qr}", "handled": "eq.false",
                     "created_at": f"gte.{since.isoformat()}",
-                    "select": "id", "order": "id.desc", "limit": "1"},
+                    "select": "id,note", "order": "id.desc", "limit": "1"},
             timeout=TIMEOUT_S,
         )
         response.raise_for_status()
         rows = response.json()
-        return rows[0]["id"] if rows else None
+        return rows[0] if rows else None
     except Exception:
         log.warning("duplicate-scan lookup failed — recording the scan anyway", exc_info=True)
         return None
@@ -141,7 +153,7 @@ def insert_scan_event(**fields) -> int | None:
     if not enabled():
         return None
     payload = {k: v for k, v in fields.items() if v is not None}
-    pending = _pending_scan_id(payload.get("raw_qr"))
+    pending = _pending_scan(payload.get("raw_qr"))
     if pending is not None:
         # The ground truth can have changed since that first row was written --
         # most commonly, the copy got registered in between (scan -> register ->
@@ -152,18 +164,32 @@ def insert_scan_event(**fields) -> int | None:
         # screen because THIS scan's correct, resolved bookid was silently
         # discarded in favour of the first scan's stale NULL one.
         #
-        # bookid and note are set explicitly (even to None) rather than merged
-        # from `payload`, which only carries non-null fields: a copy that was
-        # known a moment ago but reads as unknown now must have its bookid
-        # cleared too, not left showing the previous scan's answer.
-        refresh = {**payload, "bookid": fields.get("bookid"), "note": fields.get("note")}
+        # bookid is always set explicitly (even to None): a copy that was known
+        # a moment ago but reads as unknown now must have it cleared too, not
+        # left showing the previous scan's answer.
+        #
+        # note is NOT simply copied the same way -- it was, briefly, and that
+        # reopened the exact same bug one level down. _verify_title_in_background
+        # can PATCH note="title_mismatch" onto this same row, independently and
+        # after the fact; if a third scan then deduped onto it while this scan
+        # provided no note of its own, it would silently erase that flag --
+        # erasing the one existing defense against a QR card on the wrong book.
+        # So: a note THIS scan provides always wins; failing that, only an
+        # OUTCOME_NOTES value (this scan's own prior placeholder) gets cleared;
+        # anything else -- an externally-added annotation -- is left alone.
+        refresh = {**payload, "bookid": fields.get("bookid")}
+        new_note = fields.get("note")
+        if new_note is not None:
+            refresh["note"] = new_note
+        elif pending.get("note") in OUTCOME_NOTES:
+            refresh["note"] = None
         log.info("scan of %s: row %s is still waiting for the kiosk — refreshing it instead of adding a duplicate",
-                 payload.get("raw_qr"), pending)
+                 payload.get("raw_qr"), pending["id"])
         try:
-            update_scan_event(pending, **refresh)
+            update_scan_event(pending["id"], **refresh)
         except Exception:
-            log.exception("could not refresh pending scan %s — the kiosk may show a stale screen", pending)
-        return pending
+            log.exception("could not refresh pending scan %s — the kiosk may show a stale screen", pending["id"])
+        return pending["id"]
     response = _post_scan_event(payload)
     if response.status_code == 400 and any(k in payload for k in READING_COLUMNS):
         # The reading/translation columns come from migration_title_readings.sql.

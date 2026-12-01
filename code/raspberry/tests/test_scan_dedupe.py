@@ -61,11 +61,42 @@ class ScanDedupe(unittest.TestCase):
         very next scan of the same code can't find that copy. The stale
         bookid must be cleared (set to null), not left claiming a match that
         this scan did not make."""
-        self.get.return_value = _resp([{"id": 17}])
+        self.get.return_value = _resp([{"id": 17, "note": None}])
         sr.insert_scan_event(raw_qr="CU-1", note="unknown_qr")
         sent = self.patch.call_args.kwargs["json"]
         self.assertIsNone(sent["bookid"])
         self.assertEqual(sent["note"], "unknown_qr")
+
+    def test_regression_title_mismatch_flag_survives_a_dedupe_refresh(self):
+        """The bug one level under the first fix: refreshing a pending row used
+        to copy `note` the same blunt way it copies `bookid` -- including
+        clobbering it to None whenever the new scan had no note of its own.
+        But note has two different writers: decision_engine's own outcome
+        marker (safe to clear once superseded) and
+        _verify_title_in_background's title_mismatch flag, set independently
+        and after the fact on the SAME row. A known-copy scan never passes a
+        note at all -- if title_mismatch had just landed, that silent clear
+        would erase the one existing defense against a QR card on the wrong
+        book. It must survive."""
+        self.get.return_value = _resp([{"id": 17, "note": "title_mismatch"}])
+        result = sr.insert_scan_event(bookid="CU-1", raw_qr="CU-1", thickness_mm=12.0)
+        self.assertEqual(result, 17)
+        sent = self.patch.call_args.kwargs["json"]
+        self.assertEqual(sent["bookid"], "CU-1")
+        self.assertNotIn("note", sent)
+
+    def test_regression_stale_outcome_note_is_cleared_even_with_no_new_note(self):
+        """The other half of the same fix: a row's OWN prior outcome marker
+        (not an externally-added annotation) must still be cleared once a
+        later scan supersedes it, even when that later scan passes no note of
+        its own -- the known-copy branch never does. Otherwise an
+        already-registered, available book would keep its stale
+        note='unknown_qr' and the kiosk could still treat it as unregistered."""
+        self.get.return_value = _resp([{"id": 17, "note": "unknown_qr"}])
+        sr.insert_scan_event(bookid="CU-1", raw_qr="CU-1")
+        sent = self.patch.call_args.kwargs["json"]
+        self.assertIn("note", sent)
+        self.assertIsNone(sent["note"])
 
     def test_handled_or_old_scan_gets_a_new_row(self):
         self.get.return_value = _resp([])
