@@ -146,17 +146,30 @@ def _pick_title_frame(frame_bgr, title_frames):
 
 def _read_title_best(frame_bgr, title_frames):
     """OCR the best-scored frame; if the read is not confident, try the next-best one.
-    AT MOST TWO paid reads. Returns (ocr_result, meta, frames_tried)."""
+    AT MOST TWO paid reads. Returns (ocr_result, meta, frames_tried).
+
+    Each attempt is its own try/except: without this, a failure on the SECOND
+    frame would raise past a perfectly good first result and discard it --
+    the caller's outer try/except would then fall back to an empty title even
+    though a usable one was already in hand."""
     cands = _pick_title_frame(frame_bgr, title_frames)
     best, best_meta, tried = None, None, 0
     for image, meta in cands[:2]:
-        ocr = read_cover_title(image)
+        try:
+            ocr = read_cover_title(image)
+        except Exception:
+            log.exception("a title read failed (tilt %s) — trying the next frame if there is one",
+                          meta.get("tilt_cmd"))
+            tried += 1
+            continue
         tried += 1
         if best is None or (ocr.get("confidence") or 0.0) > (best.get("confidence") or 0.0):
             best, best_meta = ocr, meta
             _save_title_frame(image)
         if (ocr.get("confidence") or 0.0) >= config.MIN_SCAN_CONFIDENCE and ocr.get("title"):
             break
+    if best is None:
+        raise RuntimeError(f"all {tried} title read(s) failed — see the exception(s) above")
     return best, best_meta, tried
 
 
