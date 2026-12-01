@@ -27,6 +27,8 @@ class ScanDedupe(unittest.TestCase):
         self.addCleanup(p.stop); self.addCleanup(k.stop)
         self.get = mock.patch.object(sr.requests, "get", create=True).start()
         self.post = mock.patch.object(sr.requests, "post", create=True).start()
+        self.patch = mock.patch.object(sr.requests, "patch", create=True).start()
+        self.patch.return_value = _resp([])
         self.addCleanup(mock.patch.stopall)
 
     def test_same_qr_still_pending_reuses_the_row(self):
@@ -36,6 +38,34 @@ class ScanDedupe(unittest.TestCase):
         params = self.get.call_args.kwargs["params"]
         self.assertEqual(params["raw_qr"], "eq.CU-1")
         self.assertEqual(params["handled"], "eq.false")
+
+    def test_regression_stale_unknown_row_is_refreshed_once_the_copy_is_known(self):
+        """The bug a librarian actually hit: book A gets scanned before it is
+        registered (bookid=NULL written), then registered, then re-scanned
+        within the dedupe window to test borrowing. The second scan correctly
+        resolves bookid=CU-1 -- that must reach the row, not be discarded in
+        favour of the first scan's stale NULL, or the kiosk keeps showing
+        "register this copy" for a book that is already registered."""
+        self.get.return_value = _resp([{"id": 17}])
+        result = sr.insert_scan_event(raw_qr="CU-1", bookid="CU-1", thickness_mm=12.0)
+        self.assertEqual(result, 17)
+        self.post.assert_not_called()
+        self.patch.assert_called_once()
+        self.assertEqual(self.patch.call_args.kwargs["params"], {"id": "eq.17"})
+        sent = self.patch.call_args.kwargs["json"]
+        self.assertEqual(sent["bookid"], "CU-1")
+        self.assertEqual(sent["thickness_mm"], 12.0)
+
+    def test_regression_stale_known_row_is_cleared_if_the_copy_reads_unknown_again(self):
+        """The symmetric case: a row already carries a resolved bookid, and the
+        very next scan of the same code can't find that copy. The stale
+        bookid must be cleared (set to null), not left claiming a match that
+        this scan did not make."""
+        self.get.return_value = _resp([{"id": 17}])
+        sr.insert_scan_event(raw_qr="CU-1", note="unknown_qr")
+        sent = self.patch.call_args.kwargs["json"]
+        self.assertIsNone(sent["bookid"])
+        self.assertEqual(sent["note"], "unknown_qr")
 
     def test_handled_or_old_scan_gets_a_new_row(self):
         self.get.return_value = _resp([])

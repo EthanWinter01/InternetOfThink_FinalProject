@@ -143,8 +143,26 @@ def insert_scan_event(**fields) -> int | None:
     payload = {k: v for k, v in fields.items() if v is not None}
     pending = _pending_scan_id(payload.get("raw_qr"))
     if pending is not None:
-        log.info("scan of %s: row %s is still waiting for the kiosk — not adding a duplicate",
-                 payload["raw_qr"], pending)
+        # The ground truth can have changed since that first row was written --
+        # most commonly, the copy got registered in between (scan -> register ->
+        # immediately re-scan to test borrowing is a completely normal sequence,
+        # well within the 60s window). Reusing the id without refreshing its
+        # content left the row's bookid stuck at NULL forever: an already-
+        # registered, available book kept showing the "register this copy"
+        # screen because THIS scan's correct, resolved bookid was silently
+        # discarded in favour of the first scan's stale NULL one.
+        #
+        # bookid and note are set explicitly (even to None) rather than merged
+        # from `payload`, which only carries non-null fields: a copy that was
+        # known a moment ago but reads as unknown now must have its bookid
+        # cleared too, not left showing the previous scan's answer.
+        refresh = {**payload, "bookid": fields.get("bookid"), "note": fields.get("note")}
+        log.info("scan of %s: row %s is still waiting for the kiosk — refreshing it instead of adding a duplicate",
+                 payload.get("raw_qr"), pending)
+        try:
+            update_scan_event(pending, **refresh)
+        except Exception:
+            log.exception("could not refresh pending scan %s — the kiosk may show a stale screen", pending)
         return pending
     response = _post_scan_event(payload)
     if response.status_code == 400 and any(k in payload for k in READING_COLUMNS):
